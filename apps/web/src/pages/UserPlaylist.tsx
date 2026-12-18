@@ -28,7 +28,7 @@ function Row({ it, i, n, onDragStart, onDragEnd, move, remove, play, isNow }: { 
       <button onClick={() => move(-1)} disabled={i === 0} aria-label={`Move ${t.title} up`} className="rounded px-1.5 text-dim hover:text-ink disabled:opacity-20">↑</button>
       <button onClick={() => move(1)} disabled={i === n - 1} aria-label={`Move ${t.title} down`} className="rounded px-1.5 text-dim hover:text-ink disabled:opacity-20">↓</button>
       <button onClick={remove} aria-label={`Remove ${t.title} from playlist`} className="rounded px-1.5 text-dim hover:text-red-300">✕</button>
-      <span className="w-10 text-right text-sm tabular-nums text-dim">{fmt(t.durationMs / 1000)}</span>
+      <span className="w-10 text-right font-mono text-xs tabular-nums text-dim">{fmt(t.durationMs / 1000)}</span>
     </Reorder.Item>
   );
 }

@@ -29,7 +29,7 @@ export function TrackList({ tracks, showArt = true }: { tracks: Track[]; showArt
             <Badge track={t} />
             <LikeButton track={t} /><AddToPlaylistButton track={t} />
             <button onClick={() => addToQueue(t)} aria-label={`Add ${t.title} to queue`} className="rounded px-1.5 py-1 text-dim [@media(hover:hover)]:opacity-0 hover:text-ink focus:opacity-100 group-hover:opacity-100">＋</button>
-            <span className="hidden w-10 text-right text-sm tabular-nums text-dim sm:block">{fmt(t.durationMs / 1000)}</span>
+            <span className="hidden w-10 text-right font-mono text-xs tabular-nums text-dim sm:block">{fmt(t.durationMs / 1000)}</span>
           </li>
         );
       })}

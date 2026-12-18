@@ -22,7 +22,7 @@ export function Seek() {
         <input ref={input} type="range" min={0} max={dur || 1} step={0.1} defaultValue={0} aria-label="Seek" onChange={(e) => seek(Number(e.target.value))}
           className="absolute -inset-y-2 inset-x-0 w-full cursor-pointer opacity-0" />
       </div>
-      <span className="w-9">{fmt(dur)}</span>
+      <span className="w-9 font-mono text-xs tabular-nums">{fmt(dur)}</span>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Logo } from './Logo';
 import { initMediaSession } from '../player/mediaSession';
 import { initShortcuts, SHORTCUTS } from '../player/shortcuts';
 import { LyricsPanel } from '../lyrics/LyricsPanel';
@@ -21,7 +22,7 @@ export function Shell() {
   return (
     <div className={`flex h-full ${online ? '' : 'pt-8'}`}>
       <nav aria-label="Main" className="hidden w-60 shrink-0 flex-col gap-1 border-r border-line bg-surface p-4 md:flex">
-        <button onClick={() => nav('/')} className="mb-6 text-left text-2xl font-bold tracking-tight">Freq<span className="text-accent">.</span></button>
+        <button onClick={() => nav('/')} className="mb-6 text-left" aria-label="Freq — home"><Logo /></button>
         {links.map(([to, label, icon]) => (
           <NavLink key={to} to={to} end className={({ isActive }) => `rounded-lg px-3 py-2 ${isActive ? 'bg-raised text-ink' : 'text-dim hover:text-ink'}`}><span aria-hidden className="mr-2">{icon}</span>{label}</NavLink>
         ))}

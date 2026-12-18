@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useSession } from '../session';
+import { Logo, SUBTAGLINE, TAGLINE } from '../components/Logo';
 import { SpotifyIcon } from '../components/ui';
 import { startSpotifyLogin } from '../spotifyLogin';
 
@@ -12,6 +13,7 @@ export default function AuthPage() {
   if (user) return <Navigate to="/library" replace />;
   return (
     <div className="mx-auto max-w-sm py-8">
+      <div className="mb-8"><Logo className="mb-3 md:hidden" /><p className="text-dim">{TAGLINE} {SUBTAGLINE}</p></div>
       <h1 className="mb-6 text-3xl font-bold tracking-tight">Sign in</h1>
       {err && <p role="alert" className="mb-4 rounded-lg border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm text-red-200">{err}</p>}
       {spotify && <>

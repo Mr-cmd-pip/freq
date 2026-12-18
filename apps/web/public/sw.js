@@ -1,6 +1,6 @@
 /* Freq service worker: makes the app SHELL work offline. It never caches /api (music, lyrics and library data stay live,
    and stream URLs can expire), and never touches audio. Bump VERSION to invalidate old caches. */
-const VERSION = 'v1', SHELL = `freq-shell-${VERSION}`, ASSETS = `freq-assets-${VERSION}`;
+const VERSION = 'v2', SHELL = `freq-shell-${VERSION}`, ASSETS = `freq-assets-${VERSION}`;
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(SHELL).then((c) => c.add('/')).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {

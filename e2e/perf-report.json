@@ -6,13 +6,13 @@
   "max": 16.80000000000109,
   "over20": 0,
   "avgFps": 60.002666785190456,
-  "tStart": 4.515826,
-  "tEnd": 13.508004,
+  "tStart": 4.514285,
+  "tEnd": 13.502444,
   "scriptMsPerFrame": {
-    "samples": 541,
+    "samples": 542,
     "p50": 0,
-    "p95": 0.4,
-    "max": 1.6
+    "p95": 0.5,
+    "max": 2.1
   },
   "lineRendersDuringRun": 0,
   "note": "headless Chromium (software compositing), 1280x800, demo TTML track, 9s covering 3+ line changes and backing vocals"

@@ -17,7 +17,7 @@ test('service worker takes control, and the app shell opens offline with a clear
   await page.reload();                                                    // now controlled
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
-  await expect.poll(() => page.evaluate(async () => (await (await caches.open('freq-assets-v1')).keys()).length)).toBeGreaterThan(1); // JS + CSS cached
+  await expect.poll(() => page.evaluate(async () => (await (await caches.open('freq-assets-v2')).keys()).length)).toBeGreaterThan(1); // JS + CSS cached
 
   await context.setOffline(true);
   await page.goto('/search');                                             // a deep link, served from the cached shell
