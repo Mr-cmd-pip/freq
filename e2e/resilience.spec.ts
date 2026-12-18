@@ -12,3 +12,14 @@ test('a page file that fails to load: one automatic reload, then a clear message
   await alert.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible({ timeout: 15000 });
 });
+
+// Found on the live Phase 2 deployment: a failed lazy overlay chunk escaped to the router's default "Hey developer" screen.
+test('a player overlay chunk that fails to download shows a calm alert, and the page stays usable', async ({ page }) => {
+  await page.route(/(\/src\/components\/NowPlaying\.tsx|\/assets\/NowPlaying-[^/]*\.js)/, (r) => r.abort());
+  await page.goto('/search');
+  await page.getByLabel('Search songs, albums or artists').fill('glass');
+  await page.getByRole('button', { name: /^Play Glass Hours/ }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'full-screen player couldn’t load' })).toBeVisible();
+  await expect(page.getByText('Hey developer')).toHaveCount(0);
+  await expect(page.getByLabel('Search songs, albums or artists')).toBeVisible();
+});
