@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '../api';
 import { useAsync } from '../hooks';
 import { useLocal } from '../local/store';
+import { isDemo, loadDemoLyrics } from '../experience/fixture';
 
 const KEY = (id: string) => `freq:ly-offset:${id}`;
 const clamp = (v: number) => Math.round(Math.min(5, Math.max(-5, v)) * 10) / 10;
@@ -26,7 +27,9 @@ const SPOTIFY_NOTE = 'Lyrics are not shown with Spotify tracks: Spotify’s deve
 export function useTrackLyrics(track: Track | undefined): TrackLyrics {
   const isLocal = track?.provider === 'local', own = useLocal((s) => (track ? s.lyrics[track.id] : undefined));
   const restricted = track && !providerPolicy(track.provider).lyrics ? SPOTIFY_NOTE : undefined;
-  const remote = useAsync(() => (track && !isLocal && !restricted && !own ? api.lyrics(track) : Promise.resolve(null)), `ly:${track?.id}`);
+  const demo = useAsync(() => (isDemo(track) ? loadDemoLyrics() : Promise.resolve(null)), `demo:${track?.id}`);
+  const remote = useAsync(() => (track && !isLocal && !isDemo(track) && !restricted && !own ? api.lyrics(track) : Promise.resolve(null)), `ly:${track?.id}`);
+  if (isDemo(track)) return { lyrics: demo.data ?? null, loading: demo.loading, error: demo.error, instrumental: false, isLocal: false, own: false, retry: demo.retry };
   if (restricted) return { lyrics: null, loading: false, instrumental: false, isLocal, restricted, own: false, retry: remote.retry };
   if (isLocal || own) return { lyrics: own ?? null, loading: false, instrumental: false, isLocal, own: !!own, retry: remote.retry };
   return { lyrics: remote.data?.lyrics ?? null, loading: !!track && remote.loading, error: remote.error, instrumental: !!remote.data?.instrumental, reportUrl: remote.data?.reportUrl, isLocal, own: false, retry: remote.retry, restricted: remote.data?.restricted };

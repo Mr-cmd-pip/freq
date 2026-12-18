@@ -22,7 +22,7 @@ export const PROVIDER_POLICY: Record<ProviderId, ProviderPolicy> = {
   jamendo: { ...OPEN, cache: { ttlMs: 30 * MIN, staleMs: 30 * MIN } },   // provisional: terms allow caching only "reasonably necessary"
   spotify: { lyrics: false, artEffects: false, queueClass: 'spotify', cache: null },
   audius: { ...OPEN, cache: null },                                       // API Terms: session-only caching
-  mock: OPEN, local: { ...OPEN, cache: null }, musicbrainz: OPEN,
+  mock: OPEN, demo: { ...OPEN, cache: null }, local: { ...OPEN, cache: null }, musicbrainz: OPEN,
 };
 
 export const providerPolicy = (p: ProviderId): ProviderPolicy => PROVIDER_POLICY[p];

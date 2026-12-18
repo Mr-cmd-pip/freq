@@ -22,7 +22,7 @@ const GLASS: L[] = [
 const t = (n: number) => `${n.toFixed(3)}s`;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-function glassTtml(): string {
+export function glassTtml(): string {
   const ps = GLASS.map(([agent, start, text, wd, bg]) => {
     const words = text.split(' ');
     const spans = words.map((w, i) => `<span begin="${t(start + i * wd)}" end="${t(start + (i + 1) * wd)}">${esc(w)}</span>`).join(' ');
