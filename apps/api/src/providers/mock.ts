@@ -46,8 +46,8 @@ export class MockProvider extends BaseProvider {
     return ARTISTS.map((name, i) => ({ id: `mock:artist:${i}`, provider: 'mock' as const, name, attribution: this.attribution })).filter((a) => a.name.toLowerCase().includes(s));
   }
   async getPopularTracks(): Promise<TrackShelf> { return { title: 'Demo chart', note: 'Offline demo data.', tracks: MOCK_TRACKS.slice(0, 5).map((m) => this.track(m)) }; }
-  async getFeaturedArtists(): Promise<ArtistShelf> { return { title: 'Demo artists', note: 'Offline demo data.', artists: ARTISTS.map((name, i) => ({ id: `mock:artist:${i}`, provider: 'mock' as const, name, attribution: this.attribution })) }; }
-  async getNewReleases(): Promise<AlbumShelf> { return { title: 'Demo albums', note: 'Offline demo data.', albums: ALBUMS.map((a) => this.albumRef(a)) }; }
+  async getFeaturedArtists(): Promise<ArtistShelf> { return { title: 'Demo artists', artists: ARTISTS.map((name, i) => ({ id: `mock:artist:${i}`, provider: 'mock' as const, name, attribution: this.attribution })) }; }
+  async getNewReleases(): Promise<AlbumShelf> { return { title: 'Demo albums', albums: ALBUMS.map((a) => this.albumRef(a)) }; }
   async getPlaylist(id: string): Promise<Playlist | null> {
     return id === 'demo' ? { id: 'mock:demo', provider: 'mock', title: 'Demo mix', tracks: MOCK_TRACKS.map((m) => this.track(m)), attribution: this.attribution } : null;
   }

@@ -66,7 +66,7 @@ export default function Library() {
   const none = (what: string, empty: string) => (needle ? <Empty>No {what} match “{q.trim()}”.</Empty> : <Empty>{empty}</Empty>);
   return (
     <div>
-      <PageHeader eyebrow="Your music" title="Your Library" subtitle={`${lib.likes.length} liked · ${lib.playlists.length} playlists · ${lib.albums.length} albums`} />
+      <PageHeader title="Your Library" subtitle={`${lib.likes.length} liked · ${lib.playlists.length} playlists · ${lib.albums.length} albums`} />
 
       <div role="search" aria-label="Library filter and layout" className="sticky top-14 z-10 -mx-4 mb-2 flex flex-wrap items-center gap-2 bg-bg px-4 py-2 md:-mx-8 md:px-8">
         <label className="relative min-w-0 flex-1 basis-56 sm:max-w-sm">

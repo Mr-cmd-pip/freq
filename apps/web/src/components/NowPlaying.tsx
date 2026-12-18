@@ -53,7 +53,7 @@ function Cover({ t, small = false }: { t: Track; small?: boolean }) {
 function TitleBlock({ t, notice, compact = false }: { t: Track; notice: string | null; compact?: boolean }) {
   return (
     <div>
-      <h2 className={`font-display font-extrabold leading-tight tracking-tight ${compact ? 'text-2xl' : 'text-3xl lg:text-4xl'}`}>{t.title}</h2>
+      <h2 className={`font-display font-semibold leading-tight tracking-tight ${compact ? 'text-2xl' : 'text-3xl lg:text-4xl'}`}>{t.title}</h2>
       <p className={`mt-1 text-white/80 ${compact ? 'text-base' : 'text-lg'}`}><ArtistLinks track={t} /></p>
       {notice && <p role="status" className="mt-3 text-sm text-amber-200">{notice}</p>}
     </div>

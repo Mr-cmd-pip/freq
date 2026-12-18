@@ -38,7 +38,8 @@ export const Badge = ({ track }: { track: Track }) => {
   // Spotify content carries the Spotify mark and links back to the item on Spotify (design guidelines).
   if (track.provider === 'spotify') return <a href={track.attribution.url ?? 'https://open.spotify.com'} target="_blank" rel="noreferrer" aria-label={`Open ${track.title} on Spotify`} title={k === 'none' && track.playback.kind === 'none' ? track.playback.reason : 'Open on Spotify'} className="shrink-0"><SpotifyIcon className={k === 'none' ? 'opacity-40' : ''} /></a>;
   if (track.provider === 'local') return <span className="shrink-0 rounded border border-line px-1.5 py-0.5 text-[11px] text-dim">Local</span>;
-  const tone = k === 'full' ? 'text-accent-ink border-accent/50' : k === 'none' ? 'text-red-300 border-red-400/40' : 'text-dim border-line';
+  if (k === 'full') return null;   // plain full playback is the default; only exceptions get a badge
+  const tone = k === 'none' ? 'text-red-300 border-red-400/40' : 'text-dim border-line';
   return <span title={track.playback.kind === 'none' ? track.playback.reason : undefined} className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] ${tone}`}>{playbackLabel(track.playback)}</span>;
 };
 

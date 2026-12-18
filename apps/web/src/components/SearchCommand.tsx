@@ -75,7 +75,7 @@ export function SearchCommand({ open, onClose }: { open: boolean; onClose: () =>
               {loading && <li role="presentation" className="px-3 py-6 text-center text-sm text-dim" aria-live="polite">Searching…</li>}
               {!loading && term.length >= 2 && !opts.length && <li role="presentation" className="px-3 py-3 text-sm text-dim" aria-live="polite">{found.failed ? 'Search is unavailable right now.' : `No matches for “${term}”.`}</li>}
               {all.map((o, i) => {
-                const head = o.group !== lastGroup && o.group ? (lastGroup = o.group, <li key={`h-${o.group}`} role="presentation" className="px-3 pb-1 pt-3 font-mono text-[11px] uppercase tracking-[0.14em] text-dim">{o.group}</li>) : null;
+                const head = o.group !== lastGroup && o.group ? (lastGroup = o.group, <li key={`h-${o.group}`} role="presentation" className="px-3 pb-1 pt-3 text-xs text-dim">{o.group}</li>) : null;
                 return [head, (
                   <li key={o.id} id={`${uid}-${i}`} role="option" aria-selected={i === idx} onMouseMove={() => setActive(i)} onClick={o.run} className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 ${i === idx ? 'bg-raised' : ''}`}>
                     {o.art !== undefined || o.sub ? <Art url={o.art} size={36} className={o.group === 'Artists' ? '!rounded-full' : ''} /> : <span className="grid size-9 place-items-center text-dim">{o.icon}</span>}

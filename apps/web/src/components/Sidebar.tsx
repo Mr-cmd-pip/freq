@@ -48,7 +48,7 @@ export function Sidebar() {
         {user && loaded && !collapsed && (
           <section aria-label="Playlists" className="mt-3">
             <div className="flex items-center justify-between px-3">
-              <button onClick={togglePlaylists} aria-expanded={playlistsOpen} className="flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.14em] text-dim hover:text-ink">
+              <button onClick={togglePlaylists} aria-expanded={playlistsOpen} className="flex items-center gap-1 text-xs text-dim hover:text-ink">
                 <ChevronDown size={14} aria-hidden className={`transition-transform duration-150 ${playlistsOpen ? '' : '-rotate-90'}`} />Playlists
               </button>
               <Tooltip label="New playlist" side="bottom"><Link to="/library#new" aria-label="New playlist" className="grid size-6 place-items-center rounded text-dim hover:bg-hover hover:text-ink"><Plus size={16} aria-hidden /></Link></Tooltip>

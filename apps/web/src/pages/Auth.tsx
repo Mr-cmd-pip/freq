@@ -14,7 +14,7 @@ export default function AuthPage() {
   return (
     <div className="mx-auto max-w-sm py-8">
       <div className="mb-8"><Logo className="mb-3 md:hidden" /><p className="text-dim">{TAGLINE} {SUBTAGLINE}</p></div>
-      <h1 className="mb-6 text-3xl font-bold tracking-tight">Sign in</h1>
+      <h1 className="mb-6 text-3xl font-semibold tracking-tight">Sign in</h1>
       {err && <p role="alert" className="mb-4 rounded-lg border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm text-red-200">{err}</p>}
       {spotify && <>
         <button onClick={() => void startSpotifyLogin(spotify)} className="flex w-full items-center justify-center gap-2 rounded-full bg-raised py-2 font-semibold hover:bg-line"><SpotifyIcon decorative /><span>Continue with Spotify</span></button>

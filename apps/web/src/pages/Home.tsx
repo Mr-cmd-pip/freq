@@ -28,8 +28,8 @@ export default function Home() {
   return (
     <div>
       {user
-        ? <PageHeader eyebrow="Freq" title={`${greeting()}, ${user.displayName}`} subtitle={`${TAGLINE} ${SUBTAGLINE}`} />
-        : <PageHeader eyebrow="Freq" title="Home" subtitle={<>{TAGLINE} {SUBTAGLINE}</>} />}
+        ? <PageHeader title={`${greeting()}, ${user.displayName}`} subtitle={`${TAGLINE} ${SUBTAGLINE}`} />
+        : <PageHeader title="Home" subtitle={<>{TAGLINE} {SUBTAGLINE}</>} />}
       <ErrorBanner message={error} errors={data?.errors} />
       {featured && featuredShelf && <Reveal className="mb-10"><FeaturedSpotlight album={featured} eyebrow={`Featured · ${featuredShelf.title}`} /></Reveal>}
       {!!recent.length && <Reveal delay={0.05} className="mb-10"><section aria-label="Recently played"><H2>Recently played</H2><TrackList tracks={recent.slice(0, 5)} /></section></Reveal>}

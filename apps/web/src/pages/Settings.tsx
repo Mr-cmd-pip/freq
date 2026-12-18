@@ -22,7 +22,7 @@ export default function Settings() {
   const themes: Array<[ThemePref, string, typeof Sun]> = [['dark', 'Dark', Moon], ['light', 'Light', Sun], ['system', 'Match system', Monitor]];
   return (
     <div className="max-w-2xl">
-      <PageHeader eyebrow="Preferences" title="Settings" subtitle="Stored in this browser unless noted." />
+      <PageHeader title="Settings" subtitle="Stored in this browser unless noted." />
       <Section title="Appearance">
         <div role="radiogroup" aria-label="Theme" className="flex flex-wrap gap-2">
           {themes.map(([v, label, I]) => (

@@ -10,7 +10,7 @@ export function StartTile({ to, icon: Icon, title, children }: { to: string; ico
   return (
     <Link to={to} className="group flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 transition-colors hover:border-accent/60 hover:bg-raised">
       <span className="text-accent-ink"><Icon size={26} /></span>
-      <span className="font-display text-lg font-bold">{title}</span>
+      <span className="font-display text-lg font-semibold">{title}</span>
       <span className="text-sm text-dim">{children}</span>
     </Link>
   );
@@ -33,7 +33,7 @@ export function ErrorState({ title = 'Something went wrong', message, onRetry, h
   return (
     <div role="alert" className="mx-auto flex max-w-md flex-col items-center py-16 text-center">
       <span className="mb-3 text-warn-ink"><TriangleAlert size={28} aria-hidden /></span>
-      <h1 className="font-display text-2xl font-bold">{title}</h1>
+      <h1 className="font-display text-2xl font-semibold">{title}</h1>
       {message && <p className="mt-2 text-sm text-dim">{message}</p>}
       <div className="mt-5 flex gap-3">
         {onRetry && <button onClick={onRetry} className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 font-semibold text-on-accent"><RefreshCw size={16} aria-hidden />Try again</button>}

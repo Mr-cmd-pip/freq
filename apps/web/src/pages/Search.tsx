@@ -70,7 +70,7 @@ export default function Search() {
   const chip = (on: boolean) => `rounded-md border px-3 py-1 text-sm ${on ? 'border-accent bg-accent/15 text-accent-ink' : 'border-field text-dim hover:text-ink'}`;
   return (
     <div onKeyDown={onKey} ref={box}>
-      <PageHeader eyebrow="Catalog" title="Search" />
+      <PageHeader title="Search" />
       <div className="relative mb-4 max-w-xl">
         <SearchIcon aria-hidden size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-dim" />
         <input ref={input} id="global-search" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Songs, albums or artists" aria-label="Search songs, albums or artists" autoFocus

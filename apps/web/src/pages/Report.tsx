@@ -6,7 +6,7 @@ export default function Report() {
   const track = useSearchParams()[0].get('track');
   return (
     <div className="max-w-xl">
-      <h1 className="mb-3 text-3xl font-bold tracking-tight">Report lyrics or content</h1>
+      <h1 className="mb-3 text-3xl font-semibold tracking-tight">Report lyrics or content</h1>
       <p className="mb-3 text-dim">Lyrics are fetched from third-party sources (shown on each lyrics view) and cached only to display them during playback. If you hold rights to a work and want it removed, or you spotted wrong lyrics, tell us which track and why.</p>
       {track && <p className="mb-3 text-sm">Track: <code className="rounded bg-raised px-1">{track}</code></p>}
       {email

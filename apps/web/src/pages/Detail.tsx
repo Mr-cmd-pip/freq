@@ -29,8 +29,8 @@ function Header({ art, title, eyebrow, sub, tracks, round, extra }: { art?: stri
       <header className="mb-8 flex flex-col items-start gap-6 sm:flex-row sm:items-end">
         <Art url={art} size={224} className={`shadow-2xl shadow-black/40 ${round ? '!rounded-full' : '!rounded-xl'}`} />
         <div className="min-w-0">
-          <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.18em] text-dim">{eyebrow}</p>
-          <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">{title}</h1>
+          <p className="mb-2 text-xs text-dim">{eyebrow}</p>
+          <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">{title}</h1>
           <p className="mt-2 text-dim">{sub}</p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <button disabled={!tracks.length} onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); play(tracks, 0); }} className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-6 font-semibold text-on-accent disabled:opacity-40"><Play size={16} fill="currentColor" aria-hidden />Play</button>

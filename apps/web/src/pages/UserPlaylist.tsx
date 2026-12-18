@@ -69,8 +69,8 @@ export default function UserPlaylistPage() {
           {covers.map((u, i) => <Art key={i} url={u} size="100%" className="!rounded-none" />)}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.18em] text-dim">Playlist</p>
-        <input aria-label="Playlist name" defaultValue={pl.name} maxLength={100} className="w-full max-w-lg rounded bg-transparent text-4xl font-extrabold tracking-tight hover:bg-hover focus:bg-surface"
+          <p className="mb-2 text-xs text-dim">Playlist</p>
+        <input aria-label="Playlist name" defaultValue={pl.name} maxLength={100} className="w-full max-w-lg rounded bg-transparent text-4xl font-semibold tracking-tight hover:bg-hover focus:bg-surface"
           onBlur={async (e) => { const n = e.target.value.trim(); if (!n || n === pl.name) { e.target.value = pl.name; return; } try { await api.renamePlaylist(pl.id, n); setPl({ ...pl, name: n }); useLibrary.setState((s) => ({ playlists: s.playlists.map((p) => (p.id === pl.id ? { ...p, name: n } : p)) })); } catch (x) { setErr((x as Error).message); e.target.value = pl.name; } }} />
           <p className="mt-1 text-dim">{items.length} {items.length === 1 ? 'song' : 'songs'} · {Math.max(1, Math.round(items.reduce((n, x) => n + x.track.durationMs, 0) / 60000))} min</p>
           <div className="mt-4 flex flex-wrap gap-2">
