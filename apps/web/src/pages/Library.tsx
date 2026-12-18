@@ -44,7 +44,7 @@ function SpotifySection() {
 }
 
 type Sort = 'recent' | 'az';
-const GRID = 'grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5';
+const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-x-4 gap-y-6';
 const has = (q: string, ...s: Array<string | undefined>) => s.some((x) => x?.toLowerCase().includes(q));
 const by = <T,>(rows: T[], sort: Sort, key: (r: T) => string) => (sort === 'az' ? [...rows].sort((a, b) => key(a).localeCompare(key(b), undefined, { sensitivity: 'base' })) : rows);
 

@@ -27,6 +27,11 @@ export function Shell() {
   }, []);
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => { const on = () => setOnline(true), off = () => setOnline(false); addEventListener('online', on); addEventListener('offline', off); return () => { removeEventListener('online', on); removeEventListener('offline', off); }; }, []);
+  useEffect(() => {
+    const el = document.getElementById('main'); if (!el) return;
+    const set = () => { const w = el.clientWidth; el.dataset.main = w >= 960 ? 'l' : w >= 640 ? 'm' : 's'; };
+    set(); const ro = new ResizeObserver(set); ro.observe(el); return () => ro.disconnect();
+  }, []);
   const hasTrack = usePlayer((x) => !!currentTrack(x));
   useEffect(() => { initMediaSession(); void useSession.getState().init(); }, []);
   useEffect(() => initShortcuts({ help: () => setHelp((h) => !h), search: () => { if (document.querySelector('#global-search')) document.querySelector<HTMLInputElement>('#global-search')?.focus(); else setPalette(true); }, toggleLyrics: () => { const u = useUi.getState(); if (u.expanded) u.toggleLyricsView(); else u.toggleLyrics(); },

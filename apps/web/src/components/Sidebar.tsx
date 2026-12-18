@@ -1,6 +1,9 @@
 import { motion } from 'framer-motion';
 import { ChevronDown, Clock, Heart, PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useDevicePlays } from '../player/devicePlays';
+import { currentTrack, usePlayer } from '../player/store';
+import { Art } from './ui';
 import { useLibrary } from '../library';
 import { useSession } from '../session';
 import { useShell } from '../shellStore';
@@ -28,6 +31,8 @@ export function Sidebar() {
   const nav = useNavigate(), user = useSession((s) => s.user), ready = useSession((s) => s.ready);
   const { collapsed, toggleCollapsed, playlistsOpen, togglePlaylists } = useShell();
   const playlists = useLibrary((s) => s.playlists), loaded = useLibrary((s) => s.loaded);
+  const history = useLibrary((s) => s.history), device = useDevicePlays((s) => s.items), playTracks = usePlayer((s) => s.playTracks), nowId = usePlayer((s) => currentTrack(s)?.id);
+  const recent = (user ? history : device).slice(0, 8);
   const main: Item[] = [{ to: '/', label: 'Home', icon: <IconHome /> }, { to: '/search', label: 'Search', icon: <IconSearch /> }, { to: '/library', label: 'Your Library', icon: <IconLibrary /> }];
   const mine: Item[] = [{ to: '/library', hash: '#liked', label: 'Liked Songs', icon: <Heart size={20} strokeWidth={1.75} aria-hidden /> }, { to: '/library', hash: '#recent', label: 'Recently Played', icon: <Clock size={20} strokeWidth={1.75} aria-hidden /> }];
   const more: Item[] = [{ to: '/local', label: 'Local files', icon: <IconFolder /> }, { to: '/credits', label: 'Credits', icon: <IconInfo /> }];
@@ -56,6 +61,19 @@ export function Sidebar() {
             {playlistsOpen && (playlists.length
               ? <ul className="mt-1 max-h-[40vh] overflow-y-auto">{playlists.map((p) => <li key={p.id}><Link to={`/me/playlist/${p.id}`} className="flex h-9 items-center rounded-md px-3 text-sm text-dim hover:bg-hover hover:text-ink"><span className="truncate">{p.name}</span></Link></li>)}</ul>
               : <p className="px-3 py-2 text-xs text-dim">No playlists yet.</p>)}
+          </section>
+        )}
+        {!collapsed && recent.length > 0 && (
+          <section aria-label="Recently played" className="mt-3 flex min-h-0 flex-col">
+            <p className="px-3 text-xs text-dim">{user ? 'Recently played' : 'Played on this device'}</p>
+            <ul className="mt-1 min-h-0 overflow-y-auto">
+              {recent.map((t, i) => (
+                <li key={t.id}><button onClick={() => playTracks(recent, i)} title={`${t.title} — ${t.artists.map((a) => a.name).join(', ')}`} className="flex h-11 w-full items-center gap-2.5 rounded-md px-3 text-left hover:bg-hover">
+                  <Art url={t.artworkUrl} size={28} />
+                  <span className="min-w-0"><span className={`block truncate text-sm ${nowId === t.id ? 'text-accent-ink' : ''}`}><span className="sr-only">Replay </span>{t.title}</span><span className="block truncate text-xs text-dim">{t.artists.map((a) => a.name).join(', ')}</span></span>
+                </button></li>
+              ))}
+            </ul>
           </section>
         )}
         <div className="mt-auto flex flex-col gap-0.5 pt-3">

@@ -8,6 +8,7 @@ import { playbackClock } from './clockLoop';
 import { SpotifyAdapter } from './spotifyAdapter';
 import { useLibrary } from '../library';
 import { useSession } from '../session';
+import { useDevicePlays } from './devicePlays';
 
 export type Repeat = 'off' | 'all' | 'one';
 export type Status = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
@@ -113,6 +114,7 @@ export const usePlayer = create<PlayerState>()(persist((set, get) => {
       await to.play();
       if (fade) rampVolumes(from, to, crossfade, () => get().volume); else if (!onSpotify) other().pause();
       set({ durationSec: to.duration });
+      useDevicePlays.getState().add(q.track);
       if (useSession.getState().user && q.track.provider !== 'local') useLibrary.getState().recordPlay(q.track); // local files never leave the device
     } catch (e) {
       if ((e as Error).name === 'AbortError') return; // superseded by a newer load

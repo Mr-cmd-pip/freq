@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { PageHeader } from '../components/PageHeader';
 import { usePlayer } from '../player/store';
 import { SHORTCUTS } from '../player/shortcuts';
+import { useDevicePlays } from '../player/devicePlays';
 import { useRecent } from '../search/recent';
 import { useSession } from '../session';
 import { useTheme, type ThemePref } from '../theme';
@@ -18,7 +19,7 @@ const savedOffsets = () => Object.keys(localStorage).filter((k) => k.startsWith(
 export default function Settings() {
   const nav = useNavigate(), user = useSession((s) => s.user), logout = useSession((s) => s.logout), spotify = useSession((s) => s.spotify);
   const { pref, set } = useTheme(), crossfade = usePlayer((s) => s.crossfade), setCrossfade = usePlayer((s) => s.setCrossfade);
-  const recent = useRecent(), [offsets, setOffsets] = useState(() => savedOffsets().length);
+  const recent = useRecent(), device = useDevicePlays(), [offsets, setOffsets] = useState(() => savedOffsets().length);
   const themes: Array<[ThemePref, string, typeof Sun]> = [['dark', 'Dark', Moon], ['light', 'Light', Sun], ['system', 'Match system', Monitor]];
   return (
     <div className="max-w-2xl">
@@ -44,6 +45,8 @@ export default function Settings() {
       <Section title="Privacy">
         <p className="mb-3 text-sm text-dim">Recent searches kept on this device: {recent.items.length}.</p>
         <button className={btn} disabled={!recent.items.length} onClick={recent.clear}>Clear recent searches</button>
+        <p className="mb-3 mt-6 text-sm text-dim">Tracks remembered on this device for the sidebar: {device.items.length}. They never leave this browser.</p>
+        <button className={btn} disabled={!device.items.length} onClick={device.clear}>Clear device listening history</button>
       </Section>
       <Section title="Account">
         {user ? <>

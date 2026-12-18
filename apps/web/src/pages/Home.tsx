@@ -37,7 +37,7 @@ export default function Home() {
         <Reveal delay={0.1} className="mb-10">
           <section aria-label={data!.popular!.title}>
             <H2 note={data!.popular!.note}>{data!.popular!.title}</H2>
-            <div className="grid gap-x-8 lg:grid-cols-2">
+            <div className="grid gap-x-8 main-lg:grid-cols-2">
               <TrackList tracks={chart.slice(0, half)} queue={chart} context="compact" />
               <TrackList tracks={chart.slice(half)} queue={chart} offset={half} context="compact" />
             </div>
@@ -50,7 +50,7 @@ export default function Home() {
       {!empty && (
         <section aria-label="Genres and moods" className="mb-10">
           <H2 note="Start a search from a genre or mood.">Genres and moods</H2>
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          <ul className="grid grid-cols-2 gap-2 main-md:grid-cols-3 main-lg:grid-cols-5">
             {GENRES.map(([label, q, hue]) => (
               <li key={q}><Link to={`/search?q=${encodeURIComponent(q)}`} className="flex h-14 items-center gap-3 rounded-lg border border-line bg-surface px-4 text-sm font-medium hover:bg-raised">
                 <span aria-hidden className="size-2.5 rounded-full" style={{ background: `hsl(${hue} 70% 62%)` }} />{label}</Link></li>

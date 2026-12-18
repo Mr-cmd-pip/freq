@@ -164,7 +164,7 @@ function Overlay({ t }: { t: Track }) {
                 </motion.div>
               </AnimatePresence>
             </div>
-            <div className={`lg:col-start-1 short:col-start-1 lg:row-start-2 short:row-start-2 ${fade}`}><Controls volume={false} /></div>
+            <div className={`lg:col-start-1 short:col-start-1 lg:row-start-2 short:row-start-2 ${fade}`}><Controls /></div>
           </div>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-8 py-4 lg:flex-row short:flex-row lg:gap-16 short:gap-16">

@@ -98,7 +98,7 @@ test('search page: tabs for songs/albums/artists, top result, keyboard navigatio
   await expect(page.getByRole('region', { name: 'Recent searches' })).toHaveCount(0);
 });
 
-test('home: featured spotlight plays, chart rows queue the whole chart, genre tiles start a search, cards play on focus', async ({ page }) => {
+test('home: featured spotlight plays, chart rows queue the whole chart, genre tiles start a search, cards play on focus', async ({ page, browserName }) => {
   await page.goto('/');
   const spot = page.getByRole('region', { name: 'Featured release' });
   await expect(spot.getByRole('heading', { name: 'Neon Orchard' })).toBeVisible();
@@ -112,7 +112,10 @@ test('home: featured spotlight plays, chart rows queue the whole chart, genre ti
   await expect(player(page)).toContainText('Glass Hours');
   const card = page.getByRole('region', { name: 'Demo albums' }).getByRole('button', { name: 'Play Small Hours' });
   await card.focus();
-  await expect(card).toHaveCSS('opacity', '1'); // revealed by keyboard focus, not only hover
+  if (browserName !== 'webkit') {   // Safari doesn't Tab to buttons by default, so there is no keyboard focus to reveal it
+    await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab');   // reach it by keyboard, so it counts as :focus-visible
+    await expect(card).toHaveCSS('opacity', '1'); // revealed by keyboard focus, not only hover
+  }
   await card.press('Enter');
   await expect(player(page)).toContainText('Tidal Clock'); // first track of Small Hours
   await page.getByRole('region', { name: 'Genres and moods' }).getByRole('link', { name: 'Jazz' }).click();

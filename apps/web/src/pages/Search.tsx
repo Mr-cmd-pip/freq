@@ -1,5 +1,5 @@
 import type { Album, ArtistCard as ArtistCardT, ProviderError, Track } from '@freq/shared';
-import { Clock, Search as SearchIcon, X } from 'lucide-react';
+import { Clock, Play, Search as SearchIcon, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
@@ -7,7 +7,8 @@ import { AlbumCard, ArtistCard } from '../components/cards';
 import { EmptyState } from '../components/EmptyState';
 import { PageHeader } from '../components/PageHeader';
 import { PageSkeleton } from '../components/Skeleton';
-import { TrackList } from '../components/TrackList';
+import { showAlbum, TrackList } from '../components/TrackList';
+import { useArtworkColors } from '../components/ArtBackdrop';
 import { Art, ErrorBanner } from '../components/ui';
 import { useAsync } from '../hooks';
 import { usePlayer } from '../player/store';
@@ -17,6 +18,23 @@ type Kind = 'track' | 'album' | 'artist';
 type Quality = 'all' | 'playable' | 'full';
 type Entry = { key: string; tracks: Track[]; albums: Array<Omit<Album, 'tracks'>>; artists: ArtistCardT[]; errors: ProviderError[]; error?: string };
 const TABS: Array<[Kind, string]> = [['track', 'Songs'], ['album', 'Albums'], ['artist', 'Artists']];
+
+/** The best match, full width: cover-derived wash, the title large, one play affordance. Always dark so its text keeps contrast. */
+function TopResult({ track: t, onPlay }: { track: Track; onPlay: () => void }) {
+  const [c1, c2] = useArtworkColors(t.artworkUrl, t.id), base = '#101012';
+  return (
+    <button onClick={onPlay} data-theme="dark" style={{ background: `linear-gradient(110deg, color-mix(in srgb, ${c1} 34%, ${base}), color-mix(in srgb, ${c2} 18%, ${base}) 70%, ${base})` }}
+      className="group flex w-full items-center gap-5 rounded-2xl border border-line p-4 text-left text-ink sm:gap-6 sm:p-5">
+      <Art url={t.artworkUrl} size={112} className="!rounded-xl shadow-xl shadow-black/40" />
+      <span className="min-w-0 flex-1">
+        <span className="sr-only">Play top result: </span>
+        <span title={t.title} className="line-clamp-2 block font-display text-2xl font-semibold tracking-tight sm:text-3xl">{t.title}</span>
+        <span className="mt-1 block truncate text-white/70">{t.artists.map((a) => a.name).join(', ')}{showAlbum(t) ? ` · ${t.album!.title}` : ''}</span>
+      </span>
+      <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-on-accent transition-transform duration-150 group-hover:scale-105"><Play size={20} fill="currentColor" /></span>
+    </button>
+  );
+}
 
 export default function Search() {
   const [params, setParams] = useSearchParams();
@@ -120,15 +138,12 @@ export default function Search() {
       {!loading && top && (
         <section aria-label="Top result" className="mb-6">
           <h2 className="mb-2 text-xl font-semibold tracking-tight">Top result</h2>
-          <button onClick={() => play(shown, shown.indexOf(top))} className="flex w-full max-w-xl items-center gap-5 rounded-xl border border-line bg-surface p-4 text-left hover:bg-raised">
-            <Art url={top.artworkUrl} size={96} className="!rounded-lg" />
-            <span className="min-w-0"><span className="sr-only">Play top result: </span><span className="block truncate font-display text-2xl font-bold">{top.title}</span><span className="block truncate text-dim">{top.artists.map((a) => a.name).join(', ')}{top.album ? ` · ${top.album.title}` : ''}</span></span>
-          </button>
+          <TopResult track={top} onPlay={() => play(shown, shown.indexOf(top))} />
         </section>
       )}
       {!loading && kind === 'track' && shown.length > 0 && <TrackList tracks={shown} />}
-      {!loading && kind === 'album' && !!st.albums.length && <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">{st.albums.map((a) => <AlbumCard key={a.id} a={a} className="w-full" />)}</div>}
-      {!loading && kind === 'artist' && !!st.artists.length && <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">{st.artists.map((a) => <ArtistCard key={a.id} a={a} className="w-full" />)}</div>}
+      {!loading && kind === 'album' && !!st.albums.length && <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-4">{st.albums.map((a) => <AlbumCard key={a.id} a={a} className="w-full" />)}</div>}
+      {!loading && kind === 'artist' && !!st.artists.length && <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-4">{st.artists.map((a) => <ArtistCard key={a.id} a={a} className="w-full" />)}</div>}
     </div>
   );
 }

@@ -21,6 +21,9 @@
   --warn-bg: #fff3d1; --warn-line: #d9a21b; --warn-ink: #5c3a00;
 }
 @custom-variant short (@media (max-height: 520px));
+/* The width the page content really has (the lyrics panel and sidebar take some): data-main is set on #main by the shell. */
+@custom-variant main-md (:where([data-main="m"], [data-main="l"]) &);
+@custom-variant main-lg (:where([data-main="l"]) &);
 
 @theme inline {
   --color-bg: var(--bg); --color-surface: var(--surface); --color-raised: var(--raised);
