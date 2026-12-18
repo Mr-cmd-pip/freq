@@ -23,6 +23,7 @@ function frame(now: number) {
 /** The single clock the lyrics view consumes. One rAF loop, runs only while someone is subscribed. */
 export const playbackClock = {
   setSource(s: Source) { source = s; },
+  getSource: () => source,
   /** Current interpolated playback time in seconds. */
   now: () => (raf ? last : source().time),   // idle ⇒ read the source directly (it is not moving)
   /** Restart the loop after it idled (a seek, play/pause, a new subscriber). Cheap no-op while running. */

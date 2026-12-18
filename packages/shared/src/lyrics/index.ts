@@ -21,3 +21,4 @@ export function parseLyrics(text: string, opts: { durationSec?: number; source?:
   return plainToStatic(text, opts.source);
 }
 export * from './timeline';
+export * from './edit';

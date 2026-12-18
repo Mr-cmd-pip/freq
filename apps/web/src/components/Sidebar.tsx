@@ -8,7 +8,7 @@ import { useLibrary } from '../library';
 import { useSession } from '../session';
 import { useShell } from '../shellStore';
 import { tween } from '../motion';
-import { IconFolder, IconHome, IconInfo, IconLibrary, IconSearch } from './icons';
+import { IconFolder, IconHome, IconInfo, IconLibrary, IconSearch, IconStudio } from './icons';
 import { Logo, LogoMark } from './Logo';
 import { Tooltip } from './Tooltip';
 
@@ -35,7 +35,7 @@ export function Sidebar() {
   const recent = (user ? history : device).slice(0, 8);
   const main: Item[] = [{ to: '/', label: 'Home', icon: <IconHome /> }, { to: '/search', label: 'Search', icon: <IconSearch /> }, { to: '/library', label: 'Your Library', icon: <IconLibrary /> }];
   const mine: Item[] = [{ to: '/library', hash: '#liked', label: 'Liked Songs', icon: <Heart size={20} strokeWidth={1.75} aria-hidden /> }, { to: '/library', hash: '#recent', label: 'Recently Played', icon: <Clock size={20} strokeWidth={1.75} aria-hidden /> }];
-  const more: Item[] = [{ to: '/local', label: 'Local files', icon: <IconFolder /> }, { to: '/credits', label: 'Credits', icon: <IconInfo /> }];
+  const more: Item[] = [{ to: '/local', label: 'Local files', icon: <IconFolder /> }, { to: '/studio', label: 'Studio', icon: <IconStudio /> }, { to: '/credits', label: 'Credits', icon: <IconInfo /> }];
   return (
     <motion.nav aria-label="Main" initial={false} animate={{ width: collapsed ? 72 : 248 }} transition={tween('base')} className="relative z-30 hidden shrink-0 flex-col border-r border-line bg-surface md:flex">
       <div className={`flex h-14 shrink-0 items-center ${collapsed ? 'justify-center' : 'justify-between pl-4 pr-2'}`}>

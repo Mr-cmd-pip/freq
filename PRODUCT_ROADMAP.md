@@ -7,7 +7,7 @@ Concept references (kept local, gitignored): `docs/concepts/` (Immersive, Studio
 | 1 Production baseline | **Done** (closed in Phase 2: production-build suites 88/88 on three engines) | Baseline suites, flake root-causes, error boundary, Lighthouse |
 | 2 Catalog and providers | **Done and deployed** (`bf498c9`). See `PHASE2_REPORT.md` / `PROVIDER_REPORT.md` | Live check in Phase 3 found one defect (failed overlay chunk showed the router's default error screen); fixed in Phase 3 |
 | 3 Freq Immersive | **Built and verified locally, not pushed or deployed.** See `PHASE3_REPORT.md`, `IMMERSIVE_LYRICS.md` | Spotify compliance changes, `/experience`, appearance panel, missing-lyrics states, loop idling. Not built: shared-layout artwork morph |
-| 4 Freq Studio | Not started | Local only; no uploads |
+| 4 Freq Studio | **Built and verified locally (not pushed/deployed).** See `STUDIO.md` | `/studio`: import, tap-sync, word edit, undo/redo, validation, preview, export; 261 unit tests, 3 e2e on Chromium/Firefox/WebKit |
 | 5 Freq Local and guest | Partly exists (local files page, guest history) | |
 | 6 Freq Insights | Not started | Needs a listening-event store first |
 | 7 Quality of life | Not started | |
