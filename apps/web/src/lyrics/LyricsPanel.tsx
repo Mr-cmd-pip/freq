@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { api, asset } from '../api';
 import { MobileControls } from '../components/MiniPlayer';
 import { useAsync } from '../hooks';
+import { useLocal } from '../local/store';
 import { currentTrack, usePlayer } from '../player/store';
 import { useUi } from '../player/ui';
 import { dominantColors } from './palette';
@@ -34,7 +35,10 @@ function ArtBackdrop({ url, seed }: { url?: string; seed: string }) {
 export function LyricsPanel() {
   const open = useUi((s) => s.lyricsOpen), setOpen = useUi((s) => s.setLyrics);
   const track = usePlayer(currentTrack), seek = usePlayer((s) => s.seek);
-  const { data, error, loading } = useAsync(() => (track ? api.lyrics(track) : Promise.resolve(null)), `ly:${track?.id}`);
+  const isLocal = track?.provider === 'local', localLy = useLocal((s) => (track ? s.lyrics[track.id] : undefined));
+  const remote = useAsync(() => (track && !isLocal ? api.lyrics(track) : Promise.resolve(null)), `ly:${track?.id}`);   // local files never touch the lyrics API
+  const data = isLocal ? { lyrics: localLy ?? null, instrumental: false, reportUrl: undefined } : remote.data, error = isLocal ? null : remote.error, loading = !isLocal && remote.loading;
+  const [attachErr, setAttachErr] = useState<string | null>(null);
   const [offset, setOffset] = useOffset(track?.id);
   useEffect(() => {
     if (!open) return;
@@ -66,7 +70,15 @@ export function LyricsPanel() {
         {!track && <p className="px-5 py-10 text-white/70">Play a track to see its lyrics.</p>}
         {track && loading && <p role="status" className="px-5 py-10 text-white/70">Finding lyrics…</p>}
         {track && !loading && error && <p role="alert" className="px-5 py-10 text-amber-200">Couldn’t load lyrics: {error}</p>}
-        {track && !loading && !error && !ly && <p role="status" className="px-5 py-10 text-white/70">{data?.instrumental ? 'Instrumental — no lyrics.' : 'No lyrics found for this track.'}</p>}
+        {track && !loading && !error && !ly && <p role="status" className="px-5 py-10 text-white/70">{isLocal ? 'No lyrics attached to this file yet.' : data?.instrumental ? 'Instrumental — no lyrics.' : 'No lyrics found for this track.'}</p>}
+        {track && isLocal && (
+          <div className="px-5 pb-4">
+            <label className="inline-block cursor-pointer rounded-full border border-white/40 px-3 py-1.5 text-sm hover:bg-white/10 focus-within:outline focus-within:outline-2 focus-within:outline-white">{ly ? 'Replace lyrics file' : 'Add a .lrc / .ttml / .txt file'}
+              <input type="file" accept=".lrc,.ttml,.xml,.txt" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setAttachErr(await useLocal.getState().attach(track.id, f)); }} />
+            </label>
+            {attachErr && <p role="alert" className="mt-2 text-sm text-amber-200">{attachErr}</p>}
+          </div>
+        )}
         {ly && <LyricsView key={track!.id} lyrics={ly} offset={offset} onSeek={seek} />}
       </div>
 
@@ -80,7 +92,7 @@ export function LyricsPanel() {
             {offset !== 0 && <button onClick={() => setOffset(0)} className="underline">reset</button>}
           </span>
         )}
-        {track && ly && <a className="ml-auto underline" href={data?.reportUrl ?? '/report'} target="_blank" rel="noreferrer">Report lyrics / DMCA</a>}
+        {track && ly && !isLocal && <a className="ml-auto underline" href={data?.reportUrl ?? '/report'} target="_blank" rel="noreferrer">Report lyrics / DMCA</a>}
       </footer>
       <MobileControls />
     </aside>

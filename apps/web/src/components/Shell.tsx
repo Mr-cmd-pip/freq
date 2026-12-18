@@ -9,7 +9,7 @@ import { MiniPlayer } from './MiniPlayer';
 import { LibraryToast, PlaylistPicker } from './LibraryControls';
 import { useSession } from '../session';
 
-const links = [['/', 'Home', '⌂'], ['/search', 'Search', '⌕'], ['/library', 'Library', '♫'], ['/credits', 'Credits', 'ⓘ']] as const;
+const links = [['/', 'Home', '⌂'], ['/search', 'Search', '⌕'], ['/library', 'Library', '♫'], ['/local', 'Local files', '▤'], ['/credits', 'Credits', 'ⓘ']] as const;
 
 export function Shell() {
   const nav = useNavigate();

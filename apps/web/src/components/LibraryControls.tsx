@@ -10,6 +10,7 @@ const useSignedIn = () => useSession((s) => !!s.user);
 /** Heart toggle. Signed-out users are sent to sign in rather than silently ignored. */
 export function LikeButton({ track }: { track: Track }) {
   const nav = useNavigate(), signedIn = useSignedIn(), liked = useLibrary((s) => s.likeIds.has(track.id)), toggle = useLibrary((s) => s.toggleLike);
+  if (track.provider === 'local') return null;   // local files aren't part of the synced library
   return (
     <button onClick={() => (signedIn ? void toggle(track) : nav('/login'))} aria-pressed={liked} aria-label={liked ? `Remove ${track.title} from liked songs` : `Like ${track.title}`}
       className={`rounded px-1.5 py-1 hover:text-ink focus:opacity-100 ${liked ? 'text-accent' : 'text-dim [@media(hover:hover)]:opacity-0 group-hover:opacity-100'}`}>{liked ? '♥' : '♡'}</button>
@@ -27,6 +28,7 @@ export const usePicker = create<{ track: Track | null; open(t: Track): void; clo
 
 export function AddToPlaylistButton({ track }: { track: Track }) {
   const nav = useNavigate(), signedIn = useSignedIn(), open = usePicker((s) => s.open);
+  if (track.provider === 'local') return null;
   return <button onClick={() => (signedIn ? open(track) : nav('/login'))} aria-haspopup="dialog" aria-label={`Add ${track.title} to a playlist`} className="rounded px-1.5 py-1 text-dim [@media(hover:hover)]:opacity-0 hover:text-ink focus:opacity-100 group-hover:opacity-100">☰＋</button>;
 }
 

@@ -1,4 +1,4 @@
-export type ProviderId = 'mock' | 'jamendo' | 'spotify' | 'musicbrainz';
+export type ProviderId = 'mock' | 'local' | 'jamendo' | 'spotify' | 'musicbrainz';
 
 /** How (and whether) a track can be heard. `full` = licensed full stream; `spotify` = played by the Web Playback SDK. */
 export type Playback =

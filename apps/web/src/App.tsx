@@ -10,9 +10,10 @@ import Library from './pages/Library';
 import SpotifyCallback from './pages/SpotifyCallback';
 import UserPlaylistPage from './pages/UserPlaylist';
 import Report from './pages/Report';
+import LocalPage from './pages/Local';
 
 const router = createBrowserRouter([{ element: <Shell />, children: [
-  { path: '/', element: <Home /> }, { path: '/search', element: <Search /> }, { path: '/credits', element: <Credits /> }, { path: '/report', element: <Report /> },
+  { path: '/', element: <Home /> }, { path: '/search', element: <Search /> }, { path: '/credits', element: <Credits /> }, { path: '/local', element: <LocalPage /> }, { path: '/report', element: <Report /> },
   { path: '/album/:id', element: <AlbumPage /> }, { path: '/artist/:id', element: <ArtistPage /> }, { path: '/playlist/:id', element: <PlaylistPage /> },
   { path: '/login', element: <AuthPage /> }, { path: '/library', element: <Library /> }, { path: '/me/playlist/:id', element: <UserPlaylistPage /> }, { path: '/spotify/callback', element: <SpotifyCallback /> },
   { path: '*', element: <NotFoundPage /> },

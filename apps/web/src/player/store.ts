@@ -110,7 +110,7 @@ export const usePlayer = create<PlayerState>()(persist((set, get) => {
       await to.play();
       if (fade) rampVolumes(from, to, crossfade, () => get().volume); else if (!onSpotify) other().pause();
       set({ durationSec: to.duration });
-      if (useSession.getState().user) useLibrary.getState().recordPlay(q.track);
+      if (useSession.getState().user && q.track.provider !== 'local') useLibrary.getState().recordPlay(q.track); // local files never leave the device
     } catch (e) {
       if ((e as Error).name === 'AbortError') return; // superseded by a newer load
       set({ status: 'paused', notice: (e as Error).name === 'NotAllowedError' ? 'Press play to start (browser blocked autoplay).' : `Couldn't start playback: ${(e as Error).message}` });
@@ -132,6 +132,7 @@ export const usePlayer = create<PlayerState>()(persist((set, get) => {
   async function onError() {
     const q = get().queue[get().index];
     if (onSpotify) { set({ status: 'error', notice: spotify.lastError ?? 'Spotify playback failed.' }); return; } // not an expired URL; refetching won't help
+    if (q?.track.provider === 'local') { set({ status: 'error', notice: `Couldn’t play “${q.track.title}” — this browser couldn’t decode the file.` }); return; } // a local file has nothing to re-fetch
     if (!q || retried.has(q.qid)) { set({ status: 'error', notice: `Couldn't play “${q?.track.title ?? 'track'}” — the audio source failed.` }); return; }
     retried.add(q.qid);
     try {

@@ -41,6 +41,8 @@ Local: `.dev.vars` (gitignored). Production: Cloudflare Pages variables/secrets.
 
 ## Sources & licensing
 
+**Local files** (`/local`): play audio from your own device (mp3, m4a, aac, flac, ogg/opus, wav; whatever your browser can decode) with your own `.lrc`, `.ttml` or `.txt` lyrics, paired by file name or attached from the lyrics panel. Everything stays in the browser: audio plays from a `blob:` URL, lyric files are parsed client-side, nothing is uploaded, liked, or added to history, and it is forgotten when the tab closes. Not read: embedded ID3/cover art (titles come from `Artist - Title` file names).
+
 Freq streams only audio its sources allow: Creative Commons full tracks (Jamendo, shown with the CC license). It never scrapes or rips audio from YouTube, Spotify or anyone else. Attribution is on the Credits page and on detail pages.
 
 ## Lyrics
