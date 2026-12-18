@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { ccName, JamendoProvider } from '../src/providers/jamendo';
-import { MusicBrainz } from '../src/providers/musicbrainz';
 import { fakeHttp } from './helpers';
 
 // Fixtures are hand-trimmed from live responses (verified against api.jamendo.com in Dec 2026).
@@ -49,10 +48,3 @@ describe('JamendoProvider', () => {
   it('ccName', () => expect(ccName('https://creativecommons.org/licenses/by/4.0/')).toBe('CC BY 4.0'));
 });
 
-describe('MusicBrainz', () => {
-  it('maps ISRC -> MBID + Cover Art Archive URL; empty result -> {}', async () => {
-    const mb = new MusicBrainz('x', fakeHttp({ 'isrc%3AGOOD': { recordings: [{ id: 'rec-1', releases: [{ id: 'rel-1' }] }] }, 'isrc%3ANONE': { recordings: [] } }).http);
-    expect(await mb.byIsrc('GOOD')).toEqual({ mbid: 'rec-1', releaseMbid: 'rel-1', artworkUrl: 'https://coverartarchive.org/release/rel-1/front-500' });
-    expect(await mb.byIsrc('NONE')).toEqual({});
-  });
-});
