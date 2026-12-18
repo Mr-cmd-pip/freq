@@ -42,3 +42,28 @@ describe('timeline', () => {
     }
   });
 });
+
+const bt = buildTimeline, ci = currentIndex, wp = wordProgress;
+describe('lyrics engine edge cases (Phase 3)', () => {
+  const L = (start: number, end: number, extra: object = {}) => ({ start, end, words: [{ text: 'x', start, end }], ...extra }) as never;
+  it('inserts a gap for the intro and for a long break, but not for a short one', () => {
+    const items = bt([L(6, 8), L(9, 11), L(20, 22)]);
+    expect(items.map((i) => i.kind)).toEqual(['gap', 'line', 'line', 'gap', 'line']);
+    expect(items[0]).toMatchObject({ start: 0, end: 6 }); expect(items[3]).toMatchObject({ start: 11, end: 20 });
+  });
+  it('overlapping lines are both active; a background line never becomes the scroll anchor', () => {
+    const items = bt([L(10, 16), L(12, 15, { isBackground: true })]);
+    expect(activeIndices(items, 13).length).toBe(2);
+    expect(ci(items, 13)).toBe(items.findIndex((i) => i.kind === 'line' && !i.line.isBackground));
+  });
+  it('currentIndex is -1 before the first item, and is correct at exact boundaries and on a large document', () => {
+    const many = bt(Array.from({ length: 20_000 }, (_, i) => L(i * 3, i * 3 + 2)));
+    expect(ci(many, -1)).toBe(-1);
+    const idx = ci(many, 3 * 12_345); expect(many[idx]).toMatchObject({ start: 3 * 12_345 });
+    const t0 = performance.now(); for (let i = 0; i < 20_000; i++) ci(many, i * 2.9); expect(performance.now() - t0).toBeLessThan(200);   // binary search: 20k lookups in a 20k-line document
+  });
+  it('word progress is clamped and zero-length words do not divide by zero', () => {
+    expect(wp({ text: 'a', start: 1, end: 3 }, 0)).toBe(0); expect(wp({ text: 'a', start: 1, end: 3 }, 2)).toBe(0.5); expect(wp({ text: 'a', start: 1, end: 3 }, 9)).toBe(1);
+    expect(Number.isFinite(wp({ text: 'a', start: 2, end: 2 }, 2))).toBe(true);
+  });
+});

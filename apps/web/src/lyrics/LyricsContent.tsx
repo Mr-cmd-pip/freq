@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useLocal } from '../local/store';
 import { usePlayer } from '../player/store';
 import { LyricsView } from './LyricsView';
+import { AppearanceButton } from './AppearancePanel';
 import { LyricsStatus } from './LyricsStatus';
 import { SyncBadge } from './SyncBadge';
 import { useOffset, useTrackLyrics, type TrackLyrics } from './useTrackLyrics';
@@ -44,6 +45,7 @@ function Body({ track, quiet = false, flush = false, data, onBack }: { track: Tr
             {offset !== 0 && <button onClick={() => setOffset(0)} className="underline">reset</button>}
           </span>
         )}
+        {synced && <AppearanceButton offset={offset} setOffset={setOffset} />}
         {track && ly && !isLocal && !data.own && <a className="ml-auto underline" href={reportUrl ?? '/report'} target="_blank" rel="noreferrer"title="Wrong song, wrong lyrics, or a rights concern">Report lyrics / DMCA</a>}
       </footer>
     </div>

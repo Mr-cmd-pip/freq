@@ -63,16 +63,16 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); 
   font-family: var(--font-lyrics);
   --d: min(abs(calc(var(--i) - var(--a))), 6);
   align-self: flex-start; max-width: 92%; padding: .35rem .25rem; cursor: pointer; white-space: pre-wrap;
-  font-size: clamp(1.6rem, 4.6cqw, 2.4rem); font-weight: 700; line-height: 1.22; letter-spacing: -.01em;
-  transform-origin: left center; opacity: .36; transform: scale(.94);
+  font-size: calc(clamp(1.6rem, 4.6cqw, 2.4rem) * var(--ly-scale, 1)); font-weight: 700; line-height: 1.22; letter-spacing: -.01em;
+  transform-origin: left center; opacity: var(--ly-dim, .4); transform: scale(.94);
   transition: opacity .45s ease, filter .45s ease, transform .5s cubic-bezier(.2,.8,.2,1);
 }
 .ly-line[data-agent='v2'] { align-self: flex-end; text-align: right; transform-origin: right center; }
-.ly-line[data-bg='true'] { font-size: clamp(1.1rem, 3cqw, 1.5rem); font-weight: 600; }
+.ly-line[data-bg='true'] { font-size: calc(clamp(1.1rem, 3cqw, 1.5rem) * var(--ly-scale, 1)); font-weight: 600; }
 .ly-line[data-s='active'] { opacity: 1; transform: scale(1); }
 .ly-line[data-bg='true'][data-s='active'] { opacity: .8; }
-.ly-line[data-s='past'] { opacity: .34; }
-.ly-line[data-s='future'] { opacity: calc(.6 - var(--d) * .06); filter: blur(calc(var(--d) * .9px)); }
+.ly-line[data-s='past'] { opacity: calc(var(--ly-dim, .4) * .85); }
+.ly-line[data-s='future'] { opacity: calc(var(--ly-dim, .4) + .2 - var(--d) * .03); filter: blur(calc(var(--d) * .9px * var(--ly-blur, 1))); }
 .ly-line:hover { opacity: .85; filter: none; }
 .ly-line:focus-visible { outline-color: #fff; }
 
@@ -101,11 +101,17 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); 
   .ly-line, .ly-w { transition: none !important; transform: none !important; }
   .ly-gap span, .ly-backdrop i { animation: none !important; }
 }
+/* The same calm behaviour when chosen in the appearance panel (`data-calm` on the lyrics wrapper or the backdrop's parent). */
+[data-calm='true'] .ly-line, [data-calm='true'] .ly-w { transition: none !important; transform: none !important; }
+[data-calm='true'] .ly-gap span, [data-calm='true'] .ly-backdrop i { animation: none !important; }
+[data-bg-level='0'] .ly-backdrop i { display: none; } [data-bg-level='0'] .ly-backdrop { background: #17151f; }
+[data-bg-level='1'] .ly-backdrop i { opacity: .4; animation: none; }
+[data-align='center'] .ly-line { align-self: center !important; text-align: center; transform-origin: center; }
 
 /* Immersive (full-screen) lyrics: larger type, same word-by-word machinery. */
 .ly-immersive .ly-scroll { padding-inline: 0; }
-.ly-immersive .ly-line { font-size: clamp(1.9rem, 6.4cqw, 3.8rem); line-height: 1.16; }
-.ly-immersive .ly-line[data-bg='true'] { font-size: clamp(1.2rem, 3.6cqw, 2.1rem); }
+.ly-immersive .ly-line { font-size: calc(clamp(1.9rem, 6.4cqw, 3.8rem) * var(--ly-scale, 1)); line-height: 1.16; }
+.ly-immersive .ly-line[data-bg='true'] { font-size: calc(clamp(1.2rem, 3.6cqw, 2.1rem) * var(--ly-scale, 1)); }
 .ly-immersive .ly-static { font-size: clamp(1.6rem, 4.4cqw, 2.6rem); }
 
 /* Theme switch: a short cross-fade of colors only (never layout), skipped for reduced motion. */

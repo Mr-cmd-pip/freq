@@ -1,8 +1,9 @@
 import { activeIndices, buildTimeline, currentIndex, lineText, wordProgress, type Lyrics, type TimelineItem } from '@freq/shared';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { playbackClock } from '../player/clockLoop';
+import { useAppearance } from './appearance';
 
-const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches || useAppearance.getState().motion === 'reduce';
 const MANUAL_IDLE_MS = 3000;
 const dev = import.meta.env.DEV || import.meta.env.MODE === 'e2e';
 
@@ -38,7 +39,7 @@ function Synced({ lyrics, offset, onSeek }: { lyrics: Lyrics; offset: number; on
   const root = useRef<HTMLDivElement>(null), list = useRef<HTMLDivElement>(null);
   const offsetRef = useRef(offset);
   const manual = useRef(false), idleTimer = useRef<number>(0);
-  const [manualUi, setManualUi] = useState(false);
+  const [manualUi, setManualUi] = useState(false), autoOff = useAppearance((a) => a.autoScroll === 'off');
   const geom = useRef({ tops: [] as number[], H: 0, max: 0 });
   const forceSnap = useRef(true);
 
@@ -50,7 +51,7 @@ function Synced({ lyrics, offset, onSeek }: { lyrics: Lyrics; offset: number; on
   function userScrolled() {
     manual.current = true; setManualUi(true);
     window.clearTimeout(idleTimer.current);
-    idleTimer.current = window.setTimeout(() => { manual.current = false; setManualUi(false); }, MANUAL_IDLE_MS);
+    if (useAppearance.getState().autoScroll === 'follow') idleTimer.current = window.setTimeout(() => { manual.current = false; setManualUi(false); }, MANUAL_IDLE_MS);   // 'hold': stay put until Jump to current
   }
 
   // Precompute line offsets once per layout (not per frame).
@@ -102,7 +103,7 @@ function Synced({ lyrics, offset, onSeek }: { lyrics: Lyrics; offset: number; on
 
       // spring auto-scroll: active line ~1/3 from the top
       const g = geom.current, dt = Math.min(0.032, (now - last) / 1000); last = now;
-      if (manual.current) { pos = r.scrollTop; vel = 0; return; }
+      if ((manual.current || useAppearance.getState().autoScroll === 'off') && !forceSnap.current) { pos = r.scrollTop; vel = 0; return; }
       const target = c < 0 || g.tops[c] === undefined ? 0 : Math.min(Math.max(0, g.tops[c]! - g.H / 3), g.max);
       if (forceSnap.current || reduced()) { pos = target; vel = 0; forceSnap.current = false; r.scrollTop = pos; return; }
       if (Math.abs(target - pos) < 0.4 && Math.abs(vel) < 0.4) { if (pos !== target) { pos = target; r.scrollTop = pos; } return; }
@@ -128,7 +129,7 @@ function Synced({ lyrics, offset, onSeek }: { lyrics: Lyrics; offset: number; on
           <div className="ly-spacer-bottom" aria-hidden />
         </div>
       </div>
-      {manualUi && <button onClick={() => { resume(); forceSnap.current = false; }} className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-white/90 px-4 py-1.5 text-sm font-medium text-black shadow-lg">Jump to current</button>}
+      {(manualUi || autoOff) && <button onClick={() => { resume(); forceSnap.current = autoOff; }} className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-white/90 px-4 py-1.5 text-sm font-medium text-black shadow-lg">Jump to current</button>}
     </div>
   );
 }

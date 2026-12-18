@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { useApplyAppearance } from '../lyrics/appearance';
 import { PanelBoundary } from './PanelBoundary';
 import { NavLink, Outlet } from 'react-router-dom';
 import { currentTrack, usePlayer } from '../player/store';
@@ -20,6 +21,7 @@ const LyricsPanel = lazy(() => import('../lyrics/LyricsPanel').then((m) => ({ de
 const links = [['/', 'Home', IconHome], ['/search', 'Search', IconSearch], ['/library', 'Library', IconLibrary], ['/local', 'Local files', IconFolder], ['/credits', 'Credits', IconInfo]] as const; // mobile tab bar
 
 export function Shell() {
+  useApplyAppearance();
   const [help, setHelp] = useState(false), [palette, setPalette] = useState(false);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette((o) => !o); } };
