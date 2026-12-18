@@ -27,7 +27,8 @@ const other = (): PlaybackAdapter => pool[1 - active]!;
 function reasonFor(t: Track): string | null {
   if (t.playback.kind === 'none') return t.playback.reason;
   if (t.playback.kind === 'spotify') {
-    const { user, premiumDenied } = useSession.getState();
+    const { user, premiumDenied, spotify: cfg } = useSession.getState();
+    if (cfg && cfg.content === false) return 'Spotify music is switched off in this deployment.';
     if (!user?.spotifyLinked) return 'Connect Spotify (Premium) from your Library to play this.';
     if (premiumDenied) return 'Spotify Premium is required for full playback.';
   }

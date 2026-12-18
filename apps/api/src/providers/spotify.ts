@@ -66,6 +66,18 @@ export class SpotifyProvider extends BaseProvider {
     const r = await this.get(`/search?q=${encodeURIComponent(q)}&type=artist&limit=${Math.min(limit, 10)}`);
     return (r.artists?.items ?? []).filter(Boolean).map((a: any) => ({ id: `spotify:artist:${a.id}`, provider: 'spotify' as const, name: a.name, imageUrl: a.images?.[0]?.url, attribution: { ...this.attribution, url: a.external_urls?.spotify ?? this.attribution.url } })) as ArtistCard[];
   }
+  /** Fresh metadata for up to 50 track ids in ONE call (Spotify's batch limit); ids that no longer resolve are simply absent. */
+  async tracksByIds(ids: string[]): Promise<Track[]> {
+    if (!ids.length) return [];
+    const r = await this.get(`/tracks?ids=${ids.slice(0, 50).map(encodeURIComponent).join(',')}`);
+    return (r.tracks ?? []).filter(Boolean).map((t: any) => this.track(t)) as Track[];
+  }
+  /** Same for albums (Spotify's batch limit is 20). */
+  async albumsByIds(ids: string[]): Promise<Array<Omit<Album, 'tracks'>>> {
+    if (!ids.length) return [];
+    const r = await this.get(`/albums?ids=${ids.slice(0, 20).map(encodeURIComponent).join(',')}`);
+    return (r.albums ?? []).filter(Boolean).map((a: any) => this.albumRef(a));
+  }
   async getTrack(id: string) { return this.track(await this.get(`/tracks/${id}`)); }
 
   async getAlbum(id: string): Promise<Album> {

@@ -35,13 +35,13 @@ export function buildApp(cfg: Config, db: Db, providers = buildProviders(cfg), d
   const spotifyHttp = deps.spotifyHttp ?? new Http({ userAgent: 'Freq/0.1' });
   const spotifyAuth = new SpotifyAuth(cfg, db, spotifyHttp);
 
-  registerAccountRoutes(app, db, cfg);
+  registerAccountRoutes(app, db, cfg, Date.now, (u) => (u.spotifyId && cfg.spotifyContent ? new SpotifyProvider(() => spotifyAuth.accessTokenFor(u.id), spotifyHttp) : null));
   registerSpotifyRoutes(app, db, cfg, spotifyAuth, spotifyHttp);
 
   /** Base catalog, plus Spotify for requests from a user who connected it. */
   const catalogFor = async (req: Request): Promise<Catalog> => {
     const u = await userFromRequest(db, req);
-    return u?.spotifyId && u.spotifyRefreshEnc && spotifyAuth.enabled ? catalog.scoped([new SpotifyProvider(() => spotifyAuth.accessTokenFor(u.id), spotifyHttp)]) : catalog;
+    return cfg.spotifyContent && u?.spotifyId && u.spotifyRefreshEnc && spotifyAuth.enabled ? catalog.scoped([new SpotifyProvider(() => spotifyAuth.accessTokenFor(u.id), spotifyHttp)]) : catalog;
   };
 
   app.onError((e, c) => {

@@ -4,7 +4,7 @@ import { useLibrary } from './library';
 import { getToken, setToken } from './token';
 
 interface Session {
-  user: User | null; ready: boolean; demo: boolean; spotify: { clientId: string; redirectUri: string } | null;
+  user: User | null; ready: boolean; demo: boolean; spotify: { clientId: string; redirectUri: string; content?: boolean } | null;
   /** Set when the Spotify SDK reports account_error: this account can't stream (Premium only). */
   premiumDenied: boolean;
   init(): Promise<void>;

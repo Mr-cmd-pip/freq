@@ -59,8 +59,10 @@ describe('likes, saved albums, history', () => {
     expect(list.map((t) => t.id).sort()).toEqual(['mock:1', 'mock:2']);
     expect(list.every((t) => !('alternates' in t))).toBe(true); // the test track's alternate is unplayable ('big'), so it's dropped
     await call('PUT', '/api/me/likes', token, { track: { ...track('sp:1'), provider: 'spotify', alternates: [{ id: 'unplayable', provider: 'mock', playback: { kind: 'none', reason: 'x' } }, { id: 'sp-alt', provider: 'spotify', playback: { kind: 'spotify', uri: 'u' } }, { id: 'dz:1', provider: 'jamendo', title: 'x', playback: { kind: 'full', url: 'u' }, alternates: [{ id: 'nested' }] }] } });
-    const kept = ((await call('GET', '/api/me/likes', token)).body.items as Array<{ id: string; alternates?: Array<{ id: string; alternates?: unknown }> }>).find((t) => t.id === 'sp:1')!;
-    expect(kept.alternates!.map((a) => a.id)).toEqual(['dz:1']); expect(kept.alternates![0]).not.toHaveProperty('alternates');
+    // Phase 3: Spotify rows are stored as ids only; with no Spotify link to hydrate from, the row is kept and shown as unavailable (never dropped)
+    const kept = ((await call('GET', '/api/me/likes', token)).body.items as Array<{ id: string; title: string; alternates?: unknown; attribution: { url: string } }>).find((t) => t.id === 'sp:1')!;
+    expect(kept.title).toBe('Spotify track, unavailable'); expect(kept).not.toHaveProperty('alternates');
+    expect(kept.attribution.url).toContain('open.spotify.com/track/');
     await call('DELETE', '/api/me/likes/sp:1', token);
     await call('DELETE', '/api/me/likes/mock:1', token);
     expect(((await call('GET', '/api/me/likes', token)).body.items as unknown[]).length).toBe(1);
@@ -142,4 +144,42 @@ describe('D1-specific limits', () => {
     const got = ((await call('GET', `/api/me/playlists/${pid}`, token)).body.items as Array<{ itemId: number }>).map((i) => i.itemId);
     expect(got).toEqual(reversed);
   }, 60_000);
+});
+
+import { hydrate, scrubSpotifyRows } from '../src/spotifyRows';
+import { likes } from '../src/schema';
+import type { SpotifyProvider } from '../src/providers/spotify';
+describe('Spotify rows are ids only', () => {
+  const full = { id: 'spotify:AAA', provider: 'spotify', title: 'Secret Title', artists: [{ name: 'Someone' }], durationMs: 1, artworkUrl: 'https://i.scdn.co/x', playback: { kind: 'spotify', uri: 'spotify:track:AAA' }, attribution: { provider: 'spotify', label: 'Spotify', url: 'u' } };
+  it('nothing but the id is written for a Spotify track', async () => {
+    const { token } = await signup();
+    await call('PUT', '/api/me/likes', token, { track: full });
+    const list = (await call('GET', '/api/me/likes', token)).body.items as Array<Record<string, unknown>>;
+    expect(JSON.stringify(list)).not.toContain('Secret Title'); expect(JSON.stringify(list)).not.toContain('i.scdn.co');
+  });
+  it('hydrate batches ids (50 per call), keeps non-Spotify rows, and keeps rows Spotify can no longer resolve', async () => {
+    const calls: string[][] = [];
+    const sp = { tracksByIds: async (ids: string[]) => { calls.push(ids); return ids.filter((i) => i !== 'GONE').map((i) => ({ id: `spotify:${i}`, provider: 'spotify', title: `T ${i}` })); } } as unknown as SpotifyProvider;
+    const rows = [...Array.from({ length: 120 }, (_, i) => ({ id: `spotify:${i}`, provider: 'spotify' })), { id: 'spotify:GONE', provider: 'spotify' }, { id: 'mock:1', provider: 'mock', title: 'kept' }];
+    const out = await hydrate(rows, 'track', sp) as Array<{ id: string; title: string }>;
+    expect(calls.map((c) => c.length)).toEqual([50, 50, 21]);
+    expect(out.length).toBe(rows.length); expect(out[0]!.title).toBe('T 0');
+    expect(out.find((r) => r.id === 'spotify:GONE')!.title).toBe('Spotify track, unavailable');
+    expect(out.at(-1)!.title).toBe('kept');
+  });
+  it('a failing Spotify call degrades to placeholders, never an error', async () => {
+    const sp = { tracksByIds: async () => { throw new Error('boom'); } } as unknown as SpotifyProvider;
+    const out = await hydrate([{ id: 'spotify:1', provider: 'spotify' }], 'track', sp) as unknown as Array<{ title: string }>;
+    expect(out[0]!.title).toBe('Spotify track, unavailable');
+  });
+  it('the scrub migration rewrites old full rows to ids, is idempotent, and leaves other providers alone', async () => {
+    const db = await freshDb(); const app2 = buildApp(cfg, db, [new MockProvider()]);
+    const r = await app2.request('/api/auth/demo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Z' }) });
+    const { user } = await r.json() as { user: { id: number } };
+    await db.insert(likes).values([{ userId: user.id, trackId: 'spotify:AAA', json: JSON.stringify(full), addedAt: 1 }, { userId: user.id, trackId: 'mock:1', json: JSON.stringify({ id: 'mock:1', provider: 'mock', title: 'Keep me' }), addedAt: 2 }]).run();
+    expect(await scrubSpotifyRows(db)).toBe(1);
+    expect(await scrubSpotifyRows(db)).toBe(0);
+    const rows = await db.select().from(likes).all();
+    expect(rows.map((x) => x.json).join()).not.toContain('Secret Title'); expect(rows.map((x) => x.json).join()).toContain('Keep me');
+  });
 });

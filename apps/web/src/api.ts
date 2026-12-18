@@ -40,7 +40,7 @@ export const api = {
   providers: () => get<{ offlineDemo: boolean; providers: Attribution[] }>('/api/providers'),
 
   // account + library
-  config: () => get<{ spotify: { clientId: string; redirectUri: string } | null; demo: boolean }>('/api/config'),
+  config: () => get<{ spotify: { clientId: string; redirectUri: string; content?: boolean } | null; demo: boolean }>('/api/config'),
   me: () => get<{ user: User }>('/api/me'),
   /** Offline-demo servers only: a throwaway account so the app can be tried without Spotify. */
   demoLogin: (name: string) => req<{ token: string; user: User }>('POST', '/api/auth/demo', { name }),

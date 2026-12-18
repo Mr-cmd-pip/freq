@@ -4,14 +4,17 @@ import { bearer, createSession, destroySession, publicUser } from '../auth';
 import type { Config } from '../config';
 import type { Db } from '../db';
 import { history, likes, playlistItems, playlists, savedAlbums, users } from '../schema';
+import type { SpotifyProvider } from '../providers/spotify';
+import { hydrate, isSpotifyRow, stubFor } from '../spotifyRows';
 import { body, withUser } from './util';
 
 const bad = (msg: string) => ({ error: msg });
 
 /** A track/album snapshot from the client. We only trust its id; the rest is display data, size-capped. */
-function snap(v: unknown): { id: string; json: string } | null {
+function snap(v: unknown, kind: 'track' | 'album' = 'track'): { id: string; json: string } | null {
   const o = v as Record<string, unknown> | null;
   if (!o || typeof o !== 'object' || typeof o.id !== 'string' || !o.id || o.id.length > 200 || typeof o.title !== 'string') return null;
+  if (isSpotifyRow(o)) return { id: o.id as string, json: JSON.stringify(stubFor(o as { id: string }, kind)) };   // Spotify: ids only
   // Keep one playable non-Spotify alternate: a saved Spotify copy must still play for someone without Premium. 
   const alt = (Array.isArray(o.alternates) ? (o.alternates as Array<Record<string, any>>) : []).find((a) => a?.provider !== 'spotify' && a?.playback?.kind === 'full'); // eslint-disable-line @typescript-eslint/no-explicit-any
   const json = JSON.stringify({ ...o, alternates: alt ? [{ ...alt, alternates: undefined }] : undefined });
@@ -19,7 +22,8 @@ function snap(v: unknown): { id: string; json: string } | null {
 }
 const parse = (json: string) => JSON.parse(json) as unknown;
 
-export function registerAccountRoutes(app: Hono, db: Db, cfg: Config, now: () => number = Date.now) {
+/** `spotifyFor(user)` returns a provider acting as that user (for hydrating id-only Spotify rows) or null when they have no Spotify link. */
+export function registerAccountRoutes(app: Hono, db: Db, cfg: Config, now: () => number = Date.now, spotifyFor: (u: { id: number; spotifyId?: string | null }) => SpotifyProvider | null = () => null) {
   // Accounts are Spotify (see routes/spotify.ts). The demo sign-in exists only with the offline demo catalog, so tests and demos have a user without Spotify.
   app.post('/api/auth/demo', async (c) => {
     if (!cfg.offlineDemo) return c.json(bad('Not found.'), 404);
@@ -32,7 +36,7 @@ export function registerAccountRoutes(app: Hono, db: Db, cfg: Config, now: () =>
 
   // ── liked songs ──
   app.get('/api/me/likes', withUser(db, async (c, u) =>
-    c.json({ items: (await db.select().from(likes).where(eq(likes.userId, u.id)).orderBy(desc(likes.addedAt)).all()).map((r) => parse(r.json)) })));
+    c.json({ items: await hydrate((await db.select().from(likes).where(eq(likes.userId, u.id)).orderBy(desc(likes.addedAt)).all()).map((r) => parse(r.json)), 'track', spotifyFor(u)) })));
   app.put('/api/me/likes', withUser(db, async (c, u) => {
     const s = snap((await body<{ track: unknown }>(c)).track); if (!s) return c.json(bad('Invalid track.'), 400);
     await db.insert(likes).values({ userId: u.id, trackId: s.id, json: s.json, addedAt: now() }).onConflictDoUpdate({ target: [likes.userId, likes.trackId], set: { json: s.json } }).run();
@@ -45,11 +49,11 @@ export function registerAccountRoutes(app: Hono, db: Db, cfg: Config, now: () =>
 
   // ── saved albums ──
   app.get('/api/me/albums', withUser(db, async (c, u) =>
-    c.json({ items: (await db.select().from(savedAlbums).where(eq(savedAlbums.userId, u.id)).orderBy(desc(savedAlbums.addedAt)).all()).map((r) => parse(r.json)) })));
+    c.json({ items: await hydrate((await db.select().from(savedAlbums).where(eq(savedAlbums.userId, u.id)).orderBy(desc(savedAlbums.addedAt)).all()).map((r) => parse(r.json)), 'album', spotifyFor(u)) })));
   app.put('/api/me/albums', withUser(db, async (c, u) => {
     const raw = (await body<{ album: Record<string, unknown> }>(c)).album;
     if (raw && typeof raw === 'object') delete raw.tracks; // keep the snapshot small; the album page refetches tracks
-    const s = snap(raw); if (!s) return c.json(bad('Invalid album.'), 400);
+    const s = snap(raw, 'album'); if (!s) return c.json(bad('Invalid album.'), 400);
     await db.insert(savedAlbums).values({ userId: u.id, albumId: s.id, json: s.json, addedAt: now() }).onConflictDoUpdate({ target: [savedAlbums.userId, savedAlbums.albumId], set: { json: s.json } }).run();
     return c.json({ ok: true });
   }));
@@ -60,7 +64,7 @@ export function registerAccountRoutes(app: Hono, db: Db, cfg: Config, now: () =>
 
   // ── recently played (unique tracks, newest first, last 50) ──
   app.get('/api/me/history', withUser(db, async (c, u) =>
-    c.json({ items: (await db.select().from(history).where(eq(history.userId, u.id)).orderBy(desc(history.playedAt), desc(history.id)).limit(50).all()).map((r) => parse(r.json)) })));
+    c.json({ items: await hydrate((await db.select().from(history).where(eq(history.userId, u.id)).orderBy(desc(history.playedAt), desc(history.id)).limit(50).all()).map((r) => parse(r.json)), 'track', spotifyFor(u)) })));
   app.post('/api/me/history', withUser(db, async (c, u) => {
     const s = snap((await body<{ track: unknown }>(c)).track); if (!s) return c.json(bad('Invalid track.'), 400);
     // Three statements, not a transaction (D1 has none). A failure between them can at worst leave history briefly un-trimmed.
@@ -87,7 +91,8 @@ export function registerAccountRoutes(app: Hono, db: Db, cfg: Config, now: () =>
   }));
   app.get('/api/me/playlists/:id', withUser(db, async (c, u) => {
     const p = await own(u.id, c.req.param('id')!); if (!p) return nf(c);
-    return c.json({ ...p, items: (await items(p.id)).map((i) => ({ itemId: i.id, track: parse(i.json) })) });
+    const rows = await items(p.id), tracks = await hydrate(rows.map((i) => parse(i.json)), 'track', spotifyFor(u));
+    return c.json({ ...p, items: rows.map((i, n) => ({ itemId: i.id, track: tracks[n] })) });
   }));
   app.patch('/api/me/playlists/:id', withUser(db, async (c, u) => {
     const p = await own(u.id, c.req.param('id')!); if (!p) return nf(c);

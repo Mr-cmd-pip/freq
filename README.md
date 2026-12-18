@@ -36,6 +36,8 @@ Local: `.dev.vars` (gitignored). Production: Cloudflare Pages variables/secrets.
 | `AUDIUS_ENABLED` | `true` = also search Audius (independent artists, full streams). **Off by default**: enabling means accepting Audius's API Terms; results are never cached | [PROVIDER_REPORT.md](PROVIDER_REPORT.md) |
 | `MUSIXMATCH_API_KEY` | optional lyrics fallback (plain text) | https://developer.musixmatch.com |
 | `SPOTIFY_CLIENT_ID` | Spotify login, library, Web Playback SDK (PKCE — no client secret) | https://developer.spotify.com/dashboard |
+| `SPOTIFY_CONTENT` | `false` switches Spotify music (search, playback, library hydration) off while Spotify **sign-in** keeps working. Default on. | compliance kill switch |
+| `CACHE_TTL_MIN_JAMENDO` / `CACHE_STALE_MIN_JAMENDO` | Jamendo metadata cache lifetime / how long a saved copy may stand in during an outage, in minutes (defaults 30 / 30; policy caps stale at 60) | `packages/shared/src/policy.ts` |
 | `SPOTIFY_REDIRECT_URI` | must match the dashboard exactly | dev default `http://127.0.0.1:5173/spotify/callback` |
 | `SESSION_SECRET` | **required for Spotify**: encrypts stored refresh tokens. Spotify stays off without it | `openssl rand -hex 32` |
 | `REPORT_URL` / `VITE_REPORT_EMAIL` | the lyrics/content report (DMCA) contact | yours |

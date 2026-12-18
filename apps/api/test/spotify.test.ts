@@ -63,10 +63,10 @@ describe('SpotifyProvider', () => {
 // ── server routes ──
 const cfg = { ...loadConfig({}), offlineDemo: true, spotifyClientId: 'CID', spotifyRedirectUri: 'http://127.0.0.1:5173/spotify/callback', sessionSecret: 'test-secret' };
 const VERIFIER = 'v'.repeat(64);
-const setup = async (routes: Record<string, unknown>) => {
+const setup = async (routes: Record<string, unknown>, over: Partial<typeof cfg> = {}) => {
   const f = fakeHttp({ ...routes });
   const db = await freshDb();
-  const app = buildApp(cfg, db, [new MockProvider()], { spotifyHttp: f.http });
+  const app = buildApp({ ...cfg, ...over }, db, [new MockProvider()], { spotifyHttp: f.http });
   const call = async (method: string, url: string, token?: string, body?: unknown) => {
     const r = await app.request(url, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, body: body !== undefined ? JSON.stringify(body) : undefined });
     return { status: r.status, body: (await r.json().catch(() => ({}))) as any, headers: Object.fromEntries(r.headers) as Record<string, string> };
@@ -123,7 +123,7 @@ describe('Spotify guidance compliance', () => {
 describe('Spotify auth + routes', () => {
   it('/api/config exposes only the public client id & redirect uri', async () => {
     const { call } = await setup({});
-    expect((await call('GET', '/api/config')).body).toEqual({ spotify: { clientId: 'CID', redirectUri: cfg.spotifyRedirectUri }, demo: true });
+    expect((await call('GET', '/api/config')).body).toEqual({ spotify: { clientId: 'CID', redirectUri: cfg.spotifyRedirectUri, content: true }, demo: true });
     for (const off of [{ ...cfg, spotifyClientId: undefined }, { ...cfg, sessionSecret: undefined }]) // no client id, or no secret to encrypt tokens with: Spotify stays off
       expect((await (await buildApp(off, await freshDb(), [new MockProvider()]).request('/api/config')).json())).toEqual({ spotify: null, demo: true });
   });
@@ -229,5 +229,21 @@ describe('Spotify auth + routes', () => {
     expect(calls[i]).toContain('device_id=dev1'); expect(inits[i]!.method).toBe('PUT'); expect(JSON.parse(inits[i]!.body as string)).toEqual({ uris: ['spotify:track:T1'], position_ms: 5000 });
     status = 403; expect((await call('POST', '/api/spotify/play', body.token, { deviceId: 'dev1', uri: 'spotify:track:T1' })).body.error).toMatch(/Premium/);
     status = 404; expect((await call('POST', '/api/spotify/play', body.token, { deviceId: 'dev1', uri: 'spotify:track:T1' })).status).toBe(404);
+  });
+});
+
+describe('SPOTIFY_CONTENT flag (compliance kill switch)', () => {
+  it('off: the catalog never includes Spotify, the playback/library routes refuse, config says so', async () => {
+    const { call } = await setup({}, { spotifyContent: false });
+    const demoToken = (await call('POST', '/api/auth/demo', undefined, { name: 'D' })).body.token as string;
+    expect((await call('GET', '/api/config')).body).toMatchObject({ spotify: { content: false } });
+    for (const [m, u] of [['GET', '/api/spotify/token'], ['GET', '/api/spotify/library'], ['POST', '/api/spotify/play']] as const) {
+      const r = await call(m, u, demoToken); expect(r.status).toBe(403); expect(r.body.error).toMatch(/switched off/);
+    }
+  });
+  it('defaults to on; "false" turns Spotify content off and leaves sign-in config intact', async () => {
+    const { loadConfig } = await import('../src/config');
+    expect(loadConfig({}).spotifyContent).toBe(true);
+    expect(loadConfig({ SPOTIFY_CONTENT: 'false' }).spotifyContent).toBe(false);
   });
 });

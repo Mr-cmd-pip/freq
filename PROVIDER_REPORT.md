@@ -82,3 +82,24 @@ MB_CONTACT=https://<your site>      # MusicBrainz contact URL or email you contr
 AUDIUS_ENABLED=                     # leave unset until you have accepted the Audius API Terms
 # there is deliberately no DEEZER_* / ITUNES_* setting
 ```
+
+
+## Phase 3, Stage 1: compliance decisions (2026-12-19)
+
+One table, `packages/shared/src/policy.ts` (`providerPolicy`), says what each provider's terms allow. The catalog cache, lyrics route, player queue, artwork effects and UI all read it, and tests iterate over it.
+
+| Rule | Spotify | Jamendo | Audius |
+|---|---|---|---|
+| Third-party lyrics | **off** (policy III.5). `/api/lyrics` answers 200 with `restricted` and contacts no lyrics source; the client never asks. | on (LRCLIB) | on, but provider is off |
+| Artwork effects (blur, tint, overlay, palette extraction, morph) | **off**. Original artwork only; the image is not even read into a canvas. Freq's lavender-neutral palette is used. | on | on |
+| Queue class | `spotify`: never queued, crossfaded or swapped with another source | `other` | `other` |
+| Metadata cache | **never stored**; saved library rows are ids only (below) | 30 min fresh, 30 min stale, configurable via `CACHE_TTL_MIN_JAMENDO` / `CACHE_STALE_MIN_JAMENDO`; stale is capped at 60 min by a test | never cached |
+| Audio storage / offline | none | none | none |
+
+**Separation reading.** Spotify's design rule is "never seated next to content from similar services". Freq reads that as: Spotify results are a separate, labelled section below the other results (never interleaved, never merged by dedupe, never offered as an alternate copy), and a queue holds one class only. Starting a mixed list plays the clicked track's class and says the rest play separately. If you read the rule more strictly (separate pages), that is a small UI change.
+
+**Storage.** New Spotify likes, history, playlist items and saved albums are written as `{id, provider}` only. On read, ids are hydrated from Spotify in batches (50 tracks / 20 albums per call, at most 8 calls), never cached; if Spotify can't answer, the row stays and shows "Spotify track, unavailable" with a link. **Rows saved before this change still hold full metadata in D1.** `scrubSpotifyRows(db)` in `apps/api/src/spotifyRows.ts` rewrites them to ids; it is idempotent and tested, and has **not** been run against production (irreversible, so it needs your approval).
+
+**Feature flag.** `SPOTIFY_CONTENT=false` turns off Spotify search, playback, library and row hydration, leaving Spotify sign-in (identity, PKCE) intact so nobody is locked out and no library row is deleted. Default is on (today's behaviour). Whether the broader integration complies with Spotify's terms is your call to make; the flag lets you turn it off with one secret and no deploy of new code beyond this release. If you wanted accounts independent of Spotify, that needs a new auth method (email or passkey), which is not built.
+
+**Open items for you:** run the scrub on production?; keep `SPOTIFY_CONTENT` on or off at launch?; there is no user-facing "delete my account / disconnect Spotify and erase data" path yet, which Spotify's data-deletion expectation (within 5 days of a request) would need; Audius stays off (a test asserts `wrangler.toml` never sets it).

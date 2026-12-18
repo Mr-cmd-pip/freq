@@ -10,9 +10,10 @@ import type { SpotifyAuth } from '../spotifyAuth';
 import { body, withUser } from './util';
 
 export function registerSpotifyRoutes(app: Hono, db: Db, cfg: Config, auth: SpotifyAuth, http: Http, now: () => number = Date.now) {
+  const CONTENT_OFF = { error: 'Spotify music is switched off on this server (SPOTIFY_CONTENT=false). Signing in still works.' };
   const off = { error: 'Spotify isn’t configured on this server (SPOTIFY_CLIENT_ID and SESSION_SECRET).' };
 
-  app.get('/api/config', (c) => c.json({ spotify: auth.enabled ? { clientId: cfg.spotifyClientId, redirectUri: cfg.spotifyRedirectUri } : null, demo: cfg.offlineDemo }));
+  app.get('/api/config', (c) => c.json({ spotify: auth.enabled ? { clientId: cfg.spotifyClientId, redirectUri: cfg.spotifyRedirectUri, content: cfg.spotifyContent } : null, demo: cfg.offlineDemo }));
 
   /** Sign in (or link, when already signed in) with the PKCE code the browser got from Spotify. */
   app.post('/api/auth/spotify', async (c) => {
@@ -34,12 +35,14 @@ export function registerSpotifyRoutes(app: Hono, db: Db, cfg: Config, auth: Spot
 
   /** Short-lived access token for the Web Playback SDK (it must run in the browser). */
   app.get('/api/spotify/token', withUser(db, async (c, u) => {
+    if (!cfg.spotifyContent) return c.json(CONTENT_OFF, 403);
     if (!u.spotifyId) return c.json({ error: 'Spotify isn’t connected to this account.' }, 409);
     c.header('Cache-Control', 'no-store');
     return c.json({ accessToken: await auth.accessTokenFor(u.id) });
   }));
 
   app.get('/api/spotify/library', withUser(db, async (c, u) => {
+    if (!cfg.spotifyContent) return c.json(CONTENT_OFF, 403);
     if (!u.spotifyId) return c.json({ error: 'Spotify isn’t connected to this account.' }, 409);
     const sp = new SpotifyProvider(() => auth.accessTokenFor(u.id), http);
     const [t, a, p] = await Promise.allSettled([sp.savedTracks(), sp.savedAlbums(), sp.myPlaylists()]);
@@ -49,6 +52,7 @@ export function registerSpotifyRoutes(app: Hono, db: Db, cfg: Config, auth: Spot
 
   /** Start playback on the SDK device (the Web API call the SDK itself can't make). */
   app.post('/api/spotify/play', withUser(db, async (c, u) => {
+    if (!cfg.spotifyContent) return c.json(CONTENT_OFF, 403);
     const { deviceId, uri, positionMs } = await body<{ deviceId: string; uri: string; positionMs: number }>(c);
     if (!u.spotifyId) return c.json({ error: 'Spotify isn’t connected to this account.' }, 409);
     if (!deviceId) return c.json({ error: 'No Spotify player device: the in-browser player isn’t ready. Reload the page and try again.' }, 400);
