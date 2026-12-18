@@ -25,8 +25,10 @@ export const PROVIDER_POLICY: Record<ProviderId, ProviderPolicy> = {
   mock: OPEN, demo: { ...OPEN, cache: null }, local: { ...OPEN, cache: null }, musicbrainz: OPEN,
 };
 
-export const providerPolicy = (p: ProviderId): ProviderPolicy => PROVIDER_POLICY[p];
-export const queueClass = (p: ProviderId) => PROVIDER_POLICY[p].queueClass;
+/** An id with no entry (a test fixture, a provider added later without a policy) is treated as an ordinary source that is never cached: nothing is stored, nothing crashes. */
+const UNKNOWN: ProviderPolicy = { ...OPEN, cache: null };
+export const providerPolicy = (p: ProviderId | string): ProviderPolicy => PROVIDER_POLICY[p as ProviderId] ?? UNKNOWN;
+export const queueClass = (p: ProviderId | string) => providerPolicy(p).queueClass;
 
 /** Keep only the tracks in the same queue class as `tracks[start]`; returns the new start index and how many were left out. */
 export function sameClass(tracks: Track[], start: number) {

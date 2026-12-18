@@ -5,8 +5,8 @@ Concept references (kept local, gitignored): `docs/concepts/` (Immersive, Studio
 | Phase | Status | Notes |
 |---|---|---|
 | 1 Production baseline | **Done** (closed in Phase 2: production-build suites 88/88 on three engines) | Baseline suites, flake root-causes, error boundary, Lighthouse |
-| 2 Catalog and providers | **Done locally, not deployed.** See `PHASE2_REPORT.md` / `PROVIDER_REPORT.md` | Needs your decisions: Audius terms, Spotify policy items |
-| 3 Freq Immersive | Not started | Needs an audit of what the licensed demo track supports |
+| 2 Catalog and providers | **Done and deployed** (`bf498c9`). See `PHASE2_REPORT.md` / `PROVIDER_REPORT.md` | Live check in Phase 3 found one defect (failed overlay chunk showed the router's default error screen); fixed in Phase 3 |
+| 3 Freq Immersive | **Built and verified locally, not pushed or deployed.** See `PHASE3_REPORT.md`, `IMMERSIVE_LYRICS.md` | Spotify compliance changes, `/experience`, appearance panel, missing-lyrics states, loop idling. Not built: shared-layout artwork morph |
 | 4 Freq Studio | Not started | Local only; no uploads |
 | 5 Freq Local and guest | Partly exists (local files page, guest history) | |
 | 6 Freq Insights | Not started | Needs a listening-event store first |
@@ -16,7 +16,7 @@ Concept references (kept local, gitignored): `docs/concepts/` (Immersive, Studio
 | 10 Public launch | Not started | No legal claims without your review |
 
 ## Phase 1 log
-- Deployed bundle `index-DiR1h4U5.js` differs from a fresh local build only by content hash naming; the live commit is `51aece3` (GitHub `main` = local `HEAD` at the start of this phase).
+- Deployed bundle `index-DiR1h4U5.js` vs a fresh local build: **correction (Phase 3):** Vite file names are content hashes, so a different name means different code; this line previously said "only naming" and that was wrong. Phase 3 re-checked properly: a fresh build of `bf498c9` produced `index-C-Otp_vM.js`, the same name the live HTML references.
 - Lint, type-check: clean. Unit/integration: 124 / 124. Build: succeeds.
 - Playwright (full, serial): Chromium + PWA 85 / 85; Firefox 82 / 82; WebKit 80 / 82 (two failures, below).
 - WebKit `library.spec.ts:16` failed intermittently. **Root cause found:** my own earlier change added a signed-in "Recently played" section to the sidebar, so the test's locator for the Library page's "Recently played" matched two elements (strict-mode violation) whenever the sidebar had loaded. The locator is now scoped to `#main`. After the fix: 20 of 21 repeated WebKit runs passed, Chromium 4/4, Firefox 4/4. The one failure was a `[vite] Importing a module script failed` from the dev server (Vite re-optimizing dependencies during the run); I could not reproduce it again, it does not exist in the production build, and I have not proven that explanation.

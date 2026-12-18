@@ -41,17 +41,17 @@ function Synced({ lyrics, offset, onSeek }: { lyrics: Lyrics; offset: number; on
   const manual = useRef(false), idleTimer = useRef<number>(0);
   const [manualUi, setManualUi] = useState(false), autoOff = useAppearance((a) => a.autoScroll === 'off');
   const geom = useRef({ tops: [] as number[], H: 0, max: 0 });
-  const forceSnap = useRef(true);
+  const forceSnap = useRef(true), resync = useRef(false);   // resync: the spring's position is stale (the user scrolled while the loop was idle)
 
   useEffect(() => { offsetRef.current = offset; }, [offset]);
   // clicking a line seeks to the *source* time: playback time + offset = lyric time
   const seekTo = useCallback((lyricT: number) => { onSeek(Math.max(0, lyricT - offsetRef.current)); resume(); }, [onSeek]);
 
-  function resume() { window.clearTimeout(idleTimer.current); manual.current = false; setManualUi(false); playbackClock.wake(); }   // the clock loop may have idled while paused
+  function resume() { window.clearTimeout(idleTimer.current); manual.current = false; setManualUi(false); resync.current = true; playbackClock.wake(); }   // the clock loop may have idled while paused
   function userScrolled() {
     manual.current = true; setManualUi(true);
     window.clearTimeout(idleTimer.current);
-    if (useAppearance.getState().autoScroll === 'follow') idleTimer.current = window.setTimeout(() => { manual.current = false; setManualUi(false); }, MANUAL_IDLE_MS);   // 'hold': stay put until Jump to current
+    if (useAppearance.getState().autoScroll === 'follow') idleTimer.current = window.setTimeout(resume, MANUAL_IDLE_MS);   // 'hold': stay put until Jump to current
   }
 
   // Precompute line offsets once per layout (not per frame).
@@ -104,6 +104,7 @@ function Synced({ lyrics, offset, onSeek }: { lyrics: Lyrics; offset: number; on
       // spring auto-scroll: active line ~1/3 from the top
       const g = geom.current, dt = Math.min(0.032, (now - last) / 1000); last = now;
       if ((manual.current || useAppearance.getState().autoScroll === 'off') && !forceSnap.current) { pos = r.scrollTop; vel = 0; return; }
+      if (resync.current) { pos = r.scrollTop; vel = 0; resync.current = false; }
       const target = c < 0 || g.tops[c] === undefined ? 0 : Math.min(Math.max(0, g.tops[c]! - g.H / 3), g.max);
       if (forceSnap.current || reduced()) { pos = target; vel = 0; forceSnap.current = false; r.scrollTop = pos; return; }
       if (Math.abs(target - pos) < 0.4 && Math.abs(vel) < 0.4) { if (pos !== target) { pos = target; r.scrollTop = pos; } return; }

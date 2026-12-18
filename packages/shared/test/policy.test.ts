@@ -13,6 +13,9 @@ describe('provider policy table', () => {
   it('no provider may keep a saved copy for more than 60 minutes as a stand-in', () => {
     for (const p of Object.values(PROVIDER_POLICY)) if (p.cache) expect(p.cache.staleMs).toBeLessThanOrEqual(60 * 60_000);
   });
+  it('an unknown provider id never crashes, is an ordinary source, and is never cached', () => {
+    expect(providerPolicy('x')).toEqual({ lyrics: true, artEffects: true, queueClass: 'other', cache: null });
+  });
   it('Audius is never cached', () => expect(providerPolicy('audius').cache).toBeNull());
 });
 

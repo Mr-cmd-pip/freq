@@ -81,7 +81,7 @@ test('full-screen player without lyrics: says so plainly and uses the space for 
   await playAlbum(page);
   await page.getByRole('button', { name: 'Expand player' }).click();
   await dialog(page).getByRole('button', { name: 'Lyrics', exact: true }).click();
-  await expect(dialog(page).getByText('No lyrics for this track')).toBeVisible();
+  await expect(dialog(page).getByText('No lyrics found for this track')).toBeVisible();
   await expect(dialog(page).getByRole('region', { name: 'Queue' })).toBeVisible();
   await expect(dialog(page).getByRole('region', { name: 'Lyrics' })).toHaveCount(0);
   await page.waitForTimeout(900); // let the shared-element transition settle
