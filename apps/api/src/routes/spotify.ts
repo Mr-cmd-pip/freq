@@ -51,7 +51,8 @@ export function registerSpotifyRoutes(app: Hono, db: Db, cfg: Config, auth: Spot
   app.post('/api/spotify/play', withUser(db, async (c, u) => {
     const { deviceId, uri, positionMs } = await body<{ deviceId: string; uri: string; positionMs: number }>(c);
     if (!u.spotifyId) return c.json({ error: 'Spotify isn’t connected to this account.' }, 409);
-    if (!deviceId || !/^spotify:track:[A-Za-z0-9]+$/.test(uri ?? '')) return c.json({ error: 'deviceId and a spotify:track: uri are required.' }, 400);
+    if (!deviceId) return c.json({ error: 'No Spotify player device: the in-browser player isn’t ready. Reload the page and try again.' }, 400);
+    if (!/^spotify:track:[A-Za-z0-9]+$/.test(uri ?? '')) return c.json({ error: `Can only play Spotify tracks (spotify:track:<id>); got “${String(uri).slice(0, 60)}”.` }, 400);
     const token = await auth.accessTokenFor(u.id);
     try {
       await http.send(`https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(deviceId)}`, { method: 'PUT', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ uris: [uri], position_ms: Math.max(0, Math.floor(positionMs ?? 0)) }) });

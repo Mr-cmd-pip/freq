@@ -34,7 +34,7 @@ function loadSdk(): Promise<void> {
 export class SpotifyAdapter implements PlaybackAdapter {
   readonly id = 'spotify' as const;
   lastError: string | null = null;
-  private player?: SpPlayer; private deviceId?: string; private connecting?: Promise<void>;
+  private player?: SpPlayer; private deviceId?: string; private connecting?: Promise<void>; private onReady?: () => void;
   private uri = ''; private started = false; private pendingSeek = 0;
   private pos = 0; private at = 0; private dur = 0; private isPaused = true; private vol = 0.8;
   private ls = new Map<AdapterEvent, Set<() => void>>();
@@ -52,7 +52,7 @@ export class SpotifyAdapter implements PlaybackAdapter {
           getOAuthToken: (cb) => { api.spotifyToken().then((r) => cb(r.accessToken), (e: Error) => { this.fail(e.message); reject(e); }); },
         });
         const on = <T,>(ev: string, f: (x: T) => void) => p.addListener(ev, f as (x: never) => void);
-        on<{ device_id: string }>('ready', ({ device_id }) => { this.deviceId = device_id; resolve(); });
+        on<{ device_id: string }>('ready', ({ device_id }) => { this.deviceId = device_id; this.onReady?.(); resolve(); });
         on('not_ready', () => { this.deviceId = undefined; });
         on<{ message: string }>('initialization_error', (e) => reject(new Error(`Spotify player can’t run in this browser: ${e.message}`)));
         on<{ message: string }>('authentication_error', (e) => reject(new Error(`Spotify rejected the login: ${e.message}. Reconnect Spotify.`)));
@@ -64,6 +64,17 @@ export class SpotifyAdapter implements PlaybackAdapter {
       });
     })().catch((e) => { this.connecting = undefined; this.player?.disconnect(); this.player = undefined; throw e; });
     return this.connecting;
+  }
+
+  /** The SDK device can drop offline (`not_ready`: network blip, throttled tab, another device took over). Reconnect and wait for it instead of sending no device. */
+  private async ensureDevice(): Promise<string> {
+    if (this.deviceId) return this.deviceId;
+    await new Promise<void>((resolve, reject) => {
+      const t = setTimeout(() => { this.onReady = undefined; reject(new Error('The Spotify player went offline and didn’t come back. Reload the page and try again.')); }, 8000);
+      this.onReady = () => { clearTimeout(t); this.onReady = undefined; resolve(); };
+      void this.player?.connect();
+    });
+    return this.deviceId!;
   }
 
   private onState(s: SpState | null) {
@@ -84,7 +95,7 @@ export class SpotifyAdapter implements PlaybackAdapter {
   }
   async play() {
     if (!this.started) {
-      await api.spotifyPlay(this.deviceId!, this.uri, this.pendingSeek * 1000); // the SDK can't start a track itself; the Web API tells this device to
+      await api.spotifyPlay(await this.ensureDevice(), this.uri, this.pendingSeek * 1000); // the SDK can't start a track itself; the Web API tells this device to
       this.started = true; this.pos = this.pendingSeek * 1000;
     } else await this.player!.resume();
     this.at = performance.now(); this.isPaused = false; this.emit('state');

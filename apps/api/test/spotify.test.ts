@@ -223,6 +223,7 @@ describe('Spotify auth + routes', () => {
     const { call, link, calls, inits } = await setup({ '/v1/me/player/play': () => new Response(null, { status }), 'accounts.spotify.com/api/token': tokenOk, 'api.spotify.com/v1/me': ME });
     const { body } = await link();
     expect((await call('POST', '/api/spotify/play', body.token, { deviceId: 'd', uri: 'spotify:track:../../x' })).status).toBe(400);
+    expect((await call('POST', '/api/spotify/play', body.token, { uri: 'spotify:track:T1' })).body.error).toMatch(/No Spotify player device/);   // missing device is explained, not a generic 400
     expect((await call('POST', '/api/spotify/play', body.token, { deviceId: 'dev1', uri: 'spotify:track:T1', positionMs: 5000 })).status).toBe(200);
     const i = calls.findIndex((c) => c.includes('/me/player/play'));
     expect(calls[i]).toContain('device_id=dev1'); expect(inits[i]!.method).toBe('PUT'); expect(JSON.parse(inits[i]!.body as string)).toEqual({ uris: ['spotify:track:T1'], position_ms: 5000 });

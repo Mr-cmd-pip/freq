@@ -242,3 +242,31 @@ test('[simulated Spotify] Spotify tracks carry the official mark and a link back
   await expect(logo).toHaveAttribute('src', '/spotify/logo-full-white.svg');
   expect(await logo.evaluate((i) => i.getBoundingClientRect().width)).toBeGreaterThanOrEqual(70);       // minimum full-logo width
 });
+
+test('[simulated Spotify] SDK device goes offline (not_ready) -> next play waits for the device and still sends a deviceId', async ({ page }) => {
+  await simulateSpotify(page, { premium: true });
+  const plays: Array<{ deviceId?: string; uri: string }> = [];
+  page.on('request', (r) => { if (r.url().endsWith('/api/spotify/play')) plays.push(r.postDataJSON()); });
+  await page.goto('/search');
+  await page.getByLabel('Search songs or artists').fill('sim');
+  await page.getByRole('button', { name: /^Play Sim Song 1/ }).click();
+  await expect.poll(() => plays.length).toBe(1);
+  await page.evaluate(() => window.__sp.player.l.not_ready!({ device_id: 'sim-device' }));      // device drops
+  await page.getByRole('button', { name: /^Play Sim Song 2/ }).click();
+  await expect.poll(() => plays.length).toBe(2);
+  expect(plays[1]).toMatchObject({ deviceId: 'sim-device', uri: 'spotify:track:FAKE2' });       // reconnected, device id present
+});
+
+test('[simulated Spotify] SDK device never comes back -> a clear message, no bad request sent', async ({ page }) => {
+  await simulateSpotify(page, { premium: true });
+  let sent = 0;
+  page.on('request', (r) => { if (r.url().endsWith('/api/spotify/play')) sent++; });
+  await page.goto('/search');
+  await page.getByLabel('Search songs or artists').fill('sim');
+  await page.getByRole('button', { name: /^Play Sim Song 1/ }).click();
+  await expect.poll(() => sent).toBe(1);
+  await page.evaluate(() => { window.__sp.premium = false; window.__sp.player.l.not_ready!({ device_id: 'sim-device' }); (window.__sp.player as unknown as { connect(): Promise<boolean> }).connect = async () => true; }); // reconnect never yields `ready`
+  await page.getByRole('button', { name: /^Play Sim Song 2/ }).click();
+  await expect(page.getByRole('contentinfo', { name: 'Player' }).getByText(/went offline and didn’t come back/)).toBeVisible({ timeout: 15_000 });
+  expect(sent).toBe(1);
+});
