@@ -77,15 +77,15 @@ export interface Result<T> { items: T; errors: ProviderError[]; providers?: Prov
 export interface CatalogProvider {
   readonly id: ProviderId;
   readonly attribution: Attribution;
-  searchTracks(q: string, limit?: number): Promise<Track[]>;
+  searchTracks(q: string, limit?: number, signal?: AbortSignal): Promise<Track[]>;
   getTrack(providerId: string): Promise<Track | null>;
   getAlbum(providerId: string): Promise<Album | null>;
   getArtist(providerId: string): Promise<Artist | null>;
   getNewReleases(): Promise<AlbumShelf | null>;
   getPlaylist(providerId: string): Promise<Playlist | null>;
   /** Optional: only providers whose upstream supports them implement these. */
-  searchAlbums?(q: string, limit?: number): Promise<Omit<Album, 'tracks'>[]>;
-  searchArtists?(q: string, limit?: number): Promise<ArtistCard[]>;
+  searchAlbums?(q: string, limit?: number, signal?: AbortSignal): Promise<Omit<Album, 'tracks'>[]>;
+  searchArtists?(q: string, limit?: number, signal?: AbortSignal): Promise<ArtistCard[]>;
   getPopularTracks?(): Promise<TrackShelf | null>;
   getFeaturedArtists?(): Promise<ArtistShelf | null>;
 }

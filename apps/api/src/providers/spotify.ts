@@ -23,9 +23,9 @@ export class SpotifyProvider extends BaseProvider {
   readonly attribution: Attribution = { provider: 'spotify', label: 'Spotify', url: 'https://open.spotify.com' };
   constructor(private token: () => Promise<string>, private http = new Http({ userAgent: 'Freq/0.1' })) { super(); }
 
-  private async get<T = any>(path: string): Promise<T> {
+  private async get<T = any>(path: string, signal?: AbortSignal): Promise<T> {
     if (Date.now() < quotaUntil) throw new HttpError(429, QUOTA_MSG);
-    try { return await this.http.json<T>(BASE + path, { headers: { Authorization: `Bearer ${await this.token()}` } }); }
+    try { return await this.http.json<T>(BASE + path, { headers: { Authorization: `Bearer ${await this.token()}` }, signal }); }
     catch (e) {
       if (!(e instanceof HttpError)) throw e;
       if (e.reason === 'QUOTA_EXCEEDED') { quotaUntil = Date.now() + 15 * 60_000; throw new HttpError(429, QUOTA_MSG); }
@@ -54,16 +54,16 @@ export class SpotifyProvider extends BaseProvider {
       artworkUrl: a.images?.[0]?.url, releaseDate: a.release_date, attribution: { ...this.attribution, url: a.external_urls?.spotify ?? this.attribution.url } };
   }
 
-  async searchTracks(q: string, limit = 10) {
-    const r = await this.get(`/search?q=${encodeURIComponent(q)}&type=track&limit=${Math.min(limit, 10)}`); // API max for search is 10
+  async searchTracks(q: string, limit = 10, signal?: AbortSignal) {
+    const r = await this.get(`/search?q=${encodeURIComponent(q)}&type=track&limit=${Math.min(limit, 10)}`, signal); // API max for search is 10
     return (r.tracks?.items ?? []).filter(Boolean).map((t: any) => this.track(t)) as Track[];
   }
-  async searchAlbums(q: string, limit = 10) {
-    const r = await this.get(`/search?q=${encodeURIComponent(q)}&type=album&limit=${Math.min(limit, 10)}`);
+  async searchAlbums(q: string, limit = 10, signal?: AbortSignal) {
+    const r = await this.get(`/search?q=${encodeURIComponent(q)}&type=album&limit=${Math.min(limit, 10)}`, signal);
     return (r.albums?.items ?? []).filter(Boolean).map((a: any) => this.albumRef(a)) as Array<Omit<Album, 'tracks'>>;
   }
-  async searchArtists(q: string, limit = 10) {
-    const r = await this.get(`/search?q=${encodeURIComponent(q)}&type=artist&limit=${Math.min(limit, 10)}`);
+  async searchArtists(q: string, limit = 10, signal?: AbortSignal) {
+    const r = await this.get(`/search?q=${encodeURIComponent(q)}&type=artist&limit=${Math.min(limit, 10)}`, signal);
     return (r.artists?.items ?? []).filter(Boolean).map((a: any) => ({ id: `spotify:artist:${a.id}`, provider: 'spotify' as const, name: a.name, imageUrl: a.images?.[0]?.url, attribution: { ...this.attribution, url: a.external_urls?.spotify ?? this.attribution.url } })) as ArtistCard[];
   }
   /** Fresh metadata for up to 50 track ids in ONE call (Spotify's batch limit); ids that no longer resolve are simply absent. */

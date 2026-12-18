@@ -35,7 +35,7 @@ export class Catalog {
   /** A view of this catalog with extra per-user providers (Spotify). Their results are never cached: they depend on whose token was used. */
   scoped(extra: CatalogProvider[]): Catalog { return new Catalog([...this.providers, ...extra], this.cache, this.mb, new Set([...this.uncached, ...extra.map((p) => p.id)]), this.guard, this.cacheOverrides); }
   /** Cache (with stale recovery) around a guarded provider call. `stale` = the provider failed and a saved copy was served. */
-  private async memoS<T>(pid: ProviderId, key: string, ttlMs: number | ((v: T) => number), fn: () => Promise<T>, signal?: AbortSignal): Promise<{ value: T; stale: boolean }> {
+  private async memoS<T>(pid: ProviderId, key: string, ttlMs: number | ((v: T) => number), fn: (signal: AbortSignal) => Promise<T>, signal?: AbortSignal): Promise<{ value: T; stale: boolean }> {
     const call = () => this.guard.run(pid, key, fn, { signal }), pol = this.pol(pid);
     return !pol ? { value: await call(), stale: false } : this.cache.wrapStale(key, typeof ttlMs === 'number' ? ttlMs : pol.ttlMs, call, pol.staleMs);
   }
@@ -57,7 +57,7 @@ export class Catalog {
   }
 
   async search(q: string, opts: { providers?: ProviderId[]; playableOnly?: boolean; signal?: AbortSignal } = {}): Promise<Result<Track[]>> {
-    const { ok, errors } = await this.fanOut(opts.providers, (p) => this.memoS(p.id, `search:${p.id}:${q.toLowerCase()}`, this.ttl(p.id), () => p.searchTracks(q), opts.signal));
+    const { ok, errors } = await this.fanOut(opts.providers, (p) => this.memoS(p.id, `search:${p.id}:${q.toLowerCase()}`, this.ttl(p.id), (sig) => p.searchTracks(q, undefined, sig), opts.signal));
     // Spotify results are kept apart: never merged with another provider's copy (no cross-class alternates), and always listed after the rest.
     const all = ok.flat(), isSp = (t: Track) => providerPolicy(t.provider).queueClass === 'spotify';
     let items = [...rank(dedupeTracks(all.filter((t) => !isSp(t))), q), ...rank(dedupeTracks(all.filter(isSp)), q)];
@@ -68,8 +68,8 @@ export class Catalog {
   /** Album/artist search: only providers whose upstream supports it take part. */
   async searchKind(q: string, kind: 'album' | 'artist', opts: { providers?: ProviderId[]; signal?: AbortSignal } = {}): Promise<Result<Array<Omit<Album, 'tracks'> | ArtistCard>>> {
     const { ok, errors } = await this.fanOut(opts.providers, async (p) => {
-      const fn: ((q: string) => Promise<Array<Omit<Album, 'tracks'> | ArtistCard>>) | undefined = kind === 'album' ? p.searchAlbums?.bind(p) : p.searchArtists?.bind(p);
-      return fn ? this.memoS(p.id, `search:${kind}:${p.id}:${q.toLowerCase()}`, this.ttl(p.id), () => fn(q), opts.signal) : { value: [], stale: false };
+      const fn: ((q: string, limit?: number, signal?: AbortSignal) => Promise<Array<Omit<Album, 'tracks'> | ArtistCard>>) | undefined = kind === 'album' ? p.searchAlbums?.bind(p) : p.searchArtists?.bind(p);
+      return fn ? this.memoS(p.id, `search:${kind}:${p.id}:${q.toLowerCase()}`, this.ttl(p.id), (sig) => fn(q, undefined, sig), opts.signal) : { value: [], stale: false };
     });
     return { items: ok.flat(), errors, providers: this.status() };
   }

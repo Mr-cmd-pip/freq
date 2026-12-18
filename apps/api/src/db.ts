@@ -18,6 +18,8 @@ export interface Cache {
   wrapStale<T>(key: string, ttlMs: number | ((v: T) => number), fn: () => Promise<T>, staleMs: number): Promise<{ value: T; stale: boolean }>;
 }
 
+export const isAbort = (e: unknown) => (e as { name?: string } | null)?.name === 'AbortError';
+
 /** TTL cache in the DB. Failed fetches are never cached. */
 export function createCache(db: Db, now: () => number = Date.now): Cache {
   const read = (key: string) => db.select().from(cacheTable).where(eq(cacheTable.key, key)).get();
@@ -40,6 +42,7 @@ export function createCache(db: Db, now: () => number = Date.now): Cache {
         await store(key, value, now() + ttlOf(ttlMs, value));
         return { value, stale: false };
       } catch (e) {
+        if (isAbort(e)) throw e;   // the caller left: neither serve a stale copy nor treat it as a provider failure
         if (hit && now() - hit.expiresAt < staleMs) return { value: JSON.parse(hit.value) as T, stale: true };
         throw e;
       }

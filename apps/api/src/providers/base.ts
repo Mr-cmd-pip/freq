@@ -4,7 +4,7 @@ import type { Album, AlbumShelf, Artist, Attribution, CatalogProvider, Playlist,
 export abstract class BaseProvider implements CatalogProvider {
   abstract readonly id: ProviderId;
   abstract readonly attribution: Attribution;
-  abstract searchTracks(q: string, limit?: number): Promise<Track[]>;
+  abstract searchTracks(q: string, limit?: number, signal?: AbortSignal): Promise<Track[]>;
   async getTrack(_id: string): Promise<Track | null> { return null; }
   async getAlbum(_id: string): Promise<Album | null> { return null; }
   async getArtist(_id: string): Promise<Artist | null> { return null; }

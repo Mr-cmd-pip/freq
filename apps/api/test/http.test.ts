@@ -56,3 +56,18 @@ describe('Http', () => {
     expect(f).toHaveBeenCalledTimes(1); expect(sleeps).toEqual([]);
   });
 });
+
+describe('Http and AbortSignal', () => {
+  it('passes the signal to fetch, and an aborted request is not retried or wrapped as a network error', async () => {
+    let n = 0; const c = new AbortController();
+    const http = new Http({ fetch: async (_u, init) => { n++; expect(init?.signal).toBe(c.signal); c.abort(); throw new DOMException('x', 'AbortError'); }, sleep: async () => {}, maxRetries: 3 });
+    await expect(http.json('https://x.test/a', { signal: c.signal })).rejects.toMatchObject({ name: 'AbortError' });
+    expect(n).toBe(1);
+  });
+  it('aborting during a retry backoff stops before the next attempt', async () => {
+    let n = 0; const c = new AbortController();
+    const http = new Http({ fetch: async () => { n++; return new Response('', { status: 503 }); }, sleep: async () => { c.abort(); }, maxRetries: 3 });
+    await expect(http.json('https://x.test/a', { signal: c.signal })).rejects.toMatchObject({ name: 'AbortError' });
+    expect(n).toBe(1);
+  });
+});

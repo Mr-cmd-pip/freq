@@ -28,8 +28,8 @@ export class AudiusProvider extends BaseProvider {
     };
   }
 
-  async searchTracks(q: string, limit = 20): Promise<Track[]> {
-    const r = await this.http.json<any>(`${HOST}/tracks/search?query=${encodeURIComponent(q)}&limit=${limit}&app_name=${APP}`);
+  async searchTracks(q: string, limit = 20, signal?: AbortSignal): Promise<Track[]> {
+    const r = await this.http.json<any>(`${HOST}/tracks/search?query=${encodeURIComponent(q)}&limit=${limit}&app_name=${APP}`, { signal });
     return ((r.data ?? []) as any[]).filter((t) => t?.id && t.title && !t.is_unlisted).map((t) => this.track(t));
   }
   async getTrack(id: string): Promise<Track | null> {

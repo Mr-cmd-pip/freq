@@ -76,9 +76,12 @@ export class Http {
   async json<T>(url: string, init: RequestInit = {}, parse = true): Promise<T> {
     const headers = { Accept: 'application/json', ...(this.o.userAgent ? { 'User-Agent': this.o.userAgent } : {}), ...(init.headers as Record<string, string> | undefined) };
     let lastErr: unknown;
+    const signal = init.signal ?? undefined, aborted = () => new DOMException('The operation was aborted', 'AbortError');
     for (let attempt = 0; attempt <= this.o.maxRetries; attempt++) {
+      if (signal?.aborted) throw aborted();
       const lease = await this.acquire();
       try {
+        if (signal?.aborted) throw aborted();
         const res = await this.o.fetch(url, { ...init, headers });
         if (res.ok) return (parse ? await res.json() : undefined) as T;
         const ra = Number(res.headers.get('retry-after'));
@@ -89,6 +92,7 @@ export class Http {
         if ((err.retryAfterMs ?? 0) > this.o.maxRetryAfterMs) throw err;
         lastErr = err;
       } catch (e) {
+        if (signal?.aborted || (e as Error)?.name === 'AbortError') throw signal?.aborted ? aborted() : e;   // cancelled: stop, never retry
         if (e instanceof HttpError && (e.reason === 'QUOTA_EXCEEDED' || (e.status !== 429 && e.status < 500) || (e.retryAfterMs ?? 0) > this.o.maxRetryAfterMs)) throw e;
         lastErr = e instanceof HttpError ? e : new HttpError(0, `network error: ${(e as Error).message}`);
       } finally { this.release(lease); }
@@ -96,6 +100,7 @@ export class Http {
         const e = lastErr as HttpError;
         // Retry-After is honoured exactly; our own backoff is exponential with ±25% jitter so concurrent callers don't retry in lockstep.
         await this.o.sleep(e.retryAfterMs ?? Math.round(this.o.baseDelayMs * 2 ** attempt * (0.75 + 0.5 * this.o.random())));
+        if (signal?.aborted) throw aborted();
       }
     }
     throw lastErr;

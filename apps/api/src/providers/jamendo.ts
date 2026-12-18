@@ -21,8 +21,8 @@ export class JamendoProvider extends BaseProvider {
     const p = new URLSearchParams({ client_id: this.clientId, format: 'json', ...Object.fromEntries(Object.entries(qs).map(([k, v]) => [k, String(v)])) });
     return `${BASE}/${path}/?${p}`;
   }
-  private async list(path: string, qs: Record<string, string | number>) {
-    const r = await this.http.json<any>(this.url(path, qs));
+  private async list(path: string, qs: Record<string, string | number>, signal?: AbortSignal) {
+    const r = await this.http.json<any>(this.url(path, qs), { signal });
     if (r.headers?.status === 'failed') throw new Error(`Jamendo: ${r.headers.error_message ?? 'request failed'}`);
     return r.results as any[];
   }
@@ -38,7 +38,7 @@ export class JamendoProvider extends BaseProvider {
     };
   }
 
-  async searchTracks(q: string, limit = 25) { return (await this.list('tracks', { search: q, limit, audioformat: 'mp32', include: 'licenses' })).map((t) => this.track(t)); }
+  async searchTracks(q: string, limit = 25, signal?: AbortSignal) { return (await this.list('tracks', { search: q, limit, audioformat: 'mp32', include: 'licenses' }, signal)).map((t) => this.track(t)); }
   async getTrack(id: string) { const [t] = await this.list('tracks', { id, audioformat: 'mp32', include: 'licenses' }); return t ? this.track(t) : null; }
   async getAlbum(id: string): Promise<Album | null> {
     const [a] = await this.list('albums/tracks', { id, audioformat: 'mp32' });
@@ -67,8 +67,8 @@ export class JamendoProvider extends BaseProvider {
   private artistCard(a: any): ArtistCard {
     return { id: `jamendo:artist:${a.id}`, provider: 'jamendo', name: a.name, imageUrl: a.image || undefined, attribution: { ...this.attribution, url: a.shareurl ?? this.attribution.url } };
   }
-  async searchAlbums(q: string, limit = 12) { return (await this.list('albums', { namesearch: q, limit })).map((a) => this.albumRef(a)); }
-  async searchArtists(q: string, limit = 12) { return (await this.list('artists', { namesearch: q, limit })).map((a) => this.artistCard(a)); }
+  async searchAlbums(q: string, limit = 12, signal?: AbortSignal) { return (await this.list('albums', { namesearch: q, limit }, signal)).map((a) => this.albumRef(a)); }
+  async searchArtists(q: string, limit = 12, signal?: AbortSignal) { return (await this.list('artists', { namesearch: q, limit }, signal)).map((a) => this.artistCard(a)); }
   /** Jamendo's own weekly popularity ranking: not our statistic, and labelled as Jamendo's. */
   async getPopularTracks(): Promise<TrackShelf> {
     const tracks = await this.list('tracks', { order: 'popularity_week', limit: 10, audioformat: 'mp32', include: 'licenses' });
