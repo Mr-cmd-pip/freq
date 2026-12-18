@@ -8,7 +8,7 @@ pages_build_output_dir = "apps/web/dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "freq"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "ef12b030-0555-4d27-968f-31f99f3cc0f6"
 migrations_dir = "migrations"
 
 # Non-secret settings. Secrets (SESSION_SECRET) go in with `wrangler pages secret put`. Local dev values: .dev.vars
