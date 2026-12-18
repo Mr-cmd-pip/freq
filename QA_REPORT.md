@@ -7,9 +7,9 @@ Everything here was run on this machine; "not verified" lists what was not.
 |---|---|
 | Lint + type-check (`npm run lint`) | clean |
 | Unit/API tests (Vitest, real local D1) | 124 / 124 |
-| e2e, Chromium (`app` project, serial) + PWA project | 78 / 78 (one PWA offline test failed after route splitting, fixed, see below) |
-| e2e, Firefox | 75 / 75 (the 3 PWA tests run on Chromium only) |
-| e2e, WebKit | 75 / 75 after fixes; two tests were intermittent on WebKit before, see "Cross-browser findings" |
+| e2e, Chromium (`app` project, serial) + PWA project | 78 / 78 on the run before the final idle-preload fix; after it, the 3 PWA tests were rerun and pass (the offline test had failed once route splitting landed, because lazy chunks were not yet cached) |
+| e2e, Firefox | 74 / 75 in the final full run; the one failure (lyrics "reduced motion" scroll-position check, 83 px vs a 60 px tolerance) passed 3 / 3 when repeated alone, so it looks timing-sensitive under load, not a confirmed bug. 75 / 75 in the earlier run. (The 3 PWA tests run on Chromium only) |
+| e2e, WebKit | 75 / 75 in the final full run; two tests were intermittent before the fixes, see "Cross-browser findings" |
 | axe (WCAG 2.0/2.1 A + AA) | no violations on every screen the e2e suite visits, dark and light: home, search, palette, album/artist/playlist, library, settings, track menu, bottom sheet, queue, full-screen player (cover, lyrics, queue, no-lyrics), login |
 | Overflow checks | none at 320, 360, 390, 768, 1024, 1280 and short landscape (844×390) |
 
