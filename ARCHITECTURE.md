@@ -4,11 +4,11 @@
 freq/
 ├─ packages/shared/   types, dedupe + lyrics: LRC / Enhanced-LRC / TTML parsers, word-timing estimator, timeline (gap insertion, current-line lookup)
 ├─ apps/api/          Hono API (a Cloudflare Pages Function) + D1 cache. All third-party calls and all secrets live here.
-│  └─ src/providers/  deezer · itunes · jamendo · audius · musicbrainz(+CAA enrichment) · mock   (spotify: Stage 3)
+│  └─ src/providers/  itunes · jamendo · musicbrainz(+CAA enrichment) · mock   (spotify: Stage 3)
 ├─ apps/web/          React + Vite + Tailwind v4 + Zustand + Framer Motion
 │  └─ src/player/     PlaybackAdapter → HtmlAudioAdapter (Spotify adapter: Stage 3), store/engine, rAF clock, Media Session, shortcuts
 ├─ e2e/               Playwright (runs against the offline demo catalog)
-└─ fixtures/          real Deezer / iTunes / LRCLIB responses used by provider tests
+└─ fixtures/          real iTunes / LRCLIB responses used by provider tests
 ```
 
 **Request path.** Browser → `/api/*` (Vite proxy in dev; same-origin Pages Function in prod) → `Catalog` → providers (each with its own `Http` lane: bounded concurrency, exponential backoff, `Retry-After`) → D1 cache (Drizzle) with TTLs.
@@ -18,9 +18,6 @@ freq/
 **Playback.** `PlaybackAdapter` interface; two HTML5 adapters allow crossfade (equal-power ramp). One `PlaybackClock` (rAF + `performance.now()` interpolation over `audio.currentTime`, snap on seek, hold on stall) is exposed as `playbackClock` for the lyrics view. A track with `none` (or `spotify` without a Premium session) is shown as *Not playable* with the reason — never silently skipped when you click it.
 
 **Findings that shaped the design (verified against live APIs, 2026-12-18).**
-- Deezer `/editorial/0/releases` returns `{"data":[],"total":0}` → Home uses `/chart/0/albums`, labelled "Trending albums", with a note saying so. The editorial feed is still tried first.
-- Deezer preview URLs are signed and expire ~15 min after issue → Deezer cache TTL is 5 min and the player re-fetches a track once (`?fresh=1`) if its audio errors.
-- Deezer returns HTTP 200 + `{error}` for quota errors → mapped to 429.
 
 **Lyrics rendering (apps/web/src/lyrics).** Lines are rendered once. Per-line blur/opacity/scale come from CSS `calc()` over `--i` (line index) and a single `--a` (active index) on the list, so a line change is one style write plus `data-s` attribute flips; only the words of live lines get a per-frame `--p` (0..1) that drives the gradient sweep. Line offsets are measured once per layout (ResizeObserver) and the auto-scroll is a spring over them. Manual wheel/touch/key input pauses it (resumes after 3 s idle or via "Jump to current"). The clock is `playbackClock` (see Playback) plus a per-track offset stored in localStorage.
 

@@ -6,8 +6,6 @@ OFFLINE_DEMO=false
 
 # Jamendo full-length Creative Commons tracks. Free client id: https://devportal.jamendo.com
 JAMENDO_CLIENT_ID=
-# Audius is keyless; set to false to disable
-AUDIUS_ENABLED=true
 # MusicBrainz asks for contact info in the User-Agent (a URL or email you control). Not sent anywhere else.
 MB_CONTACT=
 # Optional Musixmatch fallback (plain text only on the free tier)

@@ -32,7 +32,7 @@ export const api = {
   album: (id: string) => get<Album>(`/api/albums/${encodeURIComponent(id)}`),
   artist: (id: string) => get<Artist>(`/api/artists/${encodeURIComponent(id)}`),
   playlist: (id: string) => get<Playlist>(`/api/playlists/${encodeURIComponent(id)}`),
-  home: () => get<{ shelves: AlbumShelf[]; charts: Track[]; errors: ProviderError[] }>('/api/home'),
+  home: () => get<{ shelves: AlbumShelf[]; errors: ProviderError[] }>('/api/home'),
   lyrics: (t: Track) => get<{ lyrics: Lyrics | null; instrumental?: boolean; reportUrl: string }>(
     `/api/lyrics?${new URLSearchParams({ id: t.id, title: t.title, artist: t.artists[0]?.name ?? '', album: t.album?.title ?? '', durationMs: String(t.durationMs) })}`),
   providers: () => get<{ offlineDemo: boolean; providers: Attribution[] }>('/api/providers'),

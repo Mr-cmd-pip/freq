@@ -2,11 +2,9 @@ import { dedupeTracks, type Album, type AlbumShelf, type Artist, type CatalogPro
 import type { Cache } from './db';
 import { HttpError } from './http';
 import type { MusicBrainz } from './providers/musicbrainz';
-import type { DeezerProvider } from './providers/deezer';
 
 const MIN = 60_000;
-/** Deezer preview URLs are signed and expire ~15 min after issue, so never cache them longer than 5. */
-const ttl = (p: ProviderId) => (p === 'deezer' ? 5 * MIN : 30 * MIN);
+const ttl = (_p: ProviderId) => 30 * MIN;
 
 export class NotFound extends Error {}
 
@@ -69,10 +67,8 @@ export class Catalog {
   artist(id: string): Promise<Artist> { return this.one<Artist>(id, 'artist', (p, pid) => p.getArtist(pid)); }
   playlist(id: string): Promise<Playlist> { return this.one<Playlist>(id, 'playlist', (p, pid) => p.getPlaylist(pid)); }
 
-  async home(): Promise<{ shelves: AlbumShelf[]; charts: Track[]; errors: ProviderError[] }> {
+  async home(): Promise<{ shelves: AlbumShelf[]; errors: ProviderError[] }> {
     const shelves = await this.fanOut(undefined, async (p) => this.memo(p.id, `shelf:${p.id}`, ttl(p.id), () => p.getNewReleases()));
-    const deezer = this.byId.get('deezer') as DeezerProvider | undefined;
-    const charts = deezer ? await this.fanOut(['deezer'], () => this.cache.wrap('charts:deezer', ttl('deezer'), () => deezer.getChartTracks())) : { ok: [], errors: [] };
-    return { shelves: shelves.ok.filter((s): s is AlbumShelf => !!s), charts: charts.ok.flat(), errors: [...shelves.errors, ...charts.errors] };
+    return { shelves: shelves.ok.filter((s): s is AlbumShelf => !!s), errors: shelves.errors };
   }
 }

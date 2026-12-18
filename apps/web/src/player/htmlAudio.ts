@@ -2,7 +2,7 @@ import type { Track } from '@freq/shared';
 import { asset } from '../api';
 import type { AdapterEvent, PlaybackAdapter } from './adapter';
 
-/** Full streams (Jamendo, Audius, demo) and 30s previews (Deezer, iTunes) via <audio>. */
+/** Full streams (Jamendo, demo) and 30s previews (iTunes) via <audio>. */
 export class HtmlAudioAdapter implements PlaybackAdapter {
   readonly id = 'html5' as const;
   readonly el = new Audio();

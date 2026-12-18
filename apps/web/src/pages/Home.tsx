@@ -21,10 +21,6 @@ export default function Home() {
           <div className="-mx-2 flex gap-2 overflow-x-auto pb-2">{s.albums.map((a) => <AlbumCard key={a.id} a={a} />)}</div>
         </section>
       ))}
-      {!!data?.charts.length && (
-        <section aria-label="Chart" className="mb-10"><h2 className="text-xl font-semibold">Top tracks</h2>
-          <p className="mb-2 text-sm text-dim">Deezer’s global chart — 30-second previews.</p><TrackList tracks={data.charts} /></section>
-      )}
     </div>
   );
 }

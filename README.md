@@ -29,7 +29,7 @@ Local: `.dev.vars` (gitignored). Production: Cloudflare Pages variables/secrets.
 
 | Variable | Needed for | Where to get it |
 |---|---|---|
-| *(none)* | Deezer, iTunes, Audius, MusicBrainz, demo catalog | — |
+| *(none)* | iTunes, MusicBrainz, demo catalog | — |
 | `OFFLINE_DEMO` | `true` = demo catalog + demo sign-in (never in production) | — |
 | `JAMENDO_CLIENT_ID` | Full-length Creative Commons tracks | https://devportal.jamendo.com (free; non-commercial use) |
 | `MB_CONTACT` | MusicBrainz User-Agent contact (URL or email) | yours |
@@ -41,7 +41,7 @@ Local: `.dev.vars` (gitignored). Production: Cloudflare Pages variables/secrets.
 
 ## Sources & licensing
 
-Freq streams only audio its sources allow: 30 s previews (Deezer, iTunes), Creative Commons full tracks (Jamendo, shown with the CC license), independent tracks via the Audius API. It never scrapes or rips audio from YouTube, Spotify or anyone else. Attribution is on the Credits page and on detail pages.
+Freq streams only audio its sources allow: 30 s previews (iTunes), Creative Commons full tracks (Jamendo, shown with the CC license). It never scrapes or rips audio from YouTube, Spotify or anyone else. Attribution is on the Credits page and on detail pages.
 
 ## Lyrics
 
@@ -62,7 +62,7 @@ Demo tracks cover every format: `mock:1` word-synced TTML (duet, backing vocals,
 
 ## PWA
 
-Installable (manifest + icons, incl. maskable) with a small service worker (`apps/web/public/sw.js`, production builds only). It caches the **app shell** so the app opens offline with an "offline" banner; it deliberately never caches `/api` (music, lyrics, library are live; Deezer preview URLs expire) and never touches audio. Offline *listening* is not supported. Bump `VERSION` in `sw.js` if you change its caching rules.
+Installable (manifest + icons, incl. maskable) with a small service worker (`apps/web/public/sw.js`, production builds only). It caches the **app shell** so the app opens offline with an "offline" banner; it deliberately never caches `/api` (music, lyrics, library are live) and never touches audio. Offline *listening* is not supported. Bump `VERSION` in `sw.js` if you change its caching rules.
 
 ## Deploy (Cloudflare Pages + D1, one project)
 
@@ -86,11 +86,11 @@ Smoke-check production: `/api/health` → search → play a preview → lyrics �
 
 ## Known limits
 
-- **Not verified against live services:** Spotify (login, SDK playback, Premium detection, Development-Mode limits), Jamendo, Audius playback, MusicBrainz, Musixmatch — covered by fixtures/simulated tests only. Safari/Firefox are untested.
+- **Not verified against live services:** Spotify (login, SDK playback, Premium detection, Development-Mode limits), Jamendo, MusicBrainz, Musixmatch — covered by fixtures/simulated tests only. Safari/Firefox are untested.
 - **D1:** no transactions (history writes are three statements; a failure between them can leave history briefly untrimmed), 100 bound parameters per statement. Tables come from `migrations/` (add a new numbered file for every schema change; `apps/api/src/schema.ts` `DDL` must stay identical to `0001_init.sql`, a test enforces it).
 - **No password sign-in, no rate limiter:** every account requires a valid Spotify authorization code, so there is nothing to brute-force or mass-create. Expired session rows are not purged yet.
 - **Per-isolate memory:** the Spotify access-token cache is per Workers isolate; a lost refresh-token rotation race is handled by re-reading the stored token and retrying once.
 - Sessions are bearer tokens in `localStorage` (XSS-readable); use HttpOnly cookies + CSRF if the app grows.
 - Spotify playback needs Premium and a user gesture; the player's "track ended" is inferred (the SDK has no such event). iOS Safari may block it.
-- The lyrics, Deezer previews and artwork belong to their owners; each is shown with its source, and `/report` (or `REPORT_URL`) is the takedown contact — **set it before launch**.
+- The lyrics, iTunes previews and artwork belong to their owners; each is shown with its source, and `/report` (or `REPORT_URL`) is the takedown contact — **set it before launch**.
 

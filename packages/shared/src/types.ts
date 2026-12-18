@@ -1,4 +1,4 @@
-export type ProviderId = 'mock' | 'deezer' | 'itunes' | 'jamendo' | 'audius' | 'spotify' | 'musicbrainz';
+export type ProviderId = 'mock' | 'itunes' | 'jamendo' | 'spotify' | 'musicbrainz';
 
 /** How (and whether) a track can be heard. `preview` = ~30s clip; `full` = licensed full stream. */
 export type Playback =
@@ -9,7 +9,7 @@ export type Playback =
 
 export interface Attribution {
   provider: ProviderId;
-  /** Human label, e.g. "Deezer". */
+  /** Human label, e.g. "iTunes". */
   label: string;
   url?: string;
   /** e.g. "CC BY-NC-SA 3.0" for Jamendo */
@@ -27,7 +27,7 @@ export interface Track {
   title: string;
   artists: ArtistRef[];
   album?: AlbumRef;
-  /** Always milliseconds (Deezer reports seconds, iTunes ms — providers normalize). */
+  /** Always milliseconds (providers normalize; some upstreams report seconds). */
   durationMs: number;
   isrc?: string;
   artworkUrl?: string;

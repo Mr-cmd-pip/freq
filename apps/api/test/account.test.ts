@@ -58,7 +58,7 @@ describe('likes, saved albums, history', () => {
     const list = (await call('GET', '/api/me/likes', token)).body.items as Array<{ id: string; alternates?: unknown }>;
     expect(list.map((t) => t.id).sort()).toEqual(['mock:1', 'mock:2']);
     expect(list.every((t) => !('alternates' in t))).toBe(true); // the test track's alternate is unplayable ('big'), so it's dropped
-    await call('PUT', '/api/me/likes', token, { track: { ...track('sp:1'), provider: 'spotify', alternates: [{ id: 'unplayable', provider: 'deezer', playback: { kind: 'none', reason: 'x' } }, { id: 'sp-alt', provider: 'spotify', playback: { kind: 'spotify', uri: 'u' } }, { id: 'dz:1', provider: 'deezer', title: 'x', playback: { kind: 'preview', url: 'u' }, alternates: [{ id: 'nested' }] }] } });
+    await call('PUT', '/api/me/likes', token, { track: { ...track('sp:1'), provider: 'spotify', alternates: [{ id: 'unplayable', provider: 'itunes', playback: { kind: 'none', reason: 'x' } }, { id: 'sp-alt', provider: 'spotify', playback: { kind: 'spotify', uri: 'u' } }, { id: 'dz:1', provider: 'itunes', title: 'x', playback: { kind: 'preview', url: 'u' }, alternates: [{ id: 'nested' }] }] } });
     const kept = ((await call('GET', '/api/me/likes', token)).body.items as Array<{ id: string; alternates?: Array<{ id: string; alternates?: unknown }> }>).find((t) => t.id === 'sp:1')!;
     expect(kept.alternates!.map((a) => a.id)).toEqual(['dz:1']); expect(kept.alternates![0]).not.toHaveProperty('alternates');
     await call('DELETE', '/api/me/likes/sp:1', token);

@@ -128,7 +128,7 @@ export const usePlayer = create<PlayerState>()(persist((set, get) => {
     fadeRaf = requestAnimationFrame(step);
   }
 
-  /** Audio errors are usually an expired signed URL (Deezer previews live ~15 min): re-fetch the track once and retry. */
+  /** Audio errors are usually an expired signed URL: re-fetch the track once and retry. */
   async function onError() {
     const q = get().queue[get().index];
     if (onSpotify) { set({ status: 'error', notice: spotify.lastError ?? 'Spotify playback failed.' }); return; } // not an expired URL; refetching won't help

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { dedupeTracks, usableCopy, normalize, type Track } from '../src';
 
 const mk = (o: Partial<Track> & { id: string }): Track => ({
-  provider: 'deezer', title: 'Song', artists: [{ name: 'Artist' }], durationMs: 200_000,
-  playback: { kind: 'preview', url: 'u' }, attribution: { provider: 'deezer', label: 'Deezer' }, ...o,
+  provider: 'itunes', title: 'Song', artists: [{ name: 'Artist' }], durationMs: 200_000,
+  playback: { kind: 'preview', url: 'u' }, attribution: { provider: 'itunes', label: 'iTunes' }, ...o,
 });
 
 describe('normalize', () => {
@@ -17,12 +17,12 @@ describe('normalize', () => {
 describe('dedupeTracks', () => {
   it('merges by ISRC even when titles differ, keeping the best playback as primary', () => {
     const out = dedupeTracks([
-      mk({ id: 'deezer:1', isrc: 'USABC1', title: 'A' }),
+      mk({ id: 'itunes:1', isrc: 'USABC1', title: 'A' }),
       mk({ id: 'jamendo:9', provider: 'jamendo', isrc: 'usabc1', title: 'A (Radio)', playback: { kind: 'full', url: 'f' } }),
     ]);
     expect(out).toHaveLength(1);
     expect(out[0]!.id).toBe('jamendo:9');
-    expect(out[0]!.alternates?.map((t) => t.id)).toEqual(['deezer:1']);
+    expect(out[0]!.alternates?.map((t) => t.id)).toEqual(['itunes:1']);
   });
   it('does not merge different ISRCs even if title/artist/duration match', () => {
     expect(dedupeTracks([mk({ id: 'a', isrc: 'X1' }), mk({ id: 'b', isrc: 'X2' })])).toHaveLength(2);
@@ -49,10 +49,10 @@ describe('dedupeTracks', () => {
 });
 
 describe('usableCopy', () => {
-  const mk = (provider: 'spotify' | 'deezer', playback: Track['playback']): Track => ({ id: `${provider}:1`, provider, title: 'Song', durationMs: 200_000, isrc: 'X1', artists: [{ name: 'A' }], playback, attribution: { provider, label: provider } });
+  const mk = (provider: 'spotify' | 'itunes', playback: Track['playback']): Track => ({ id: `${provider}:1`, provider, title: 'Song', durationMs: 200_000, isrc: 'X1', artists: [{ name: 'A' }], playback, attribution: { provider, label: provider } });
   const reason = (t: Track) => (t.playback.kind === 'spotify' ? 'no premium' : t.playback.kind === 'none' ? t.playback.reason : null);
   it('falls back to a preview when the (higher-ranked) Spotify copy is unusable, keeping the Spotify copy as an alternate', () => {
-    const [merged] = dedupeTracks([mk('deezer', { kind: 'preview', url: 'u' }), mk('spotify', { kind: 'spotify', uri: 'spotify:track:1' })]);
+    const [merged] = dedupeTracks([mk('itunes', { kind: 'preview', url: 'u' }), mk('spotify', { kind: 'spotify', uri: 'spotify:track:1' })]);
     expect(merged!.playback.kind).toBe('spotify');                       // dedupe prefers Spotify
     const c = usableCopy(merged!, reason)!;
     expect(c.playback).toEqual({ kind: 'preview', url: 'u' });
@@ -60,7 +60,7 @@ describe('usableCopy', () => {
   });
   it('returns the track itself when usable, and null when nothing works', () => {
     const only = mk('spotify', { kind: 'spotify', uri: 'x' });
-    expect(usableCopy(mk('deezer', { kind: 'preview', url: 'u' }), reason)!.provider).toBe('deezer');
+    expect(usableCopy(mk('itunes', { kind: 'preview', url: 'u' }), reason)!.provider).toBe('itunes');
     expect(usableCopy(only, reason)).toBeNull();
   });
 });
