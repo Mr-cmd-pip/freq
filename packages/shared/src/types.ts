@@ -1,4 +1,4 @@
-export type ProviderId = 'mock' | 'local' | 'jamendo' | 'spotify' | 'musicbrainz';
+export type ProviderId = 'mock' | 'local' | 'jamendo' | 'spotify' | 'musicbrainz' | 'audius';
 
 /** How (and whether) a track can be heard. `full` = licensed full stream; `spotify` = played by the Web Playback SDK. */
 export type Playback =
@@ -29,7 +29,12 @@ export interface Track {
   /** Always milliseconds (providers normalize). */
   durationMs: number;
   isrc?: string;
+  /** MusicBrainz recording id, when we matched one with confidence. */
+  mbid?: string;
+  releaseDate?: string;
   artworkUrl?: string;
+  /** Who supplied the artwork when it did not come with the track (e.g. 'Cover Art Archive'). */
+  artworkSource?: string;
   explicit?: boolean;
   playback: Playback;
   attribution: Attribution;
@@ -58,8 +63,16 @@ export interface TrackShelf { title: string; note?: string; tracks: Track[] }
 export interface ArtistShelf { title: string; note?: string; artists: ArtistCard[] }
 export type EntityKind = 'track' | 'album' | 'artist';
 
-export interface ProviderError { provider: ProviderId; status?: number; message: string }
-export interface Result<T> { items: T; errors: ProviderError[] }
+/** `stale`: the provider is failing and these are saved results. `code` is a stable machine-readable reason. */
+export interface ProviderError { provider: ProviderId; status?: number; message: string; code?: 'timeout' | 'rate_limited' | 'unavailable' | 'circuit_open' | 'refused' | 'error'; retryAfterMs?: number; stale?: boolean }
+export interface ProviderStatus {
+  provider: ProviderId; label: string;
+  state: 'ok' | 'degraded' | 'down' | 'idle';
+  /** What this provider can offer, so the UI never implies more. */
+  playback: 'full' | 'spotify' | 'none';
+  lastError?: string; lastOkAt?: number; lastLatencyMs?: number; retryAfterMs?: number;
+}
+export interface Result<T> { items: T; errors: ProviderError[]; providers?: ProviderStatus[] }
 
 export interface CatalogProvider {
   readonly id: ProviderId;

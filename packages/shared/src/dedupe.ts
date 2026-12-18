@@ -3,24 +3,52 @@ import type { Playback, Track } from './types';
 const DURATION_TOLERANCE_MS = 3000;
 const RANK: Record<Playback['kind'], number> = { full: 3, spotify: 2, none: 0 };
 
-/** Lowercase, strip accents, "(feat. x)", "- remastered 2011" style suffixes and punctuation. */
+/** Words that make a recording a *different* recording. Remaster/mono/stereo/deluxe are the same performance and do not appear here. */
+const VERSION_WORDS: Array<[string, RegExp]> = [
+  ['live', /\b(live|en vivo|unplugged|in concert|session)\b/], ['remix', /\b(remix|rmx|rework|bootleg|vip|flip|mashup|dub mix|club mix|extended mix)\b/],
+  ['acoustic', /\bacoustic\b/], ['instrumental', /\binstrumental\b/], ['karaoke', /\b(karaoke|backing track)\b/], ['demo', /\b(demo|rough mix|alternate|alt take|outtake)\b/],
+  ['cover', /\b(cover|tribute|originally performed|made famous)\b/], ['edit', /\b(radio edit|single edit|edit)\b/], ['sped', /\b(sped up|slowed|reverb|nightcore|8d)\b/],
+  ['orchestral', /\b(orchestral|piano version|string version|lofi version|lo-fi version)\b/],
+];
+
+/** The distinguishing tags in a title ("Song (Live at X)" -> 'live'). A remix by "DJ X" is 'remix' whatever the DJ's name. */
+export function versionTags(title: string): string[] {
+  const t = title.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return VERSION_WORDS.filter(([, re]) => re.test(t)).map(([k]) => k).sort();
+}
+
+/** Lowercase, strip accents, "(feat. x)", remaster/mono/stereo/deluxe suffixes and punctuation. Version words (live, remix, ...) are kept so different recordings stay different. */
 export function normalize(s: string): string {
   return s
     .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[([](feat|ft|with)\.?[^)\]]*[)\]]/g, '')
-    .replace(/\s-\s.*(remaster|version|mix|edit|live).*$/g, '')
-    .replace(/[([][^)\]]*(remaster|version|mono|stereo|deluxe)[^)\]]*[)\]]/g, '')
+    .replace(/\s-\s(feat|ft)\.?\s.*$/g, '')
+    .replace(/\s-\s(\d{4}\s)?(digital\s)?(remaster(ed)?|mono|stereo)( version)?(\s\d{4})?$/g, '')
+    .replace(/[([](\d{4}\s)?(digital\s)?(remaster(ed)?|mono|stereo|deluxe|bonus track|explicit|clean)( version| edition)?(\s\d{4})?[)\]]/g, '')
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-function sameRecording(a: Track, b: Track): boolean {
+const sameTags = (a: string, b: string) => versionTags(a).join() === versionTags(b).join();
+const creditNames = (t: Track) => t.artists.map((x) => normalize(x.name)).filter(Boolean);
+
+/**
+ * Same recording?  Matching ISRCs are decisive. Otherwise ALL of: same normalized title, same version tags (an original never merges with a
+ * live/remix/cover/instrumental/...), same primary artist, and durations within 3 s. Two different ISRCs are never merged (re-releases stay separate).
+ */
+export function sameRecording(a: Track, b: Track): boolean {
   if (a.isrc && b.isrc) return a.isrc.toUpperCase() === b.isrc.toUpperCase();
-  if (normalize(a.title) !== normalize(b.title)) return false;
-  if (normalize(a.artists[0]?.name ?? '') !== normalize(b.artists[0]?.name ?? '')) return false;
+  if (normalize(a.title) !== normalize(b.title) || !sameTags(a.title, b.title)) return false;
+  const [x, y] = [creditNames(a)[0], creditNames(b)[0]];
+  if (!x || x !== y) return false;
   return Math.abs(a.durationMs - b.durationMs) <= DURATION_TOLERANCE_MS;
+}
+
+/** What a user can do with a result, in words the UI shows. `metadata` = we know it exists but cannot play it here. */
+export function availability(t: Track): 'full' | 'spotify' | 'metadata' {
+  return t.playback.kind === 'full' ? 'full' : t.playback.kind === 'spotify' ? 'spotify' : 'metadata';
 }
 
 /**
