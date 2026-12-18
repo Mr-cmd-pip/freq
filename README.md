@@ -100,3 +100,9 @@ Smoke-check production: `/api/health` → search → play a track → lyrics →
 - Spotify playback needs Premium and a user gesture; the player's "track ended" is inferred (the SDK has no such event). iOS Safari may block it.
 - The lyrics and artwork belong to their owners; each is shown with its source, and `/report` (or `REPORT_URL`) is the takedown contact — **set it before launch**.
 
+
+
+## Discovery (UI modernization, stage 2)
+- **Home**: a featured release, Jamendo's weekly chart, new releases, independent artists, genre/mood starting points; signed-in users also get a greeting, recently played and their playlists. Every shelf is real provider data (nothing is invented; a provider without a feature simply shows no shelf).
+- **Search**: songs / albums / artists tabs (`/api/search?type=track|album|artist`), top result, recent searches (stored only in this browser, clearable), full keyboard navigation. **Ctrl/Cmd+K** opens a palette from anywhere.
+- **Album / artist pages**: shuffle, share (native share sheet or copy link), release date, "More from this artist", albums grid.

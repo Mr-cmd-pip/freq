@@ -1,26 +1,64 @@
 import { api } from '../api';
-import { AlbumCard } from '../components/AlbumCard';
-import { TrackList } from '../components/TrackList';
+import { AlbumCard, ArtistCard, PlaylistCard, Shelf } from '../components/cards';
 import { StartTile } from '../components/EmptyState';
+import { FeaturedSpotlight } from '../components/FeaturedSpotlight';
 import { IconFolder, IconSearch } from '../components/icons';
-import { SpotifyIcon } from '../components/ui';
 import { TAGLINE, SUBTAGLINE } from '../components/Logo';
 import { PageHeader } from '../components/PageHeader';
-import { useSession } from '../session';
-import { ErrorBanner, Spinner } from '../components/ui';
+import { Reveal } from '../components/Reveal';
+import { PageSkeleton } from '../components/Skeleton';
+import { TrackList } from '../components/TrackList';
+import { ErrorBanner, SpotifyIcon } from '../components/ui';
 import { useAsync } from '../hooks';
 import { useLibrary } from '../library';
+import { GENRES } from '../search/recent';
+import { useSession } from '../session';
+import { Link } from 'react-router-dom';
+
+const greeting = () => { const h = new Date().getHours(); return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
+const H2 = ({ children, note }: { children: React.ReactNode; note?: string }) => <><h2 className="text-xl font-semibold tracking-tight">{children}</h2>{note && <p className="mb-3 text-sm text-dim">{note}</p>}</>;
 
 export default function Home() {
   const { data, error, loading } = useAsync(api.home, 'home');
-  const recent = useLibrary((s) => s.history), user = useSession((s) => s.user), spotify = useSession((s) => s.spotify);
-  if (loading) return <Spinner />;
+  const recent = useLibrary((s) => s.history), playlists = useLibrary((s) => s.playlists), user = useSession((s) => s.user), spotify = useSession((s) => s.spotify);
+  if (loading) return <PageSkeleton label="Loading Home" hero rows={4} />;
+  const featuredShelf = data?.shelves[0], featured = featuredShelf?.albums[0];
+  const empty = !data?.shelves.length && !data?.popular && !data?.artists && !recent.length;
+  const half = Math.ceil((data?.popular?.tracks.length ?? 0) / 2), chart = data?.popular?.tracks ?? [];
   return (
     <div>
-      <PageHeader eyebrow="Freq" title="Home" subtitle={<>{TAGLINE} {SUBTAGLINE}</>} />
+      {user
+        ? <PageHeader eyebrow="Freq" title={`${greeting()}, ${user.displayName}`} subtitle={`${TAGLINE} ${SUBTAGLINE}`} />
+        : <PageHeader eyebrow="Freq" title="Home" subtitle={<>{TAGLINE} {SUBTAGLINE}</>} />}
       <ErrorBanner message={error} errors={data?.errors} />
-      {!!recent.length && <section aria-label="Recently played" className="mb-10"><h2 className="mb-2 text-xl font-semibold">Recently played</h2><TrackList tracks={recent.slice(0, 5)} /></section>}
-      {!data?.shelves.length && !recent.length && (
+      {featured && featuredShelf && <Reveal className="mb-10"><FeaturedSpotlight album={featured} eyebrow={`Featured · ${featuredShelf.title}`} /></Reveal>}
+      {!!recent.length && <Reveal delay={0.05} className="mb-10"><section aria-label="Recently played"><H2>Recently played</H2><TrackList tracks={recent.slice(0, 5)} /></section></Reveal>}
+      {!!chart.length && (
+        <Reveal delay={0.1} className="mb-10">
+          <section aria-label={data!.popular!.title}>
+            <H2 note={data!.popular!.note}>{data!.popular!.title}</H2>
+            <div className="grid gap-x-8 lg:grid-cols-2">
+              <TrackList tracks={chart.slice(0, half)} queue={chart} context="compact" />
+              <TrackList tracks={chart.slice(half)} queue={chart} offset={half} context="compact" />
+            </div>
+          </section>
+        </Reveal>
+      )}
+      {user && !!playlists.length && <Shelf title="Your playlists">{playlists.map((p) => <PlaylistCard key={p.id} id={p.id} name={p.name} count={p.trackCount} />)}</Shelf>}
+      {data?.shelves.map((s) => <Shelf key={s.title} title={s.title} note={s.note}>{s.albums.map((a) => <AlbumCard key={a.id} a={a} />)}</Shelf>)}
+      {data?.artists && <Shelf title={data.artists.title} note={data.artists.note}>{data.artists.artists.map((a) => <ArtistCard key={a.id} a={a} />)}</Shelf>}
+      {!empty && (
+        <section aria-label="Genres and moods" className="mb-10">
+          <H2 note="Start a search from a genre or mood.">Genres and moods</H2>
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            {GENRES.map(([label, q, hue]) => (
+              <li key={q}><Link to={`/search?q=${encodeURIComponent(q)}`} className="flex h-14 items-center gap-3 rounded-lg border border-line bg-surface px-4 text-sm font-medium hover:bg-raised">
+                <span aria-hidden className="size-2.5 rounded-full" style={{ background: `hsl(${hue} 70% 62%)` }} />{label}</Link></li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {empty && (
         <section aria-label="Start listening" className="mb-10">
           <h2 className="mb-3 text-xl font-semibold">Start listening</h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -31,13 +69,6 @@ export default function Home() {
           </div>
         </section>
       )}
-      {data?.shelves.map((s) => (
-        <section key={s.title} aria-label={s.title} className="mb-10">
-          <h2 className="text-xl font-semibold">{s.title}</h2>
-          {s.note && <p className="mb-2 text-sm text-dim">{s.note}</p>}
-          <div className="-mx-2 flex gap-2 overflow-x-auto pb-2">{s.albums.map((a) => <AlbumCard key={a.id} a={a} />)}</div>
-        </section>
-      ))}
     </div>
   );
 }

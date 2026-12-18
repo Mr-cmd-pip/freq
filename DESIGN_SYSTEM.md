@@ -50,9 +50,14 @@ Lucide only (`lucide-react`, ISC license), through `components/icons.tsx` or imp
 | Skeleton, PageSkeleton | `Skeleton.tsx` | layout-matching loading placeholders |
 | EmptyState, StartTile, Empty, ErrorState | `EmptyState.tsx` | what is missing, why, what to do; errors offer retry and a way home |
 | PageHeader | `PageHeader.tsx` | mono eyebrow, title, subtitle |
-| TrackList / track rows, AlbumCard, Art, Badge | existing | `Art` shows a Freq-mark placeholder with reserved size |
+| AlbumCard, ArtistCard, PlaylistCard, Shelf | `cards.tsx` | artwork leads; play control on hover and keyboard focus (always visible on touch); fixed square aspect, so no layout shift; scroll-snap shelves |
+| Cover, Art | `ui.tsx` | `Cover` = responsive square with a Freq-mark fallback; `Art` = fixed size |
+| FeaturedSpotlight | `FeaturedSpotlight.tsx` | home hero: cover-derived wash, one primary action |
+| SearchCommand | `SearchCommand.tsx` | Ctrl/Cmd+K palette (ARIA combobox: focus stays in the field, arrows move `aria-activedescendant`) |
+| TrackList (rows) | `TrackList.tsx` | `context="album"` drops artist/album columns; `"compact"` for narrow columns; `queue`/`offset` play a slice as part of a longer list |
+| Reveal | `Reveal.tsx` | staggered entrance, once per page load; never replays when navigating back |
 | MiniPlayer, NowPlaying, LyricsPanel | existing | reworked in stage 3 |
-Planned for later stages: SearchCommand, ContextMenu (track actions), BottomSheet, Toast, FeaturedSpotlight, MusicShelf, QueuePanel.
+Planned for later stages: ContextMenu (track actions), BottomSheet, Toast, QueuePanel.
 
 ## Accessibility rules
 WCAG 2.1 AA checked with axe in dark and light; visible `:focus-visible` ring (`accent-ink`); every icon-only control has an accessible name; touch targets 36 px or more in the new shell.

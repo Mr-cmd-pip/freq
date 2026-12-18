@@ -2,7 +2,7 @@ import { Empty } from '../components/EmptyState';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { api, type SpotifyLibrary } from '../api';
-import { AlbumCard } from '../components/AlbumCard';
+import { AlbumCard } from '../components/cards';
 import { TrackList } from '../components/TrackList';
 import { ErrorBanner, Spinner, SpotifyLogo } from '../components/ui';
 import { useLibrary } from '../library';

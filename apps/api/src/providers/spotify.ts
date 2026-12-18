@@ -1,4 +1,4 @@
-import type { Album, Artist, Attribution, Playlist, Track } from '@freq/shared';
+import type { ArtistCard, Album, Artist, Attribution, Playlist, Track } from '@freq/shared';
 import { BaseProvider } from './base';
 import { Http, HttpError } from '../http';
 
@@ -57,6 +57,14 @@ export class SpotifyProvider extends BaseProvider {
   async searchTracks(q: string, limit = 10) {
     const r = await this.get(`/search?q=${encodeURIComponent(q)}&type=track&limit=${Math.min(limit, 10)}`); // API max for search is 10
     return (r.tracks?.items ?? []).filter(Boolean).map((t: any) => this.track(t)) as Track[];
+  }
+  async searchAlbums(q: string, limit = 10) {
+    const r = await this.get(`/search?q=${encodeURIComponent(q)}&type=album&limit=${Math.min(limit, 10)}`);
+    return (r.albums?.items ?? []).filter(Boolean).map((a: any) => this.albumRef(a)) as Array<Omit<Album, 'tracks'>>;
+  }
+  async searchArtists(q: string, limit = 10) {
+    const r = await this.get(`/search?q=${encodeURIComponent(q)}&type=artist&limit=${Math.min(limit, 10)}`);
+    return (r.artists?.items ?? []).filter(Boolean).map((a: any) => ({ id: `spotify:artist:${a.id}`, provider: 'spotify' as const, name: a.name, imageUrl: a.images?.[0]?.url, attribution: { ...this.attribution, url: a.external_urls?.spotify ?? this.attribution.url } })) as ArtistCard[];
   }
   async getTrack(id: string) { return this.track(await this.get(`/tracks/${id}`)); }
 

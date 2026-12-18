@@ -1,4 +1,4 @@
-import { dedupeTracks, type Album, type AlbumShelf, type Artist, type CatalogProvider, type Playlist, type ProviderError, type ProviderId, type Result, type Track } from '@freq/shared';
+import { dedupeTracks, type Album, type AlbumShelf, type Artist, type ArtistCard, type ArtistShelf, type TrackShelf, type CatalogProvider, type Playlist, type ProviderError, type ProviderId, type Result, type Track } from '@freq/shared';
 import type { Cache } from './db';
 import { HttpError } from './http';
 import type { MusicBrainz } from './providers/musicbrainz';
@@ -42,6 +42,15 @@ export class Catalog {
     return { items, errors };
   }
 
+  /** Album/artist search: only providers whose upstream supports it take part. */
+  async searchKind(q: string, kind: 'album' | 'artist', opts: { providers?: ProviderId[] } = {}): Promise<Result<Array<Omit<Album, 'tracks'> | ArtistCard>>> {
+    const { ok, errors } = await this.fanOut(opts.providers, async (p) => {
+      const fn: ((q: string) => Promise<Array<Omit<Album, 'tracks'> | ArtistCard>>) | undefined = kind === 'album' ? p.searchAlbums?.bind(p) : p.searchArtists?.bind(p);
+      return fn ? this.memo(p.id, `search:${kind}:${p.id}:${q.toLowerCase()}`, ttl(p.id), () => fn(q)) : [];
+    });
+    return { items: ok.flat(), errors };
+  }
+
   private route(id: string): { p: CatalogProvider; pid: string } {
     const i = id.indexOf(':');
     const p = this.byId.get(id.slice(0, i) as ProviderId);
@@ -67,8 +76,13 @@ export class Catalog {
   artist(id: string): Promise<Artist> { return this.one<Artist>(id, 'artist', (p, pid) => p.getArtist(pid)); }
   playlist(id: string): Promise<Playlist> { return this.one<Playlist>(id, 'playlist', (p, pid) => p.getPlaylist(pid)); }
 
-  async home(): Promise<{ shelves: AlbumShelf[]; errors: ProviderError[] }> {
-    const shelves = await this.fanOut(undefined, async (p) => this.memo(p.id, `shelf:${p.id}`, ttl(p.id), () => p.getNewReleases()));
-    return { shelves: shelves.ok.filter((s): s is AlbumShelf => !!s), errors: shelves.errors };
+  async home(): Promise<{ shelves: AlbumShelf[]; popular?: TrackShelf; artists?: ArtistShelf; errors: ProviderError[] }> {
+    // The extra shelves are best-effort: a failure there never hides the albums or adds a second error banner.
+    const [shelves, pop, feat] = await Promise.all([
+      this.fanOut(undefined, async (p) => this.memo(p.id, `shelf:${p.id}`, ttl(p.id), () => p.getNewReleases())),
+      this.fanOut(undefined, async (p) => (p.getPopularTracks ? this.memo(p.id, `popular:${p.id}`, ttl(p.id), () => p.getPopularTracks!()) : null)),
+      this.fanOut(undefined, async (p) => (p.getFeaturedArtists ? this.memo(p.id, `featured:${p.id}`, ttl(p.id), () => p.getFeaturedArtists!()) : null)),
+    ]);
+    return { shelves: shelves.ok.filter((s): s is AlbumShelf => !!s), popular: pop.ok.find((s): s is TrackShelf => !!s), artists: feat.ok.find((s): s is ArtistShelf => !!s), errors: shelves.errors };
   }
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { currentTrack, usePlayer } from '../player/store';
 import { IconFolder, IconHome, IconInfo, IconLibrary, IconSearch } from './icons';
+import { SearchCommand } from './SearchCommand';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { NowPlaying } from './NowPlaying';
@@ -16,19 +17,25 @@ import { LibraryToast, PlaylistPicker } from './LibraryControls';
 const links = [['/', 'Home', IconHome], ['/search', 'Search', IconSearch], ['/library', 'Library', IconLibrary], ['/local', 'Local files', IconFolder], ['/credits', 'Credits', IconInfo]] as const; // mobile tab bar
 
 export function Shell() {
-  const [help, setHelp] = useState(false);
+  const [help, setHelp] = useState(false), [palette, setPalette] = useState(false);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette((o) => !o); } };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, []);
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => { const on = () => setOnline(true), off = () => setOnline(false); addEventListener('online', on); addEventListener('offline', off); return () => { removeEventListener('online', on); removeEventListener('offline', off); }; }, []);
   useEffect(() => { initMediaSession(); void useSession.getState().init(); }, []);
-  useEffect(() => initShortcuts({ help: () => setHelp((h) => !h), toggleLyrics: () => { const u = useUi.getState(); if (u.expanded) u.toggleLyricsView(); else u.toggleLyrics(); },
+  useEffect(() => initShortcuts({ help: () => setHelp((h) => !h), search: () => { if (document.querySelector('#global-search')) document.querySelector<HTMLInputElement>('#global-search')?.focus(); else setPalette(true); }, toggleLyrics: () => { const u = useUi.getState(); if (u.expanded) u.toggleLyricsView(); else u.toggleLyrics(); },
     toggleExpanded: () => { if (currentTrack(usePlayer.getState())) useUi.getState().toggleExpanded(); }, toggleFocus: () => { if (currentTrack(usePlayer.getState())) useUi.getState().toggleFocus(); } }), []);
   return (
     <div className={`flex h-full ${online ? '' : 'pt-8'}`}>
       <Sidebar />
       {!online && <p role="status" className="fixed inset-x-0 top-0 z-50 bg-amber-500 py-1 text-center text-sm font-medium text-black">You’re offline — the app opens, but music, search and lyrics need a connection.</p>}
-      <main id="main" className="min-w-0 flex-1 overflow-y-auto px-4 pb-40 md:px-8"><TopBar onHelp={() => setHelp(true)} /><Outlet /></main>
+      <main id="main" className="min-w-0 flex-1 overflow-y-auto px-4 pb-40 md:px-8"><TopBar onHelp={() => setHelp(true)} onSearch={() => setPalette(true)} /><Outlet /></main>
       <LyricsPanel />
       <PlaylistPicker /><LibraryToast />
+      <SearchCommand open={palette} onClose={() => setPalette(false)} />
       <MiniPlayer />
       <NowPlaying />
       <nav aria-label="Main (mobile)" className="fixed inset-x-0 bottom-0 z-30 flex h-14 border-t border-line bg-surface md:hidden">

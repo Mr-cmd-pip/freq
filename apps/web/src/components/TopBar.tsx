@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, Keyboard, LogOut, Monitor, Moon, Search, Sun, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useSession } from '../session';
 import { useTheme } from '../theme';
 import { LogoMark } from './Logo';
@@ -14,8 +14,8 @@ const Round = ({ label, disabled, onClick, children }: { label: string; disabled
   <button aria-label={label} disabled={disabled} onClick={onClick} className="grid size-9 place-items-center rounded-full text-dim hover:bg-hover hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent">{children}</button>
 );
 
-export function TopBar({ onHelp }: { onHelp: () => void }) {
-  const nav = useNavigate(), loc = useLocation(), user = useSession((s) => s.user), logout = useSession((s) => s.logout);
+export function TopBar({ onHelp, onSearch }: { onHelp: () => void; onSearch: () => void }) {
+  const nav = useNavigate(), user = useSession((s) => s.user), logout = useSession((s) => s.logout);
   const { pref, set } = useTheme(), [maxIdx, setMax] = useState(0), here = idx();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -42,11 +42,9 @@ export function TopBar({ onHelp }: { onHelp: () => void }) {
         <Round label="Forward" disabled={here >= maxIdx} onClick={() => nav(1)}><ChevronRight size={20} aria-hidden /></Round>
       </div>
       <div className="flex-1" />
-      {loc.pathname !== '/search' && (
-        <Link to="/search" className="flex h-9 w-full max-w-xs items-center gap-2 rounded-full border border-field px-3 text-sm text-dim hover:text-ink md:w-64">
-          <Search size={16} aria-hidden /><span className="flex-1 truncate">Search</span><kbd className="hidden rounded border border-line px-1.5 font-mono text-[11px] md:block">/</kbd>
-        </Link>
-      )}
+      <button onClick={onSearch} aria-haspopup="dialog" className="flex h-9 w-full max-w-xs items-center gap-2 rounded-lg border border-field px-3 text-sm text-dim hover:text-ink md:w-64">
+        <Search size={16} aria-hidden /><span className="flex-1 truncate text-left">Search</span><kbd className="hidden rounded border border-line px-1.5 font-mono text-[11px] md:block">{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd>
+      </button>
       <Menu label="Account and settings" trigger={user ? <span aria-hidden className="grid size-8 place-items-center rounded-full bg-accent text-sm font-semibold text-on-accent">{user.displayName.slice(0, 1).toUpperCase()}</span> : <User size={20} aria-hidden />} items={items} />
     </header>
   );

@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 const axe = async (page: Page, name: string) => {
+  await page.waitForTimeout(700); // entrance animations (opacity) must finish, or axe measures blended colors
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`), name).toEqual([]);
 };
@@ -24,11 +25,11 @@ test('sidebar collapses to icons with tooltips, keeps labels for assistive tech,
   await expect(nav.getByRole('button', { name: 'Collapse sidebar' })).toBeVisible();
 });
 
-test('top bar: back/forward follow history; search opens Search; profile menu is keyboard operable', async ({ page }) => {
+test('top bar: back/forward follow history; search opens the palette; profile menu is keyboard operable', async ({ page }) => {
   await page.goto('/');
   const back = page.getByRole('button', { name: 'Back' }), fwd = page.getByRole('button', { name: 'Forward' });
   await expect(back).toBeDisabled(); await expect(fwd).toBeDisabled();
-  await page.locator('#main header').getByRole('link', { name: 'Search' }).click();
+  await page.getByRole('link', { name: 'Search', exact: true }).first().click(); // sidebar link
   await expect(page.getByRole('heading', { name: 'Search' })).toBeVisible();
   await expect(back).toBeEnabled(); await expect(fwd).toBeDisabled();
   await back.click();
@@ -36,6 +37,10 @@ test('top bar: back/forward follow history; search opens Search; profile menu is
   await expect(fwd).toBeEnabled();
   await fwd.click();
   await expect(page.getByRole('heading', { name: 'Search' })).toBeVisible();
+  await page.locator('#main header').getByRole('button', { name: /Search/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Search' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Account and settings' }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('menuitem', { name: 'Sign in' })).toBeFocused();

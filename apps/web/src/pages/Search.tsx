@@ -1,58 +1,134 @@
-import type { ProviderError, Track } from '@freq/shared';
-import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import type { Album, ArtistCard as ArtistCardT, ProviderError, Track } from '@freq/shared';
+import { Clock, Search as SearchIcon, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
-import { TrackList } from '../components/TrackList';
+import { AlbumCard, ArtistCard } from '../components/cards';
+import { EmptyState } from '../components/EmptyState';
 import { PageHeader } from '../components/PageHeader';
-import { ErrorBanner } from '../components/ui';
-import { Link } from 'react-router-dom';
+import { PageSkeleton } from '../components/Skeleton';
+import { TrackList } from '../components/TrackList';
+import { Art, ErrorBanner } from '../components/ui';
 import { useAsync } from '../hooks';
+import { usePlayer } from '../player/store';
+import { GENRES, useRecent } from '../search/recent';
 
+type Kind = 'track' | 'album' | 'artist';
 type Quality = 'all' | 'playable' | 'full';
+type Entry = { key: string; tracks: Track[]; albums: Array<Omit<Album, 'tracks'>>; artists: ArtistCardT[]; errors: ProviderError[]; error?: string };
+const TABS: Array<[Kind, string]> = [['track', 'Songs'], ['album', 'Albums'], ['artist', 'Artists']];
 
 export default function Search() {
   const [params, setParams] = useSearchParams();
-  const q = params.get('q') ?? '';
+  const q = params.get('q') ?? '', kind = (['track', 'album', 'artist'].includes(params.get('type') ?? '') ? params.get('type') : 'track') as Kind;
   const [text, setText] = useState(q);
   const [sources, setSources] = useState<string[]>([]);
   const [quality, setQuality] = useState<Quality>('all');
-  const [res, setRes] = useState<{ key: string; items: Track[]; errors: ProviderError[]; error?: string }>({ key: '', items: [], errors: [] });
+  const [res, setRes] = useState<Entry>({ key: '', tracks: [], albums: [], artists: [], errors: [] });
   const providersRes = useAsync(api.providers, 'providers'), providers = providersRes.data?.providers ?? [], noSources = !!providersRes.data && !providers.length;
+  const recent = useRecent(), input = useRef<HTMLInputElement>(null), box = useRef<HTMLDivElement>(null), play = usePlayer((s) => s.playTracks);
 
-  // Instant search: debounce keystrokes, cancel the in-flight request when a newer one starts.
+  const setQuery = (next: { q?: string; type?: Kind }) => {
+    const nq = next.q ?? q, nt = next.type ?? kind;
+    setParams({ ...(nq ? { q: nq } : {}), ...(nt !== 'track' ? { type: nt } : {}) }, { replace: true });
+  };
+  // Instant search: debounce keystrokes; the query lives in the URL so it can be shared and survives reloads.
   useEffect(() => {
-    const id = setTimeout(() => setParams(text ? { q: text } : {}, { replace: true }), 250);
+    const id = setTimeout(() => { if (text !== q) setQuery({ q: text }); }, 250);
     return () => clearTimeout(id);
-  }, [text, setParams]);
-  const key = `${q}|${sources.join(',')}`;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text]);
+
+  const key = `${kind}|${q}|${sources.join(',')}`;
   useEffect(() => {
     if (!q) return;
-    const ctl = new AbortController();
-    api.search(q, { providers: sources }, ctl.signal).then(
-      (r) => setRes({ key, items: r.items, errors: r.errors }),
-      (e: Error) => e.name !== 'AbortError' && setRes({ key, items: [], errors: [], error: e.message }));
+    const ctl = new AbortController(), ok = (r: Partial<Entry>) => { setRes({ key, tracks: [], albums: [], artists: [], errors: [], ...r }); if (!r.error && q.length >= 2) useRecent.getState().add(q); };
+    const fail = (e: Error) => e.name !== 'AbortError' && setRes({ key, tracks: [], albums: [], artists: [], errors: [], error: e.message });
+    if (kind === 'track') api.search(q, { providers: sources }, ctl.signal).then((r) => ok({ tracks: r.items, errors: r.errors }), fail);
+    else if (kind === 'album') api.searchKind(q, 'album', ctl.signal).then((r) => ok({ albums: r.items, errors: r.errors }), fail);
+    else api.searchKind(q, 'artist', ctl.signal).then((r) => ok({ artists: r.items, errors: r.errors }), fail);
     return () => ctl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  const state = q ? { ...res, loading: res.key !== key } : { items: [] as Track[], errors: [] as ProviderError[], error: undefined, loading: false };
+  const loading = !!q && res.key !== key, st = q && !loading ? res : { ...res, tracks: [], albums: [], artists: [], errors: [], error: undefined };
 
-  const shown = useMemo(() => state.items.filter((t) => quality === 'all' || (quality === 'playable' ? t.playback.kind !== 'none' : t.playback.kind === 'full' || t.playback.kind === 'spotify')), [state.items, quality]);
-  const chip = (on: boolean) => `rounded-full border px-3 py-1 text-sm ${on ? 'border-accent bg-accent/15 text-accent-ink' : 'border-field text-dim hover:text-ink'}`;
+  const shown = useMemo(() => st.tracks.filter((t) => quality === 'all' || (quality === 'playable' ? t.playback.kind !== 'none' : t.playback.kind === 'full' || t.playback.kind === 'spotify')), [st.tracks, quality]);
+  const count = kind === 'track' ? shown.length : kind === 'album' ? st.albums.length : st.artists.length;
+  const top = kind === 'track' ? shown.find((t) => t.playback.kind !== 'none') ?? shown[0] : undefined;
+
+  // Keyboard: ArrowDown from the field enters the results; Up/Down move between rows; Up from the first row returns to the field.
+  const rows = () => [...(box.current?.querySelectorAll<HTMLElement>('[data-row-play]') ?? [])];
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const r = rows(), i = r.indexOf(document.activeElement as HTMLElement);
+    if (e.target === input.current) { if (e.key === 'ArrowDown' && r[0]) { e.preventDefault(); r[0].focus(); } return; }
+    if (i < 0) return;
+    e.preventDefault();
+    if (e.key === 'ArrowDown') r[Math.min(i + 1, r.length - 1)]!.focus(); else if (i === 0) input.current?.focus(); else r[i - 1]!.focus();
+  };
+
+  const chip = (on: boolean) => `rounded-md border px-3 py-1 text-sm ${on ? 'border-accent bg-accent/15 text-accent-ink' : 'border-field text-dim hover:text-ink'}`;
   return (
-    <div>
+    <div onKeyDown={onKey} ref={box}>
       <PageHeader eyebrow="Catalog" title="Search" />
-      <input id="global-search" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Songs or artists" aria-label="Search songs or artists" autoFocus
-        className="mb-3 w-full max-w-xl rounded-xl border border-line bg-surface px-4 py-3 outline-none focus:border-accent" />
+      <div className="relative mb-4 max-w-xl">
+        <SearchIcon aria-hidden size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-dim" />
+        <input ref={input} id="global-search" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Songs, albums or artists" aria-label="Search songs, albums or artists" autoFocus
+          className="w-full rounded-xl border border-field bg-surface py-3 pl-11 pr-4 outline-none focus:border-accent" />
+      </div>
+      <div role="tablist" aria-label="Result type" className="mb-3 flex gap-1 border-b border-line">
+        {TABS.map(([k, label]) => (
+          <button key={k} role="tab" aria-selected={kind === k} onClick={() => setQuery({ type: k })} className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${kind === k ? 'border-accent text-ink' : 'border-transparent text-dim hover:text-ink'}`}>{label}</button>
+        ))}
+      </div>
       <div className="mb-5 flex flex-wrap items-center gap-2" role="group" aria-label="Filters">
-        {(['all', 'playable', 'full'] as const).map((k) => <button key={k} aria-pressed={quality === k} onClick={() => setQuality(k)} className={chip(quality === k)}>{{ all: 'All', playable: 'Playable', full: 'Full-length' }[k]}</button>)}
-        <span className="mx-2 h-4 w-px bg-line" aria-hidden />
-        {providers.map((p) => { const on = sources.includes(p.provider); return <button key={p.provider} aria-pressed={on} onClick={() => setSources((s) => (on ? s.filter((x) => x !== p.provider) : [...s, p.provider]))} className={chip(on)}>{p.label}</button>; })}
+        {kind === 'track' && <>
+          {(['all', 'playable', 'full'] as const).map((k) => <button key={k} aria-pressed={quality === k} onClick={() => setQuality(k)} className={chip(quality === k)}>{{ all: 'All', playable: 'Playable', full: 'Full-length' }[k]}</button>)}
+          <span className="mx-2 h-4 w-px bg-line" aria-hidden />
+          {providers.map((p) => { const on = sources.includes(p.provider); return <button key={p.provider} aria-pressed={on} onClick={() => setSources((s) => (on ? s.filter((x) => x !== p.provider) : [...s, p.provider]))} className={chip(on)}>{p.label}</button>; })}
+        </>}
+        {kind !== 'track' && <p className="text-sm text-dim">Searching {providers.length ? providers.map((p) => p.label).join(', ') : 'no sources'}.</p>}
       </div>
       {noSources && <p role="status" className="mb-4 rounded-lg border border-dashed border-line px-4 py-3 text-sm text-dim">No music sources are connected right now. <Link className="text-accent-ink underline" to="/login">Sign in with Spotify</Link> to search its catalog, or <Link className="text-accent-ink underline" to="/local">play your own files</Link>.</p>}
-      <ErrorBanner message={state.error} errors={state.errors} />
-      {state.loading && <p role="status" className="text-dim">Searching…</p>}
-      {!state.loading && q && !state.error && !noSources && <p className="mb-2 text-sm text-dim" role="status">{shown.length} result{shown.length === 1 ? '' : 's'}</p>}
-      <TrackList tracks={shown} />
+      <ErrorBanner message={st.error} errors={st.errors} />
+
+      {!q && (
+        <div>
+          {!!recent.items.length && (
+            <section aria-label="Recent searches" className="mb-8">
+              <div className="mb-2 flex items-center justify-between"><h2 className="text-xl font-semibold tracking-tight">Recent searches</h2><button onClick={recent.clear} className="text-sm text-dim underline hover:text-ink">Clear history</button></div>
+              <ul className="flex flex-wrap gap-2">{recent.items.map((r) => (
+                <li key={r} className="flex items-center rounded-md border border-field text-sm">
+                  <button onClick={() => { setText(r); setQuery({ q: r }); }} className="flex items-center gap-2 py-1 pl-3 pr-2 hover:text-accent-ink"><Clock size={14} aria-hidden className="text-dim" />{r}</button>
+                  <button onClick={() => recent.remove(r)} aria-label={`Remove ${r} from recent searches`} className="grid size-7 place-items-center text-dim hover:text-ink"><X size={14} aria-hidden /></button>
+                </li>))}</ul>
+            </section>
+          )}
+          <section aria-label="Browse genres"><h2 className="mb-2 text-xl font-semibold tracking-tight">Browse genres</h2>
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">{GENRES.map(([label, gq, hue]) => (
+              <li key={gq}><button onClick={() => { setText(gq); setQuery({ q: gq }); }} className="flex h-14 w-full items-center gap-3 rounded-lg border border-line bg-surface px-4 text-left text-sm font-medium hover:bg-raised"><span aria-hidden className="size-2.5 rounded-full" style={{ background: `hsl(${hue} 70% 62%)` }} />{label}</button></li>))}</ul>
+          </section>
+        </div>
+      )}
+      {loading && <PageSkeleton label="Searching" rows={6} />}
+      {!loading && q && !st.error && !noSources && <p className="mb-3 text-sm text-dim" role="status">{count} result{count === 1 ? '' : 's'}</p>}
+      {!loading && q && !st.error && !noSources && count === 0 && (
+        <EmptyState icon={SearchIcon} title={`Nothing found for “${q}”`} action={<button onClick={() => { setText(''); setQuery({ q: '' }); input.current?.focus(); }} className="rounded-lg border border-field px-4 py-2 hover:bg-raised">Clear search</button>}>
+          Check the spelling, try a shorter or more general search, or switch to another result type.
+        </EmptyState>
+      )}
+      {!loading && top && (
+        <section aria-label="Top result" className="mb-6">
+          <h2 className="mb-2 text-xl font-semibold tracking-tight">Top result</h2>
+          <button onClick={() => play(shown, shown.indexOf(top))} className="flex w-full max-w-xl items-center gap-5 rounded-xl border border-line bg-surface p-4 text-left hover:bg-raised">
+            <Art url={top.artworkUrl} size={96} className="!rounded-lg" />
+            <span className="min-w-0"><span className="sr-only">Play top result: </span><span className="block truncate font-display text-2xl font-bold">{top.title}</span><span className="block truncate text-dim">{top.artists.map((a) => a.name).join(', ')}{top.album ? ` · ${top.album.title}` : ''}</span></span>
+          </button>
+        </section>
+      )}
+      {!loading && kind === 'track' && shown.length > 0 && <TrackList tracks={shown} />}
+      {!loading && kind === 'album' && !!st.albums.length && <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">{st.albums.map((a) => <AlbumCard key={a.id} a={a} className="w-full" />)}</div>}
+      {!loading && kind === 'artist' && !!st.artists.length && <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">{st.artists.map((a) => <ArtistCard key={a.id} a={a} className="w-full" />)}</div>}
     </div>
   );
 }

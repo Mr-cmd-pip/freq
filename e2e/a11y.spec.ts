@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 // WCAG 2.x A + AA rules, including colour contrast.
 async function audit(page: Page, name: string) {
+  await page.waitForTimeout(700); // entrance animations (opacity) must finish, or axe measures blended colors
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   const bad = r.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
   expect(bad, `${name}`).toEqual([]);
@@ -19,7 +20,7 @@ test('no WCAG A/AA violations on the main screens (desktop)', async ({ page }) =
 
 test('no violations with search results, the player, queue and lyrics panel open; signed-in library', async ({ page }) => {
   await page.goto('/search');
-  await page.getByLabel('Search songs or artists').fill('glass');
+  await page.getByLabel('Search songs, albums or artists').fill('glass');
   await page.getByRole('button', { name: /^Play Glass Hours/ }).click();
   await expect(page.getByRole('contentinfo', { name: 'Player' }).getByRole('button', { name: 'Pause' })).toBeVisible();
   await audit(page, 'search + player');
@@ -46,7 +47,7 @@ test('signed-in screens: library, playlist page, add-to-playlist dialog', async 
   await expect(page.getByRole('heading', { name: 'Your library' })).toBeVisible();
   await page.getByLabel('New playlist name').fill('A11y'); await page.getByRole('button', { name: 'Create', exact: true }).click();
   await page.waitForURL(/\/me\/playlist\//);
-  await page.goto('/search'); await page.getByLabel('Search songs or artists').fill('glass');
+  await page.goto('/search'); await page.getByLabel('Search songs, albums or artists').fill('glass');
   await page.getByRole('button', { name: 'Add Glass Hours to a playlist' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await audit(page, 'add-to-playlist dialog');

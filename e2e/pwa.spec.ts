@@ -21,9 +21,9 @@ test('service worker takes control, and the app shell opens offline with a clear
 
   await context.setOffline(true);
   await page.goto('/search');                                             // a deep link, served from the cached shell
-  await expect(page.getByLabel('Search songs or artists')).toBeVisible();
+  await expect(page.getByLabel('Search songs, albums or artists')).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: 'offline' })).toBeVisible();
-  await page.getByLabel('Search songs or artists').fill('glass');
+  await page.getByLabel('Search songs, albums or artists').fill('glass');
   await expect(page.getByRole('alert')).toContainText('Can’t reach the server');                    // API failure is shown, not swallowed
   await page.screenshot({ path: 'e2e/screenshots/offline-shell.png' });
   await context.setOffline(false);

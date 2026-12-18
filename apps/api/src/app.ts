@@ -58,6 +58,8 @@ export function buildApp(cfg: Config, db: Db, providers = buildProviders(cfg), d
   app.get('/api/search', async (c) => {
     const q = c.req.query('q')?.trim();
     if (!q) return c.json({ error: 'q is required' }, 400);
+    const kind = c.req.query('type');
+    if (kind === 'album' || kind === 'artist') return c.json(await (await catalogFor(c.req.raw)).searchKind(q.slice(0, 200), kind, { providers: c.req.query('providers')?.split(',').filter(Boolean) as ProviderId[] }));
     return c.json(await (await catalogFor(c.req.raw)).search(q.slice(0, 200), { providers: c.req.query('providers')?.split(',').filter(Boolean) as ProviderId[], playableOnly: c.req.query('playable') === '1' }));
   });
   app.get('/api/tracks/:id', async (c) => c.json(await (await catalogFor(c.req.raw)).track(c.req.param('id'), c.req.query('fresh') === '1')));

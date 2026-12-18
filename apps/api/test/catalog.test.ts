@@ -63,6 +63,24 @@ describe('API (offline demo catalog)', () => {
     expect((await inject(app, '/api/playlists/mock:demo')).json().tracks).toHaveLength(6);
     expect((await inject(app, '/api/home')).json().shelves[0].albums).toHaveLength(2);
   });
+  it('search by kind (albums, artists) and a home feed with a chart and featured artists', async () => {
+    const albums = (await inject(app, '/api/search?q=orchard&type=album')).json();
+    expect(albums.items.map((a: { title: string }) => a.title)).toEqual(['Neon Orchard']);
+    const artists = (await inject(app, '/api/search?q=lantern&type=artist')).json();
+    expect(artists.items).toMatchObject([{ id: 'mock:artist:1', name: 'Paper Lanterns', provider: 'mock' }]);
+    expect((await inject(app, '/api/search?q=zzz&type=artist')).json()).toEqual({ items: [], errors: [] });
+    const home = (await inject(app, '/api/home')).json();
+    expect(home.popular.tracks).toHaveLength(5);
+    expect(home.artists.artists.length).toBeGreaterThan(1);
+  });
+  it('a provider without album/artist search is skipped, and a failing extra shelf never hides the albums', async () => {
+    const bare = { id: 'jamendo', attribution: { provider: 'jamendo', label: 'x' }, searchTracks: async () => [], getTrack: async () => null, getAlbum: async () => null, getArtist: async () => null, getPlaylist: async () => null,
+      getNewReleases: async () => ({ title: 'New', albums: [] }), getPopularTracks: async () => { throw new HttpError(500, 'boom'); } } as unknown as CatalogProvider;
+    const c = new Catalog([bare], createCache(await freshDb()));
+    expect(await c.searchKind('x', 'album')).toEqual({ items: [], errors: [] });
+    const h = await c.home();
+    expect(h.shelves).toHaveLength(1); expect(h.popular).toBeUndefined(); expect(h.errors).toEqual([]);
+  });
   it('demo audio supports HTTP Range (needed for seeking)', async () => {
     const r = await inject(app, { url: '/api/mock/audio/1.wav', headers: { range: 'bytes=0-99' } });
     expect(r.statusCode).toBe(206);

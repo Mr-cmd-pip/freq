@@ -20,7 +20,7 @@ export function LikeButton({ track }: { track: Track }) {
 export function SaveAlbumButton({ album }: { album: Omit<Album, 'tracks'> }) {
   const nav = useNavigate(), signedIn = useSignedIn(), saved = useLibrary((s) => s.albumIds.has(album.id)), toggle = useLibrary((s) => s.toggleAlbum);
   return (
-    <button onClick={() => (signedIn ? void toggle(album) : nav('/login'))} aria-pressed={saved} className="inline-flex h-11 items-center rounded-full border border-field px-5 hover:bg-raised">{saved ? '✓ In your library' : '＋ Save album'}</button>
+    <button onClick={() => (signedIn ? void toggle(album) : nav('/login'))} aria-pressed={saved} className="inline-flex h-11 items-center rounded-lg border border-field px-4 hover:bg-raised">{saved ? '✓ In your library' : '＋ Save album'}</button>
   );
 }
 

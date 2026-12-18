@@ -10,6 +10,14 @@ export function Art({ url, size = 48, className = '' }: { url?: string; size?: n
     : <div aria-hidden className={`grid place-items-center rounded-md bg-gradient-to-br from-raised to-surface text-white/20 ${className}`} style={{ width: size, height: size }}>{typeof size === 'number' && size >= 40 && <LogoMark size={Math.round(size * 0.42)} />}</div>;
 }
 
+/** Square cover with a reserved aspect ratio (no layout shift while the image loads) and a Freq-mark fallback. */
+export function Cover({ url, round = false, className = '' }: { url?: string; round?: boolean; className?: string }) {
+  const shape = round ? 'rounded-full' : 'rounded-lg';
+  return url
+    ? <img src={asset(url)} alt="" loading="lazy" decoding="async" className={`aspect-square w-full bg-raised object-cover ${shape} ${className}`} />
+    : <div aria-hidden className={`grid aspect-square w-full place-items-center bg-gradient-to-br from-raised to-surface text-faint ${shape} ${className}`}><LogoMark size={36} /></div>;
+}
+
 /** Provider failures are shown, never swallowed. */
 export function ErrorBanner({ errors, message }: { errors?: ProviderError[]; message?: string }) {
   if (!errors?.length && !message) return null;

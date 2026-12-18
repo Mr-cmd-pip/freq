@@ -1,5 +1,5 @@
 import { getToken } from './token';
-import type { Lyrics, Album, AlbumShelf, Artist, Playlist, ProviderError, Result, Track, Attribution } from '@freq/shared';
+import type { Lyrics, Album, AlbumShelf, Artist, ArtistCard, ArtistShelf, Playlist, ProviderError, Result, Track, TrackShelf, Attribution } from '@freq/shared';
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '';
 /** Server-relative assets (demo audio/art) need the API origin when the web app is hosted elsewhere. */
@@ -32,7 +32,9 @@ export const api = {
   album: (id: string) => get<Album>(`/api/albums/${encodeURIComponent(id)}`),
   artist: (id: string) => get<Artist>(`/api/artists/${encodeURIComponent(id)}`),
   playlist: (id: string) => get<Playlist>(`/api/playlists/${encodeURIComponent(id)}`),
-  home: () => get<{ shelves: AlbumShelf[]; errors: ProviderError[] }>('/api/home'),
+  home: () => get<{ shelves: AlbumShelf[]; popular?: TrackShelf; artists?: ArtistShelf; errors: ProviderError[] }>('/api/home'),
+  searchKind: <K extends 'album' | 'artist'>(q: string, kind: K, signal?: AbortSignal) =>
+    get<Result<K extends 'album' ? Array<Omit<Album, 'tracks'>> : ArtistCard[]>>(`/api/search?q=${encodeURIComponent(q)}&type=${kind}`, signal),
   lyrics: (t: Track) => get<{ lyrics: Lyrics | null; instrumental?: boolean; reportUrl: string }>(
     `/api/lyrics?${new URLSearchParams({ id: t.id, title: t.title, artist: t.artists[0]?.name ?? '', album: t.album?.title ?? '', durationMs: String(t.durationMs) })}`),
   providers: () => get<{ offlineDemo: boolean; providers: Attribution[] }>('/api/providers'),

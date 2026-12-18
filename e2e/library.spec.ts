@@ -19,7 +19,7 @@ test('register -> like -> playlist (create, add, reorder, remove) -> recently pl
 
   // Like a track from search
   await page.goto('/search');
-  await page.getByLabel('Search songs or artists').fill('glass');
+  await page.getByLabel('Search songs, albums or artists').fill('glass');
   await page.getByRole('button', { name: 'Like Glass Hours' }).click();
   await expect(page.getByRole('button', { name: 'Remove Glass Hours from liked songs' })).toBeVisible();
 
@@ -30,7 +30,7 @@ test('register -> like -> playlist (create, add, reorder, remove) -> recently pl
   await expect(page.getByText('Added to Road trip')).toBeVisible();
   await expect(page.getByRole('dialog')).toBeHidden();
   for (const t of ['Slow Voltage', 'Night Bus Home']) {
-    await page.getByLabel('Search songs or artists').fill(t);
+    await page.getByLabel('Search songs, albums or artists').fill(t);
     await page.getByRole('button', { name: `Add ${t} to a playlist` }).click();
     await page.getByRole('button', { name: /^Road trip/ }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
@@ -78,7 +78,7 @@ test('drag-and-drop reorders a playlist and the order persists', async ({ page }
   await page.waitForURL(/\/me\/playlist\/\d+/);
   await expect(page.getByLabel('Playlist name', { exact: true })).toHaveValue('Drag me');
   for (const t of ['Glass Hours', 'Slow Voltage', 'Night Bus Home']) {
-    await page.goto('/search'); await page.getByLabel('Search songs or artists').fill(t);
+    await page.goto('/search'); await page.getByLabel('Search songs, albums or artists').fill(t);
     await page.getByRole('button', { name: `Add ${t} to a playlist` }).click();
     await page.getByRole('button', { name: /^Drag me/ }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
@@ -107,7 +107,7 @@ test('library pages are private: signed-out visitors are sent to sign in', async
   await page.goto('/me/playlist/1');
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   await page.goto('/search');
-  await page.getByLabel('Search songs or artists').fill('glass');
+  await page.getByLabel('Search songs, albums or artists').fill('glass');
   await page.getByRole('button', { name: 'Like Glass Hours' }).click();     // signed out: sends you to sign in rather than failing silently
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 });
@@ -144,7 +144,7 @@ test('[simulated Spotify] plays through the SDK adapter, clock advances, end-of-
   const plays: Array<{ deviceId: string; uri: string }> = [];
   page.on('request', (r) => { if (r.url().endsWith('/api/spotify/play')) plays.push(r.postDataJSON()); });
   await page.goto('/search');
-  await page.getByLabel('Search songs or artists').fill('sim');
+  await page.getByLabel('Search songs, albums or artists').fill('sim');
   await page.getByRole('button', { name: /^Play Sim Song 1/ }).click();
   await expect(player(page).getByText('Sim Song 1')).toBeVisible();
   await expect.poll(() => plays.length).toBe(1);
@@ -163,7 +163,7 @@ test('[simulated Spotify] plays through the SDK adapter, clock advances, end-of-
 test('[simulated Spotify] a non-Premium account gets an explicit message, not silence', async ({ page }) => {
   await simulateSpotify(page, { premium: false });
   await page.goto('/search');
-  await page.getByLabel('Search songs or artists').fill('sim');
+  await page.getByLabel('Search songs, albums or artists').fill('sim');
   await page.getByRole('button', { name: /^Play Sim Song 1/ }).click();
   await expect(player(page).getByText(/Spotify Premium is required/)).toBeVisible();
 });
@@ -171,7 +171,7 @@ test('[simulated Spotify] a non-Premium account gets an explicit message, not si
 test('[simulated Spotify] signed-out users see why Spotify tracks can’t play', async ({ page }) => {
   await page.route('**/api/search**', (r) => r.fulfill({ json: { items: [sp(1)], errors: [] } }));
   await page.goto('/search');
-  await page.getByLabel('Search songs or artists').fill('sim');
+  await page.getByLabel('Search songs, albums or artists').fill('sim');
   await page.getByRole('button', { name: /^Play Sim Song 1/ }).click();
   await expect(player(page).getByText(/Connect Spotify/)).toBeVisible();
 });
@@ -180,7 +180,7 @@ test.describe('touch device', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test('like / add-to-playlist / queue buttons are visible without hover; library + login fit the screen', async ({ page }) => {
     await page.goto('/search');
-    await page.getByLabel('Search songs or artists').fill('glass');
+    await page.getByLabel('Search songs, albums or artists').fill('glass');
     for (const name of ['Like Glass Hours', 'Add Glass Hours to a playlist', 'Add Glass Hours to queue']) await expect(page.getByRole('button', { name })).toBeVisible();
     await expect.poll(() => page.getByRole('button', { name: 'Like Glass Hours' }).evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
     await page.screenshot({ path: 'e2e/screenshots/mobile-search.png' });
@@ -203,7 +203,7 @@ test('[simulated Spotify] a merged Spotify+full-stream track still plays (the fu
   const merged = { ...sp(1), alternates: [{ id: 'mock:1', provider: 'mock', title: 'Sim Song 1', durationMs: 72_000, artists: [{ name: 'Sim Band' }], playback: { kind: 'full', url: '/api/mock/audio/1.wav' }, attribution: { provider: 'mock', label: 'Demo' } }] };
   await page.route('**/api/search**', (r) => r.fulfill({ json: { items: [merged], errors: [] } }));
   await page.goto('/search');                       // signed out: Spotify copy is unusable
-  await page.getByLabel('Search songs or artists').fill('sim');
+  await page.getByLabel('Search songs, albums or artists').fill('sim');
   await page.getByRole('button', { name: /^Play Sim Song 1/ }).click();
   await expect(player(page).getByRole('button', { name: 'Pause' })).toBeVisible();
   await expect(player(page).getByText(/Connect Spotify|Not playable/)).toBeHidden();
@@ -214,7 +214,7 @@ test('[simulated Spotify] Spotify marks never shrink below Spotify’s minimums,
   await simulateSpotify(page, { premium: true });
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/search');
-  await page.getByLabel('Search songs or artists').fill('sim');
+  await page.getByLabel('Search songs, albums or artists').fill('sim');
   const icon = page.getByRole('link', { name: 'Open Sim Song 1 on Spotify' }).locator('img');
   await expect(icon).toBeVisible();
   const box = await icon.boundingBox();
@@ -229,7 +229,7 @@ test('[simulated Spotify] Spotify tracks carry the official mark and a link back
   await simulateSpotify(page, { premium: true });
   await page.route('**/api/providers', (r) => r.fulfill({ json: { offlineDemo: false, providers: [{ provider: 'spotify', label: 'Spotify', url: 'https://open.spotify.com' }] } }));
   await page.goto('/search');
-  await page.getByLabel('Search songs or artists').fill('sim');
+  await page.getByLabel('Search songs, albums or artists').fill('sim');
   const link = page.getByRole('link', { name: 'Open Sim Song 1 on Spotify' });
   await expect(link).toHaveAttribute('href', 'https://open.spotify.com');
   await expect(link.locator('img')).toHaveAttribute('src', '/spotify/icon-white.svg');
@@ -248,7 +248,7 @@ test('[simulated Spotify] SDK device goes offline (not_ready) -> next play waits
   const plays: Array<{ deviceId?: string; uri: string }> = [];
   page.on('request', (r) => { if (r.url().endsWith('/api/spotify/play')) plays.push(r.postDataJSON()); });
   await page.goto('/search');
-  await page.getByLabel('Search songs or artists').fill('sim');
+  await page.getByLabel('Search songs, albums or artists').fill('sim');
   await page.getByRole('button', { name: /^Play Sim Song 1/ }).click();
   await expect.poll(() => plays.length).toBe(1);
   await page.evaluate(() => window.__sp.player.l.not_ready!({ device_id: 'sim-device' }));      // device drops
@@ -262,7 +262,7 @@ test('[simulated Spotify] SDK device never comes back -> a clear message, no bad
   let sent = 0;
   page.on('request', (r) => { if (r.url().endsWith('/api/spotify/play')) sent++; });
   await page.goto('/search');
-  await page.getByLabel('Search songs or artists').fill('sim');
+  await page.getByLabel('Search songs, albums or artists').fill('sim');
   await page.getByRole('button', { name: /^Play Sim Song 1/ }).click();
   await expect.poll(() => sent).toBe(1);
   await page.evaluate(() => { window.__sp.premium = false; window.__sp.player.l.not_ready!({ device_id: 'sim-device' }); (window.__sp.player as unknown as { connect(): Promise<boolean> }).connect = async () => true; }); // reconnect never yields `ready`

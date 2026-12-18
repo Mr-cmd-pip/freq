@@ -6,7 +6,7 @@ test('search -> play -> pause -> seek -> next', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/search');
-  await page.getByLabel('Search songs or artists').fill('glass');
+  await page.getByLabel('Search songs, albums or artists').fill('glass');
   const row = page.getByRole('button', { name: /^Play Glass Hours/ });
   await expect(row).toBeVisible();
   await row.click();

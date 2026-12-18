@@ -1,4 +1,4 @@
-import type { Album, AlbumShelf, Artist, Attribution, Track } from '@freq/shared';
+import type { Album, AlbumShelf, Artist, ArtistCard, ArtistShelf, Attribution, Track, TrackShelf } from '@freq/shared';
 import { BaseProvider } from './base';
 import { Http } from '../http';
 
@@ -60,6 +60,23 @@ export class JamendoProvider extends BaseProvider {
       topTracks: ((withTracks?.tracks ?? []) as any[]).slice(0, 10).map((t) => this.track({ ...t, artist_id: a.id, artist_name: a.name })),
       albums: ((withAlbums?.albums ?? []) as any[]).map((x) => ({ id: `jamendo:${x.id}`, provider: 'jamendo' as const, title: x.name, artists: artist, artworkUrl: x.image, releaseDate: x.releasedate, attribution: this.attribution })),
     };
+  }
+  private albumRef(a: any): Omit<Album, 'tracks'> {
+    return { id: `jamendo:${a.id}`, provider: 'jamendo', title: a.name, artists: [{ id: `jamendo:artist:${a.artist_id}`, name: a.artist_name }], artworkUrl: a.image || undefined, releaseDate: a.releasedate, attribution: this.attribution };
+  }
+  private artistCard(a: any): ArtistCard {
+    return { id: `jamendo:artist:${a.id}`, provider: 'jamendo', name: a.name, imageUrl: a.image || undefined, attribution: { ...this.attribution, url: a.shareurl ?? this.attribution.url } };
+  }
+  async searchAlbums(q: string, limit = 12) { return (await this.list('albums', { namesearch: q, limit })).map((a) => this.albumRef(a)); }
+  async searchArtists(q: string, limit = 12) { return (await this.list('artists', { namesearch: q, limit })).map((a) => this.artistCard(a)); }
+  /** Jamendo's own weekly popularity ranking: not our statistic, and labelled as Jamendo's. */
+  async getPopularTracks(): Promise<TrackShelf> {
+    const tracks = await this.list('tracks', { order: 'popularity_week', limit: 10, audioformat: 'mp32', include: 'licenses' });
+    return { title: 'Popular this week', note: 'Ranked by Jamendo listeners.', tracks: tracks.map((t) => this.track(t)) };
+  }
+  async getFeaturedArtists(): Promise<ArtistShelf> {
+    const artists = await this.list('artists', { order: 'popularity_week', limit: 14 });
+    return { title: 'Independent artists', note: 'Popular on Jamendo this week.', artists: artists.map((a) => this.artistCard(a)) };
   }
   /** Genuinely new: ordered by release date. */
   async getNewReleases(): Promise<AlbumShelf> {

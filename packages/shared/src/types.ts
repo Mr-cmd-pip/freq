@@ -52,6 +52,11 @@ export interface Playlist {
 
 /** A shelf of albums on Home. `label` must say honestly what the list is. */
 export interface AlbumShelf { title: string; note?: string; albums: Omit<Album, 'tracks'>[] }
+/** An artist as shown on a card (no tracks loaded). */
+export type ArtistCard = Pick<Artist, 'id' | 'provider' | 'name' | 'imageUrl' | 'attribution'>;
+export interface TrackShelf { title: string; note?: string; tracks: Track[] }
+export interface ArtistShelf { title: string; note?: string; artists: ArtistCard[] }
+export type EntityKind = 'track' | 'album' | 'artist';
 
 export interface ProviderError { provider: ProviderId; status?: number; message: string }
 export interface Result<T> { items: T; errors: ProviderError[] }
@@ -65,4 +70,9 @@ export interface CatalogProvider {
   getArtist(providerId: string): Promise<Artist | null>;
   getNewReleases(): Promise<AlbumShelf | null>;
   getPlaylist(providerId: string): Promise<Playlist | null>;
+  /** Optional: only providers whose upstream supports them implement these. */
+  searchAlbums?(q: string, limit?: number): Promise<Omit<Album, 'tracks'>[]>;
+  searchArtists?(q: string, limit?: number): Promise<ArtistCard[]>;
+  getPopularTracks?(): Promise<TrackShelf | null>;
+  getFeaturedArtists?(): Promise<ArtistShelf | null>;
 }

@@ -31,6 +31,21 @@ describe('JamendoProvider', () => {
     const { http } = fakeHttp({ '/artists/': { headers: { status: 'success' }, results: [] } });
     expect(await new JamendoProvider('CID', http).getArtist('artist:0')).toBeNull();
   });
+  it('album/artist search and the weekly shelves map to cards with Jamendo attribution', async () => {
+    const { http, calls } = fakeHttp({
+      '/albums/': { headers: { status: 'success' }, results: [{ id: '9', name: 'LP', artist_id: '5', artist_name: 'Band', releasedate: '2020-01-01', image: 'http://i/l.jpg' }] },
+      '/artists/': { headers: { status: 'success' }, results: [{ id: '5', name: 'Band', image: '', shareurl: 'https://www.jamendo.com/artist/5' }] },
+      '/tracks/': { headers: { status: 'success' }, results: [row] },
+    });
+    const j = new JamendoProvider('CID', http);
+    expect((await j.searchAlbums('lp'))[0]).toMatchObject({ id: 'jamendo:9', artists: [{ id: 'jamendo:artist:5' }] });
+    expect(calls[0]).toContain('namesearch=lp');
+    const [a] = await j.searchArtists('band');
+    expect(a).toMatchObject({ id: 'jamendo:artist:5', name: 'Band', imageUrl: undefined, attribution: { url: 'https://www.jamendo.com/artist/5' } }); // empty image -> placeholder, not a broken <img>
+    expect((await j.getPopularTracks()).tracks).toHaveLength(1);
+    expect(calls.at(-1)).toContain('order=popularity_week');
+    expect((await j.getFeaturedArtists()).artists[0]!.name).toBe('Band');
+  });
   it('ccName', () => expect(ccName('https://creativecommons.org/licenses/by/4.0/')).toBe('CC BY 4.0'));
 });
 

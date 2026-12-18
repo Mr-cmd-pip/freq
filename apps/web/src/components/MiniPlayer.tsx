@@ -5,6 +5,7 @@ import { IconLyrics, IconNext, IconPause, IconPlay, IconPrev, IconQueue, IconRep
 import { fmt } from '../lib';
 import { playbackClock } from '../player/clockLoop';
 import { currentTrack, usePlayer } from '../player/store';
+import { useShell } from '../shellStore';
 import { useUi } from '../player/ui';
 import { Art, ArtistLinks } from './ui';
 
@@ -50,14 +51,14 @@ export function MobileControls() {
 
 export function MiniPlayer() {
   const s = usePlayer(), t = currentTrack(s);
-  const [queueOpen, setQueueOpen] = useState(false);
+  const [queueOpen, setQueueOpen] = useState(false), collapsed = useShell((x) => x.collapsed);
   const lyricsOpen = useUi((x) => x.lyricsOpen), toggleLyrics = useUi((x) => x.toggleLyrics), expanded = useUi((x) => x.expanded), setExpanded = useUi((x) => x.setExpanded);
   const [ca, cb] = useArtworkColors(t?.artworkUrl, t?.id ?? '');
   if (!t) return null;
   const playing = s.status === 'playing';
   return (
     <>
-      <footer aria-label="Player" className="fixed inset-x-0 bottom-14 z-30 border-t border-line bg-surface/95 backdrop-blur md:bottom-0 md:left-60">
+      <footer aria-label="Player" style={{ '--sb': `${collapsed ? 72 : 248}px` } as React.CSSProperties} className="fixed inset-x-0 bottom-14 z-30 border-t border-line bg-surface md:bottom-0 md:left-[var(--sb)] md:transition-[left] md:duration-250">
         <i aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${ca}, ${cb}, transparent)` }} />
         {s.notice && <p role="status" className="bg-warn-bg px-4 py-1 text-center text-xs text-warn-ink">{s.notice}</p>}
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-3 py-2">
