@@ -18,6 +18,8 @@ export interface HttpOptions {
   concurrency?: number;
   /** If a 429 asks us to wait longer than this, fail fast (the caller gets the Retry-After) instead of holding the request open. */
   maxRetryAfterMs?: number;
+  /** A request slot not released within this long is presumed leaked and reclaimed. */
+  leaseMs?: number;
 }
 
 /**
@@ -27,7 +29,8 @@ export interface HttpOptions {
  */
 export class Http {
   private o: Required<Omit<HttpOptions, 'userAgent'>> & { userAgent?: string };
-  private active = 0;
+  /** Slots in use. On Workers a cancelled request (e.g. the user typed on and the browser aborted the search) never runs `finally`, so slots can leak; they expire after `leaseMs` instead of wedging the lane for the whole isolate. */
+  private leases: Array<{ at: number }> = [];
   private waiters: Array<() => void> = [];
   private nextStart = 0;
 
@@ -42,19 +45,27 @@ export class Http {
       minIntervalMs: opts.minIntervalMs ?? 0,
       concurrency: opts.concurrency ?? 4,
       maxRetryAfterMs: opts.maxRetryAfterMs ?? 10_000,
+      leaseMs: opts.leaseMs ?? 30_000,
     };
   }
 
   private async acquire() {
-    while (this.active >= this.o.concurrency) await new Promise<void>((r) => this.waiters.push(r));
-    this.active++;
+    for (;;) {
+      this.leases = this.leases.filter((l) => Date.now() - l.at < this.o.leaseMs);
+      if (this.leases.length < this.o.concurrency) break;
+      let t: ReturnType<typeof setTimeout>;   // wake on release, or re-check expiry periodically
+      await Promise.race([new Promise<void>((r) => this.waiters.push(r)), new Promise<void>((r) => { t = setTimeout(r, Math.min(1000, this.o.leaseMs)); })]).finally(() => clearTimeout(t));
+    }
+    const lease = { at: Date.now() };
+    this.leases.push(lease);
     // reserve the next start slot synchronously so concurrent callers queue behind each other
     const start = Math.max(this.o.now(), this.nextStart);
     this.nextStart = start + this.o.minIntervalMs;
     const wait = start - this.o.now();
     if (wait > 0) await this.o.sleep(wait);
+    return lease;
   }
-  private release() { this.active--; this.waiters.shift()?.(); }
+  private release(lease: { at: number }) { this.leases = this.leases.filter((l) => l !== lease); this.waiters.shift()?.(); }
 
   /** For calls whose success response has no body (e.g. Spotify's 204 player commands). */
   async send(url: string, init: RequestInit = {}): Promise<void> { await this.json(url, init, false); }
@@ -63,7 +74,7 @@ export class Http {
     const headers = { Accept: 'application/json', ...(this.o.userAgent ? { 'User-Agent': this.o.userAgent } : {}), ...(init.headers as Record<string, string> | undefined) };
     let lastErr: unknown;
     for (let attempt = 0; attempt <= this.o.maxRetries; attempt++) {
-      await this.acquire();
+      const lease = await this.acquire();
       try {
         const res = await this.o.fetch(url, { ...init, headers });
         if (res.ok) return (parse ? await res.json() : undefined) as T;
@@ -77,7 +88,7 @@ export class Http {
       } catch (e) {
         if (e instanceof HttpError && (e.reason === 'QUOTA_EXCEEDED' || (e.status !== 429 && e.status < 500) || (e.retryAfterMs ?? 0) > this.o.maxRetryAfterMs)) throw e;
         lastErr = e instanceof HttpError ? e : new HttpError(0, `network error: ${(e as Error).message}`);
-      } finally { this.release(); }
+      } finally { this.release(lease); }
       if (attempt < this.o.maxRetries) {
         const e = lastErr as HttpError;
         await this.o.sleep(e.retryAfterMs ?? this.o.baseDelayMs * 2 ** attempt);

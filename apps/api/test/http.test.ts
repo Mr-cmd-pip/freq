@@ -5,6 +5,13 @@ const res = (status: number, body: unknown = {}, headers: Record<string, string>
   new Response(JSON.stringify(body), { status, headers });
 
 describe('Http', () => {
+  it('a slot leaked by a cancelled request (never released) is reclaimed instead of hanging the lane forever', async () => {
+    let n = 0;
+    const http = new Http({ concurrency: 1, leaseMs: 40, fetch: async () => (n++ === 0 ? new Promise<Response>(() => {}) : new Response('{"ok":1}')) });
+    void http.json('https://x.test/a');                       // never settles, like a request the runtime cancelled mid-flight
+    await expect(http.json('https://x.test/b')).resolves.toEqual({ ok: 1 });   // would hang without lease expiry
+  });
+
   it('retries 429 then 500 with exponential backoff, honouring Retry-After', async () => {
     const f = vi.fn<FetchFn>()
       .mockResolvedValueOnce(res(429, {}, { 'retry-after': '2' }))
