@@ -39,3 +39,6 @@ Frame intervals are quantised to 16.7/33.3 ms by the headless compositor, so "dr
 
 ## Files
 New: `packages/shared/src/policy.ts`, `apps/api/src/spotifyRows.ts`, `apps/web/src/lyrics/{appearance.ts,AppearancePanel.tsx,LyricsStatus.tsx}`, `apps/web/src/experience/fixture.ts`, `apps/web/src/pages/Experience.tsx`, `apps/web/src/components/PanelBoundary.tsx`, `scripts/gen-experience.ts`, `apps/web/public/experience/*`, `e2e/{experience,immersive,perf}.spec.ts`, `IMMERSIVE_LYRICS.md`. Changed: catalog/config/reliability/http/providers, lyrics service and hook, player store and clock loop, Search, art-effect call sites, docs.
+
+## Deployment (done on the user's instruction)
+Pushed `7cfd3cf` to GitHub `main` and deployed to Cloudflare Pages (`be71e521`). Live checks after deploy: `/api/providers` ok; `/experience` 200 and fixture WAV served; `/api/lyrics` for a Spotify id returns the `restricted` result; search returns 25 Jamendo items with no errors; a blocked player chunk now shows the "Reload Freq" alert instead of the router error screen. Not checked live: Spotify sign-in flows (no account here). `SPOTIFY_CONTENT` is unset, so Spotify behaves as before apart from the new restrictions.
