@@ -17,7 +17,7 @@ test('search -> play -> pause -> seek -> next', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => window.__freq.time())).toBeGreaterThan(0.8); // audio really advances
 
   await page.keyboard.press('Space');                                  // keyboard shortcut
-  await expect(player.getByRole('button', { name: 'Play' })).toBeVisible();
+  await expect(player.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
 
   await page.evaluate(() => window.__freq.seek(30));                  // Range-request seek on the demo WAV
   await expect.poll(() => page.evaluate(() => window.__freq.time())).toBeGreaterThanOrEqual(29.9);

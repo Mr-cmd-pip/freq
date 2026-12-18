@@ -18,7 +18,7 @@ test('mini-player expands into the full player and collapses back, with focus ha
   expect(await axe(page)).toEqual([]);
   await page.screenshot({ path: 'e2e/screenshots/player-expanded.png' });
   await dialog(page).getByRole('button', { name: 'Pause' }).click();
-  await expect(dialog(page).getByRole('button', { name: 'Play' })).toBeVisible();          // controls drive the same player
+  await expect(dialog(page).getByRole('button', { name: 'Play', exact: true })).toBeVisible();          // controls drive the same player
   for (let i = 0; i < 12; i++) await page.keyboard.press('Tab');                           // focus stays inside the modal
   expect(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))).toBe(true);
   await page.keyboard.press('Escape');
@@ -26,12 +26,14 @@ test('mini-player expands into the full player and collapses back, with focus ha
   await expect(page.getByRole('button', { name: 'Expand player' })).toBeFocused();         // focus returns to where it came from
 });
 
-test('E toggles the expanded player; Lyrics hands over to the lyrics panel', async ({ page }) => {
+test('E toggles the expanded player; Lyrics switches it to the lyrics view and back', async ({ page }) => {
   await play(page);
   await page.keyboard.press('e'); await expect(dialog(page)).toBeVisible();
   await dialog(page).getByRole('button', { name: 'Lyrics' }).click();
-  await expect(dialog(page)).toBeHidden();
-  await expect(page.getByRole('complementary', { name: 'Lyrics panel' })).toBeVisible();
+  await expect(dialog(page)).toBeVisible();
+  await expect(dialog(page).getByRole('region', { name: 'Lyrics' })).toBeVisible();
+  await dialog(page).getByRole('button', { name: 'Lyrics' }).click();
+  await expect(dialog(page).getByRole('region', { name: 'Lyrics' })).toHaveCount(0);
 });
 
 test('distraction-free mode: controls fade after a few idle seconds, wake on input, Esc steps out', async ({ page }) => {

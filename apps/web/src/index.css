@@ -69,3 +69,9 @@ body { background: var(--color-bg); color: var(--color-ink); font-family: var(--
   .ly-line, .ly-w { transition: none !important; transform: none !important; }
   .ly-gap span, .ly-backdrop i { animation: none !important; }
 }
+
+/* Immersive (full-screen) lyrics: larger type, same word-by-word machinery. */
+.ly-immersive .ly-scroll { padding-inline: 0; }
+.ly-immersive .ly-line { font-size: clamp(1.9rem, 6.4cqw, 3.8rem); line-height: 1.16; }
+.ly-immersive .ly-line[data-bg='true'] { font-size: clamp(1.2rem, 3.6cqw, 2.1rem); }
+.ly-immersive .ly-static { font-size: clamp(1.6rem, 4.4cqw, 2.6rem); }

@@ -20,7 +20,7 @@ export function Shell() {
   useEffect(() => { const on = () => setOnline(true), off = () => setOnline(false); addEventListener('online', on); addEventListener('offline', off); return () => { removeEventListener('online', on); removeEventListener('offline', off); }; }, []);
   const user = useSession((s) => s.user), ready = useSession((s) => s.ready);
   useEffect(() => { initMediaSession(); void useSession.getState().init(); }, []);
-  useEffect(() => initShortcuts({ help: () => setHelp((h) => !h), toggleLyrics: () => useUi.getState().toggleLyrics(),
+  useEffect(() => initShortcuts({ help: () => setHelp((h) => !h), toggleLyrics: () => { const u = useUi.getState(); if (u.expanded) u.toggleLyricsView(); else u.toggleLyrics(); },
     toggleExpanded: () => { if (currentTrack(usePlayer.getState())) useUi.getState().toggleExpanded(); }, toggleFocus: () => { if (currentTrack(usePlayer.getState())) useUi.getState().toggleFocus(); } }), []);
   return (
     <div className={`flex h-full ${online ? '' : 'pt-8'}`}>

@@ -30,7 +30,7 @@ behavior of the product, not an implementation.
 | TIDAL | Editorial restraint and artwork-led presentation. | Direction only. |
 | Plexamp | Immersive now-playing. Built: full-screen Now Playing with artwork-derived backdrop and a distraction-free mode. Audio visualization is not built. | Direction only. |
 | Roon | Rich album metadata and artist discovery. | Direction only. |
-| Musixmatch | Lyrics synchronization, translation, romanization. Optional integration exists (`MUSIXMATCH_KEY`) under their terms. | Direction + optional API client. |
+| Musixmatch | Lyrics synchronization. Optional integration exists (`MUSIXMATCH_KEY`) under their terms. Translation and romanization are **not built**. | Direction + optional API client. |
 
 ## Third-party material that *is* in the repo
 

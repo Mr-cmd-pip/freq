@@ -1,16 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-/** A real, decodable mono 8-bit PCM WAV (a quiet tone). */
-function wav(seconds: number, rate = 8000): Buffer {
-  const n = seconds * rate, b = Buffer.alloc(44 + n);
-  b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
-  b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(n, 40);
-  for (let i = 0; i < n; i++) b[44 + i] = 128 + Math.round(20 * Math.sin((i / rate) * 2 * Math.PI * 440));
-  return b;
-}
-const LRC = '[00:00.50]Hello from my own file\n[00:03.00]Second line of the song\n[00:06.00]Third line';
-const file = (name: string, mimeType: string, buffer: Buffer) => ({ name, mimeType, buffer });
+import { file, LRC, wav } from './fixtures';
 
 test('local audio + a same-named .lrc: plays, shows synced lyrics from the file, never touches the server', async ({ page }) => {
   const api: string[] = [];
@@ -28,7 +19,7 @@ test('local audio + a same-named .lrc: plays, shows synced lyrics from the file,
   await expect(page.getByRole('contentinfo', { name: 'Player' }).getByRole('button', { name: 'Pause' })).toBeVisible();
   await page.getByRole('button', { name: 'Lyrics', exact: true }).click();
   await expect(page.getByText('Source: Your file (test band - first song.LRC)')).toBeVisible();
-  await expect(page.getByText('Time-synced')).toBeVisible();
+  await expect(page.getByText('Line-synced')).toBeVisible();            // a plain LRC times whole lines, and says so
   await expect(page.getByText('Hello from my own file')).toBeVisible();
   await expect(page.getByRole('link', { name: /Report lyrics/ })).toHaveCount(0);
   await page.screenshot({ path: 'e2e/screenshots/local-lyrics.png' });
@@ -51,8 +42,8 @@ test('attach lyrics later from the lyrics panel; wrong file types and broken aud
   await expect(page.getByText('No lyrics attached to this file yet.')).toBeVisible();
   await page.getByLabel('Add a .lrc / .ttml / .txt file').setInputFiles(file('anything.txt', 'text/plain', Buffer.from('Just some words\nno timing at all')));
   await expect(page.getByText('Just some words')).toBeVisible();                                 // plain text -> static lyrics
-  await expect(page.getByText('Time-synced')).toHaveCount(0);
+  await expect(page.getByText('Not synced')).toBeVisible();
   await page.getByLabel('Replace lyrics file').setInputFiles(file('x.lrc', 'text/plain', Buffer.from(LRC)));
-  await expect(page.getByText('Time-synced')).toBeVisible();
+  await expect(page.getByText('Line-synced')).toBeVisible();
   await expect(page.getByText('Hello from my own file')).toBeVisible();
 });

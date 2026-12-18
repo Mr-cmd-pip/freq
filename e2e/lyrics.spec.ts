@@ -21,7 +21,7 @@ test.describe('lyrics view (word-synced TTML demo track)', () => {
   test('screenshots: first line, mid-song, duet section', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openLyrics(page);
-    await expect(page.getByText('Time-synced')).toBeVisible();
+    await expect(page.getByText('Word-synced')).toBeVisible();
     await expect(page.getByText('Source: Freq demo lyrics')).toBeVisible();
 
     await at(page, 7.5);                                              // 1) first line, mid-word
@@ -116,20 +116,20 @@ test.describe('lyrics view (word-synced TTML demo track)', () => {
 });
 
 test.describe('other lyric formats and states', () => {
-  test('line-synced LRC: Time-synced + estimated words flag', async ({ page }) => {
+  test('line-synced LRC: says so, and that word timing is estimated', async ({ page }) => {
     await openLyrics(page, 'mock:album:1', 2);                                 // Night Bus Home (LRC)
-    await expect(page.getByText('Time-synced')).toBeVisible();
-    await expect(page.getByText('word timing estimated')).toBeVisible();
+    await expect(page.getByText('Line-synced')).toBeVisible();
+    await expect(page.getByText(/word timing is estimated/)).toBeVisible();
   });
   test('Enhanced LRC track is word-synced (no estimate flag)', async ({ page }) => {
     await openLyrics(page, 'mock:album:1', 1);
-    await expect(page.getByText('Time-synced')).toBeVisible();
-    await expect(page.getByText('word timing estimated')).toHaveCount(0);
+    await expect(page.getByText('Word-synced')).toBeVisible();
+    await expect(page.getByText(/word timing is estimated/)).toHaveCount(0);
   });
-  test('unsynced text: "Lyrics" badge, static scrollable text, no offset control, no seek', async ({ page }) => {
+  test('unsynced text: "Not synced" badge, static scrollable text, no offset control, no seek', async ({ page }) => {
     await openLyrics(page, 'mock:album:2', 0);                                 // Tidal Clock (plain)
-    await expect(page.getByText('Lyrics', { exact: true })).toBeVisible();
-    await expect(page.getByText('Time-synced')).toHaveCount(0);
+    await expect(page.getByText('Not synced')).toBeVisible();
+    await expect(page.getByText('Word-synced')).toHaveCount(0);
     await expect(page.getByText('Counting out what we forgot')).toBeVisible();
     await expect(page.getByRole('group', { name: 'Lyrics timing offset' })).toHaveCount(0);
   });

@@ -2,10 +2,10 @@ import { usePlayer } from './store';
 
 export const SHORTCUTS: Array<[string, string]> = [
   ['Space', 'Play / pause'], ['→ / ←', 'Seek ±5s'], ['Shift + → / ←', 'Next / previous track'], ['↑ / ↓', 'Volume'],
-  ['S', 'Shuffle'], ['R', 'Repeat'], ['M', 'Mute'], ['/', 'Focus search'], ['L', 'Toggle lyrics'], ['E', 'Expand / collapse the player'], ['F', 'Distraction-free mode'], ['?', 'Show shortcuts'],
+  ['S', 'Shuffle'], ['R', 'Repeat'], ['M', 'Mute'], ['/', 'Focus search'], ['L', 'Toggle lyrics (inside the full-screen player: lyrics view)'], ['E', 'Expand / collapse the player'], ['F', 'Distraction-free mode'], ['?', 'Show shortcuts'],
 ];
 
-export function initShortcuts(extra: { toggleLyrics?: () => void; toggleExpanded?: () => void; toggleFocus?: () => void; help?: () => void } = {}) {
+export function initShortcuts(extra: { toggleLyrics?: () => void; toggleExpanded?: () => void; toggleLyricsView?: () => void; toggleFocus?: () => void; help?: () => void } = {}) {
   let preMute = 0.8;
   const onKey = (e: KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
