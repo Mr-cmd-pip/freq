@@ -19,7 +19,8 @@ export async function createSession(db: Db, userId: number, now = Date.now()): P
 export async function destroySession(db: Db, token: string) { await db.delete(sessions).where(eq(sessions.tokenHash, await sha(token))).run(); }
 
 export type User = typeof users.$inferSelect;
-export const publicUser = (u: User) => ({ id: u.id, displayName: u.displayName, spotifyLinked: !!u.spotifyId });
+export const publicUser = (u: User) => ({ id: u.id, displayName: u.displayName, // linked = we hold a usable refresh token; after a revoked/failed refresh this goes false so the UI offers "Connect Spotify" again
+  spotifyLinked: !!u.spotifyId && !!u.spotifyRefreshEnc });
 
 export function bearer(req: Request): string | null {
   const h = req.headers.get('authorization');

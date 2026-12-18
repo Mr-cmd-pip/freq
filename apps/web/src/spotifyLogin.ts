@@ -1,5 +1,6 @@
 /** Authorization Code + PKCE, browser half. The server does the token exchange (it needs no secret) and never sends tokens back except short-lived SDK ones. */
-const SCOPES = 'streaming user-read-email user-read-private user-library-read playlist-read-private user-read-playback-state user-modify-playback-state';
+// Only what's used: streaming + user-read-email/private are what the Web Playback SDK itself requires; library/playlist read for the Library page; modify-playback-state for PUT /me/player/play.
+const SCOPES = 'streaming user-read-email user-read-private user-library-read playlist-read-private user-modify-playback-state';
 const b64url = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const random = (n: number) => b64url(crypto.getRandomValues(new Uint8Array(n)));
 

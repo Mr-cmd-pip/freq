@@ -4,6 +4,10 @@ import { Http, HttpError } from '../http';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const BASE = 'https://api.spotify.com/v1';
+export const FORBIDDEN_MSG = 'Spotify refused this request (403). Likely causes: your Spotify account isn’t on this app’s allowlist (a Personal-tier app allows only its owner plus up to 5 added users), the app owner doesn’t have Premium, a permission is missing (reconnect Spotify), or — for playback — your account isn’t Premium.';
+const QUOTA_MSG = 'Spotify’s request quota for this app is used up, so Spotify features are paused for now. Try again later.';
+/** Quota exhaustion: stop calling Spotify (per isolate) instead of retrying into it. */
+let quotaUntil = 0;
 const strip = (id: string, kind: string) => id.replace(new RegExp(`^${kind}:`), '');
 
 /**
@@ -12,15 +16,21 @@ const strip = (id: string, kind: string) => id.replace(new RegExp(`^${kind}:`), 
  * audio-features endpoints, and no reliance on preview_url (it isn't there). Audio is played by the Web Playback SDK
  * (Premium only), so every playable track carries `{kind:'spotify', uri}`.
  */
+/** Test hook. */
+export const resetQuota = () => { quotaUntil = 0; };
 export class SpotifyProvider extends BaseProvider {
   readonly id = 'spotify' as const;
   readonly attribution: Attribution = { provider: 'spotify', label: 'Spotify', url: 'https://open.spotify.com' };
   constructor(private token: () => Promise<string>, private http = new Http({ userAgent: 'Freq/0.1' })) { super(); }
 
   private async get<T = any>(path: string): Promise<T> {
+    if (Date.now() < quotaUntil) throw new HttpError(429, QUOTA_MSG);
     try { return await this.http.json<T>(BASE + path, { headers: { Authorization: `Bearer ${await this.token()}` } }); }
     catch (e) {
-      if (e instanceof HttpError && e.status === 403) throw new HttpError(403, 'Spotify refused this request (403). In Development Mode only the app owner and up to 5 allow-listed users can use the API.', e.retryAfterMs);
+      if (!(e instanceof HttpError)) throw e;
+      if (e.reason === 'QUOTA_EXCEEDED') { quotaUntil = Date.now() + 15 * 60_000; throw new HttpError(429, QUOTA_MSG); }
+      if (e.status === 403) throw new HttpError(403, FORBIDDEN_MSG);
+      if (e.status === 401) throw new HttpError(401, 'Your Spotify session expired. Reconnect Spotify.');
       throw e;
     }
   }

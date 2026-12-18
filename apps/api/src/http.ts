@@ -1,6 +1,8 @@
 export type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
 export class HttpError extends Error {
+  /** `reason`: the upstream's machine-readable 429 reason (Spotify sends QUOTA_EXCEEDED when the app's quota is used up). */
+  reason?: string;
   constructor(public status: number, message: string, public retryAfterMs?: number) { super(message); }
 }
 
@@ -67,11 +69,13 @@ export class Http {
         if (res.ok) return (parse ? await res.json() : undefined) as T;
         const ra = Number(res.headers.get('retry-after'));
         const err = new HttpError(res.status, `${res.status} ${res.statusText} from ${new URL(url).host}`, ra > 0 ? ra * 1000 : undefined);
+        if (res.status === 429) err.reason = await res.json().then((b: { reason?: string } | null) => b?.reason, () => undefined);
+        if (err.reason === 'QUOTA_EXCEEDED') throw err; // quota, not a burst: retrying only burns more of it
         if (res.status !== 429 && res.status < 500) throw err; // not retryable
         if ((err.retryAfterMs ?? 0) > this.o.maxRetryAfterMs) throw err;
         lastErr = err;
       } catch (e) {
-        if (e instanceof HttpError && ((e.status !== 429 && e.status < 500) || (e.retryAfterMs ?? 0) > this.o.maxRetryAfterMs)) throw e;
+        if (e instanceof HttpError && (e.reason === 'QUOTA_EXCEEDED' || (e.status !== 429 && e.status < 500) || (e.retryAfterMs ?? 0) > this.o.maxRetryAfterMs)) throw e;
         lastErr = e instanceof HttpError ? e : new HttpError(0, `network error: ${(e as Error).message}`);
       } finally { this.release(); }
       if (attempt < this.o.maxRetries) {

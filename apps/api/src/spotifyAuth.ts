@@ -7,6 +7,10 @@ import { users } from './schema';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
+/** Spotify's rule: HTTPS, or a loopback IP literal over http. Never `localhost`, never wildcards. */
+export function validRedirect(uri: string): boolean {
+  try { const u = new URL(uri); return !uri.includes('*') && (u.protocol === 'https:' || (u.protocol === 'http:' && (u.hostname === '127.0.0.1' || u.hostname === '[::1]'))); } catch { return false; }
+}
 const form = (o: Record<string, string>) => ({ method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o).toString() });
 
 /** Authorization Code + PKCE: no client secret exists anywhere. Refresh tokens live encrypted in D1; the browser only gets short-lived access tokens. */
@@ -16,7 +20,7 @@ export class SpotifyAuth {
   constructor(private cfg: Config, private db: Db, private http = new Http({ userAgent: 'Freq/0.1' }), private now: () => number = Date.now) {}
 
   /** Needs both ids AND the secret that encrypts refresh tokens. (No random fallback: isolates would each pick a different one.) */
-  get enabled() { return !!this.cfg.spotifyClientId && !!this.cfg.sessionSecret; }
+  get enabled() { return !!this.cfg.spotifyClientId && !!this.cfg.sessionSecret && validRedirect(this.cfg.spotifyRedirectUri); }
 
   async exchange(code: string, verifier: string, redirectUri: string): Promise<{ accessToken: string; refreshToken: string; me: { id: string; displayName: string } }> {
     if (redirectUri !== this.cfg.spotifyRedirectUri) throw new HttpError(400, 'redirect_uri does not match this server’s SPOTIFY_REDIRECT_URI.');

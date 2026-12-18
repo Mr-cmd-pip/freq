@@ -3,7 +3,7 @@ import { buildApp } from '../src/app';
 import { loadConfig } from '../src/config';
 import { Http } from '../src/http';
 import { MockProvider } from '../src/providers/mock';
-import { SpotifyProvider } from '../src/providers/spotify';
+import { resetQuota, SpotifyProvider } from '../src/providers/spotify';
 import { eq } from 'drizzle-orm';
 import { encrypt } from '../src/auth';
 import { users } from '../src/schema';
@@ -47,7 +47,7 @@ describe('SpotifyProvider', () => {
     await expect(sp.getPlaylist('playlist:37i9dQZF1DXcBWIGoYBM5M')).rejects.toMatchObject({ status: 404, message: expect.stringMatching(/editorial/i) });
   });
   it('403 (Development Mode) is surfaced with an explanation, 429 keeps Retry-After', async () => {
-    await expect(mk({ '/v1/search': () => new Response('{}', { status: 403 }) }).sp.searchTracks('x')).rejects.toMatchObject({ status: 403, message: expect.stringMatching(/Development Mode/) });
+    await expect(mk({ '/v1/search': () => new Response('{}', { status: 403 }) }).sp.searchTracks('x')).rejects.toMatchObject({ status: 403, message: expect.stringMatching(/allowlist/) });
     const slow = new SpotifyProvider(async () => 't', new Http({ fetch: async () => new Response('{}', { status: 429, headers: { 'retry-after': '90' } }), sleep: async () => {} }));
     await expect(slow.searchTracks('x')).rejects.toMatchObject({ status: 429, retryAfterMs: 90_000 });
   });
@@ -76,6 +76,49 @@ const setup = async (routes: Record<string, unknown>) => {
 };
 const tokenOk = { access_token: 'ACCESS', refresh_token: 'REFRESH', expires_in: 3600 };
 const ME = { id: 'sp_user', display_name: 'Spot Fan' };
+
+describe('Spotify guidance compliance', () => {
+  it('QUOTA_EXCEEDED 429: no retries, then calls stop entirely for a while (no request is even sent)', async () => {
+    resetQuota(); let n = 0;
+    const http = new Http({ fetch: async () => { n++; return new Response(JSON.stringify({ reason: 'QUOTA_EXCEEDED' }), { status: 429, headers: { 'retry-after': '1' } }); }, sleep: async () => {} });
+    const sp = new SpotifyProvider(async () => 't', http);
+    await expect(sp.searchTracks('x')).rejects.toMatchObject({ status: 429, message: expect.stringMatching(/quota/i) });
+    expect(n).toBe(1);                                                  // not retried
+    await expect(sp.searchTracks('y')).rejects.toMatchObject({ status: 429 });
+    expect(n).toBe(1);                                                  // breaker open: no new upstream call
+    resetQuota();
+  });
+  it('an ordinary 429 (no quota reason) still honours Retry-After and retries', async () => {
+    resetQuota(); let n = 0;
+    const http = new Http({ fetch: async () => (n++ < 1 ? new Response('{}', { status: 429, headers: { 'retry-after': '1' } }) : new Response(JSON.stringify({ tracks: { items: [] } }))), sleep: async () => {} });
+    await expect(new SpotifyProvider(async () => 't', http).searchTracks('x')).resolves.toEqual([]);
+    expect(n).toBe(2);
+  });
+  it('403 lists every likely cause: allowlist, owner Premium, missing scope, playback Premium', async () => {
+    const f = fakeHttp({ '/v1/search': () => new Response('{}', { status: 403 }) });
+    const e = await new SpotifyProvider(async () => 't', f.http).searchTracks('x').then(() => '', (x: Error) => x.message);
+    for (const w of [/allowlist/, /owner/, /permission/, /Premium/]) expect(e).toMatch(w);
+  });
+  it('401 from the Web API says to reconnect', async () => {
+    const f = fakeHttp({ '/v1/search': () => new Response('{}', { status: 401 }) });
+    await expect(new SpotifyProvider(async () => 't', f.http).searchTracks('x')).rejects.toMatchObject({ status: 401, message: expect.stringMatching(/Reconnect/) });
+  });
+  it('redirect URIs: https or loopback IP only; never localhost or wildcards', async () => {
+    const { validRedirect } = await import('../src/spotifyAuth');
+    for (const ok of ['https://freq.example.com/spotify/callback', 'http://127.0.0.1:5173/spotify/callback', 'http://[::1]:8080/cb']) expect(validRedirect(ok), ok).toBe(true);
+    for (const bad of ['http://localhost:5173/spotify/callback', 'http://example.com/cb', 'https://*.example.com/cb', 'nonsense']) expect(validRedirect(bad), bad).toBe(false);
+    const off = buildApp({ ...cfg, spotifyRedirectUri: 'http://localhost:5173/spotify/callback' }, await freshDb(), [new MockProvider()]);
+    expect((await (await off.request('/api/config')).json()).spotify).toBeNull();   // misconfigured -> Spotify stays off
+  });
+  it('after a revoked refresh token the user is no longer reported as linked (UI offers Connect again)', async () => {
+    let n = 0;
+    const { call, link } = await setup({ 'accounts.spotify.com/api/token': () => (n++ === 0 ? new Response(JSON.stringify(tokenOk)) : new Response('{"error":"invalid_grant"}', { status: 400 })), 'api.spotify.com/v1/me': ME });
+    const { body } = await link();
+    expect((await call('GET', '/api/me', body.token)).body.user.spotifyLinked).toBe(true);
+    await call('GET', '/api/spotify/token', body.token);
+    expect((await call('GET', '/api/me', body.token)).body.user.spotifyLinked).toBe(false);
+  });
+});
 
 describe('Spotify auth + routes', () => {
   it('/api/config exposes only the public client id & redirect uri', async () => {
@@ -154,7 +197,7 @@ describe('Spotify auth + routes', () => {
     const { body } = await link();
     const lib = (await call('GET', '/api/spotify/library', body.token)).body;
     expect(lib.tracks).toHaveLength(1); expect(lib.albums).toEqual([]); expect(lib.playlists[0]).toMatchObject({ id: 'spotify:playlist:P1', title: 'Mix', trackCount: 12 });
-    expect(lib.errors).toEqual([{ provider: 'spotify', status: 403, message: expect.stringMatching(/Development Mode/) }]);
+    expect(lib.errors).toEqual([{ provider: 'spotify', status: 403, message: expect.stringMatching(/allowlist/) }]);
   });
   it('search includes Spotify only for connected users, uncached; other users never see it', async () => {
     const { call, link, calls } = await setup({ 'accounts.spotify.com/api/token': tokenOk, 'api.spotify.com/v1/me': ME, 'api.spotify.com/v1/search': { tracks: { items: [sTrack({ name: 'glass hours' })] } } });
