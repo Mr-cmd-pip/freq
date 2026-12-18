@@ -64,3 +64,13 @@ test('a metadata-only top result has no play button and says why', async ({ page
   await expect(page.getByRole('button', { name: /Play top result/ })).toHaveCount(0);
   await expect(page.locator('#main').getByText('Not streamable here').first()).toBeVisible();
 });
+
+test('a cover image that fails to load falls back to the placeholder instead of a blank box', async ({ page }) => {
+  await page.route('https://covers.test/**', (r) => r.fulfill({ status: 500, body: 'nope' }));
+  await page.route('**/api/search?**', (r) => r.fulfill({ json: { items: [{ ...trk('jamendo:1', 'jamendo', 'Glass Hours', 'full'), artworkUrl: 'https://covers.test/a.jpg' }], errors: [] } }));
+  await page.goto('/search?q=glass');
+  const row = page.getByRole('list', { name: 'Tracks' }).getByRole('listitem').first();
+  await expect(row).toContainText('Glass Hours');
+  await expect(row.locator('img')).toHaveCount(0);   // the broken <img> was replaced
+  await expect(row.locator('[aria-hidden="true"]').first()).toBeVisible();
+});

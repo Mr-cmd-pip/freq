@@ -1,4 +1,5 @@
 import type { ProviderError, Track } from '@freq/shared';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { asset } from '../api';
 import { LogoMark } from './Logo';
@@ -10,17 +11,24 @@ const sized = (u: string | undefined, size: number | string) => {
   return u.replace(/([?&]width=)\d+/, `$1${Math.min(300, Math.max(100, Math.ceil((size * 2) / 50) * 50))}`);
 };
 
+/** True once this image URL failed to load (a provider's image server can 500 for single covers); the caller then draws the placeholder instead of a blank box. */
+function useBroken(url?: string) {
+  const [badUrl, setBad] = useState<string>();   // remembering *which* URL failed means a new URL is tried afresh, with no reset effect
+  return [!!url && badUrl === url, () => setBad(url)] as const;
+}
+
 export function Art({ url, size = 48, className = '' }: { url?: string; size?: number | string; className?: string }) {
-  return url
-    ? <img src={asset(sized(url, size))} alt="" width={size} height={size} loading="lazy" className={`rounded-md object-cover bg-raised ${className}`} style={{ width: size, height: size }} />
+  const [bad, onError] = useBroken(url);
+  return url && !bad
+    ? <img src={asset(sized(url, size))} onError={onError} alt="" width={size} height={size} loading="lazy" className={`rounded-md object-cover bg-raised ${className}`} style={{ width: size, height: size }} />
     : <div aria-hidden className={`grid place-items-center rounded-md bg-gradient-to-br from-raised to-surface text-white/20 ${className}`} style={{ width: size, height: size }}>{typeof size === 'number' && size >= 40 && <LogoMark size={Math.round(size * 0.42)} />}</div>;
 }
 
 /** Square cover with a reserved aspect ratio (no layout shift while the image loads) and a Freq-mark fallback. */
 export function Cover({ url, round = false, className = '' }: { url?: string; round?: boolean; className?: string }) {
-  const shape = round ? 'rounded-full' : 'rounded-lg';
-  return url
-    ? <img src={asset(url)} alt="" loading="lazy" decoding="async" className={`aspect-square w-full bg-raised object-cover ${shape} ${className}`} />
+  const shape = round ? 'rounded-full' : 'rounded-lg', [bad, onError] = useBroken(url);
+  return url && !bad
+    ? <img src={asset(url)} onError={onError} alt="" loading="lazy" decoding="async" className={`aspect-square w-full bg-raised object-cover ${shape} ${className}`} />
     : <div aria-hidden className={`grid aspect-square w-full place-items-center bg-gradient-to-br from-raised to-surface text-faint ${shape} ${className}`}><LogoMark size={36} /></div>;
 }
 
