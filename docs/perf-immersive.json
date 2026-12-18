@@ -1,0 +1,55 @@
+{
+  "note": "headless Chromium (software compositing); Emulation.setCPUThrottlingRate; demo TTML, immersive full-screen view; not a claim about real devices",
+  "throttle1x": {
+    "frames": 353,
+    "p50": 16.699999999999818,
+    "p95": 16.799999999999955,
+    "max": 49.899999999999636,
+    "dropped": 7,
+    "fps": 58.672960574429894,
+    "script": {
+      "p50": 0,
+      "p95": 0.3999999985098839,
+      "max": 1.3000000044703484,
+      "n": 708
+    },
+    "longTasks": 0,
+    "longTaskMs": 0
+  },
+  "throttle4x": {
+    "frames": 353,
+    "p50": 16.69999999999891,
+    "p95": 16.799999999999272,
+    "max": 33.399999999999636,
+    "dropped": 8,
+    "fps": 58.671985373556055,
+    "script": {
+      "p50": 0.10000000149011612,
+      "p95": 1.3999999985098839,
+      "max": 5.299999997019768,
+      "n": 708
+    },
+    "longTasks": 0,
+    "longTaskMs": 0
+  },
+  "throttle6x": {
+    "frames": 350,
+    "p50": 16.700000000000728,
+    "p95": 16.799999999999272,
+    "max": 33.400000000001455,
+    "dropped": 11,
+    "fps": 58.17432351572369,
+    "script": {
+      "p50": 0.09999999403953552,
+      "p95": 2.100000001490116,
+      "max": 8.199999995529652,
+      "n": 702
+    },
+    "longTasks": 0,
+    "longTaskMs": 0
+  },
+  "pausedIdle": {
+    "lyricsTicks": 0,
+    "longTasks": 0
+  }
+}
