@@ -115,7 +115,8 @@ export const usePlayer = create<PlayerState>()(persist((set, get) => {
       if (fade) rampVolumes(from, to, crossfade, () => get().volume); else if (!onSpotify) other().pause();
       set({ durationSec: to.duration });
       useDevicePlays.getState().add(q.track);
-      if (useSession.getState().user && q.track.provider !== 'local') useLibrary.getState().recordPlay(q.track); // local files never leave the device
+      // Local files never leave the device. Spotify plays are not recorded either: its developer terms bar storing Spotify content and building usage statistics from it.
+      if (useSession.getState().user && q.track.provider !== 'local' && q.track.provider !== 'spotify') useLibrary.getState().recordPlay(q.track);
     } catch (e) {
       if ((e as Error).name === 'AbortError') return; // superseded by a newer load
       set({ status: 'paused', notice: (e as Error).name === 'NotAllowedError' ? 'Press play to start (browser blocked autoplay).' : `Couldn't start playback: ${(e as Error).message}` });

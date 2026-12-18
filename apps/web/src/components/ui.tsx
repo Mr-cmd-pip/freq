@@ -25,12 +25,13 @@ export function Cover({ url, round = false, className = '' }: { url?: string; ro
 }
 
 /** Provider failures are shown, never swallowed. */
+const wait = (ms?: number) => (ms && ms > 0 ? ` Try again in about ${Math.max(1, Math.ceil(ms / 1000))} s.` : '');
 export function ErrorBanner({ errors, message }: { errors?: ProviderError[]; message?: string }) {
   if (!errors?.length && !message) return null;
   return (
     <div role="alert" className="mb-4 rounded-lg border border-warn-line bg-warn-bg px-4 py-3 text-sm text-warn-ink">
       {message && <p>{message}</p>}
-      {errors?.map((e) => <p key={e.provider}><strong className="capitalize">{e.provider}</strong>{e.status ? ` (${e.status})` : ''}: {e.message}</p>)}
+      {errors?.map((e) => <p key={`${e.provider}${e.code ?? ''}`}><strong className="capitalize">{e.provider}</strong>{e.status ? ` (${e.status})` : ''}: {e.message}.{wait(e.retryAfterMs)}{e.stale ? '' : ' The other sources are unaffected.'}</p>)}
     </div>
   );
 }
