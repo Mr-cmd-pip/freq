@@ -15,7 +15,7 @@ async function load(page: Page, lyric?: ReturnType<typeof file>) {
 
 test('sync-quality indicator is honest for each kind of lyric file', async ({ page }) => {
   await load(page, file('Band - Song.ttml', 'application/xml', Buffer.from(TTML)));
-  await page.keyboard.press('e'); await dialog(page).getByRole('button', { name: 'Lyrics' }).click();
+  await page.keyboard.press('e'); await dialog(page).getByRole('button', { name: 'Lyrics', exact: true }).click();
   const badge = dialog(page).locator('[data-sync]');
   await expect(badge).toHaveAttribute('data-sync', 'word');
   await expect(badge).toContainText('Word-synced');
@@ -66,7 +66,7 @@ test('immersive lyrics on a phone: title, lyrics and controls all fit', async ({
   await page.setViewportSize({ width: 390, height: 780 });
   await load(page, file('Band - Song.ttml', 'application/xml', Buffer.from(TTML)));
   await page.getByRole('button', { name: 'Expand player' }).click();
-  await dialog(page).getByRole('button', { name: 'Lyrics' }).click();
+  await dialog(page).getByRole('button', { name: 'Lyrics', exact: true }).click();
   await expect(dialog(page).getByRole('button', { name: 'Pause' })).toBeInViewport();
   await expect(dialog(page).getByRole('region', { name: 'Lyrics' })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

@@ -27,7 +27,8 @@ export function Shell() {
   useEffect(() => { const on = () => setOnline(true), off = () => setOnline(false); addEventListener('online', on); addEventListener('offline', off); return () => { removeEventListener('online', on); removeEventListener('offline', off); }; }, []);
   useEffect(() => { initMediaSession(); void useSession.getState().init(); }, []);
   useEffect(() => initShortcuts({ help: () => setHelp((h) => !h), search: () => { if (document.querySelector('#global-search')) document.querySelector<HTMLInputElement>('#global-search')?.focus(); else setPalette(true); }, toggleLyrics: () => { const u = useUi.getState(); if (u.expanded) u.toggleLyricsView(); else u.toggleLyrics(); },
-    toggleExpanded: () => { if (currentTrack(usePlayer.getState())) useUi.getState().toggleExpanded(); }, toggleFocus: () => { if (currentTrack(usePlayer.getState())) useUi.getState().toggleFocus(); } }), []);
+    toggleExpanded: () => { if (currentTrack(usePlayer.getState())) useUi.getState().toggleExpanded(); }, toggleFocus: () => { if (currentTrack(usePlayer.getState())) useUi.getState().toggleFocus(); },
+    toggleQueue: () => { if (!currentTrack(usePlayer.getState())) return; const u = useUi.getState(); if (u.expanded) u.toggleQueueView(); else u.toggleQueue(); } }), []);
   return (
     <div className={`flex h-full ${online ? '' : 'pt-8'}`}>
       <Sidebar />

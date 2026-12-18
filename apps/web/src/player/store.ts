@@ -42,15 +42,18 @@ interface PlayerState {
   playQueueIndex(i: number): void;
   addToQueue(t: Track, next?: boolean): void;
   removeFromQueue(qid: string): void;
+  /** Drop everything after the current track. */
+  clearUpcoming(): void;
   reorder(queue: QItem[]): void;
   togglePlay(): void; next(auto?: boolean): void; prev(): void; seek(sec: number): void; seekBy(d: number): void;
-  setVolume(v: number): void; toggleShuffle(): void; cycleRepeat(): void; setCrossfade(s: number): void;
+  setVolume(v: number): void; toggleMute(): void; toggleShuffle(): void; cycleRepeat(): void; setCrossfade(s: number): void;
 }
 
 let history: number[] = [];
 let shufflePlayed = new Set<string>();
 let retried = new Set<string>();
 let fadeRaf = 0;
+let preMute = 0.8;
 
 export const usePlayer = create<PlayerState>()(persist((set, get) => {
   const sync = () => {
@@ -179,6 +182,7 @@ export const usePlayer = create<PlayerState>()(persist((set, get) => {
       if (i < 0) return;
       set({ queue: queue.filter((x) => x.qid !== qid), index: i < index ? index - 1 : index });
     },
+    clearUpcoming() { set((s) => ({ queue: s.queue.slice(0, s.index + 1) })); },
     reorder(next) { const id = get().queue[get().index]?.qid; set({ queue: next, index: Math.max(0, next.findIndex((x) => x.qid === id)) }); },
     togglePlay() {
       const s = get(), a = cur();
@@ -198,6 +202,7 @@ export const usePlayer = create<PlayerState>()(persist((set, get) => {
     seek(sec) { cur().seek(sec); },
     seekBy(d) { const a = cur(); a.seek(Math.min(Math.max(0, a.currentTime + d), a.duration || Infinity)); },
     setVolume(v) { cur().setVolume(v); set({ volume: v }); },
+    toggleMute() { const v = get().volume; if (v > 0) { preMute = v; get().setVolume(0); } else get().setVolume(preMute); },
     toggleShuffle() { shufflePlayed = new Set(); set((s) => ({ shuffle: !s.shuffle })); },
     cycleRepeat() { set((s) => ({ repeat: s.repeat === 'off' ? 'all' : s.repeat === 'all' ? 'one' : 'off' })); },
     setCrossfade(s) { set({ crossfade: s }); },

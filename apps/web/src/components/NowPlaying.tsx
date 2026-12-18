@@ -6,12 +6,17 @@ import { currentTrack, usePlayer } from '../player/store';
 import { useUi } from '../player/ui';
 import { ArtBackdrop, useArtworkColors } from './ArtBackdrop';
 import { LyricsContent } from '../lyrics/LyricsContent';
-import { IconChevronDown, IconNext, IconPause, IconPlay, IconPrev, IconRepeat, IconShuffle } from './icons';
+import { Eye, Maximize2, MicVocal, Minimize2 } from 'lucide-react';
+import { tween } from '../motion';
+import { useTrackLyrics } from '../lyrics/useTrackLyrics';
+import { IconChevronDown } from './icons';
 import { LogoMark } from './Logo';
-import { Btn, Seek } from './MiniPlayer';
+import { Seek, Transport, Volume } from './PlaybackControls';
+import { QueuePanel } from './QueuePanel';
 import { Art, ArtistLinks } from './ui';
 
 const IDLE_MS = 3000;
+const tab = (on: boolean) => `grid h-9 place-items-center rounded-lg border px-3 text-sm hover:bg-white/10 ${on ? 'border-white bg-white/15' : 'border-white/40'}`;
 
 /** True after `ms` without pointer / key / touch / focus activity (only while `enabled`). */
 function useIdle(ms: number, enabled: boolean) {
@@ -55,34 +60,40 @@ function TitleBlock({ t, notice, compact = false }: { t: Track; notice: string |
   );
 }
 
-function Controls({ next, compactVolume = true }: { next?: Track; compactVolume?: boolean }) {
-  const s = usePlayer(), playing = s.status === 'playing';
+function Controls({ next, volume = true }: { next?: Track; volume?: boolean }) {
   return (
     <div>
       <Seek />
-      <div className="mt-3 flex items-center justify-center gap-1">
-        <Btn label="Shuffle" on={s.shuffle} active={s.shuffle} onClick={s.toggleShuffle}><IconShuffle /></Btn>
-        <Btn label="Previous" onClick={s.prev}><IconPrev /></Btn>
-        <button onClick={s.togglePlay} aria-label={playing ? 'Pause' : 'Play'} className="mx-2 grid h-16 w-16 place-items-center rounded-full bg-white text-xl text-black">{s.status === 'loading' ? '…' : playing ? <IconPause size={26} /> : <IconPlay size={26} />}</button>
-        <Btn label="Next" onClick={() => s.next()}><IconNext /></Btn>
-        <Btn label={`Repeat: ${s.repeat}`} active={s.repeat !== 'off'} onClick={s.cycleRepeat}><IconRepeat one={s.repeat === 'one'} /></Btn>
-      </div>
-      {compactVolume && (
-        <div className="mt-4 hidden items-center justify-end text-sm text-white/80 lg:flex">
-          <label className="flex items-center gap-2">Vol
-            <input type="range" min={0} max={1} step={0.01} value={s.volume} aria-label="Volume" onChange={(e) => s.setVolume(Number(e.target.value))} className="w-28 accent-white" /></label>
-        </div>
-      )}
+      <div className="mt-3"><Transport size="lg" /></div>
+      {volume && <div className="mt-4 hidden justify-end lg:flex"><Volume /></div>}
       {next && <p className="mt-4 truncate text-sm text-white/70">Up next: {next.title} · {next.artists.map((a) => a.name).join(', ')}</p>}
     </div>
   );
 }
 
+/** Shown in place of the lyrics column when a track has none: say so plainly, and use the space for what's next. */
+function NoLyrics({ instrumental }: { instrumental: boolean }) {
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-4">
+      <div className="flex items-start gap-3 rounded-xl border border-white/15 bg-black/20 p-4">
+        <MicVocal size={22} aria-hidden className="mt-0.5 shrink-0 text-white/70" />
+        <div><p className="font-display font-semibold">{instrumental ? 'Instrumental' : 'No lyrics for this track'}</p>
+          <p className="mt-1 text-sm text-white/70">{instrumental ? 'This track has no vocals.' : 'Synced lyrics come from LRCLIB, and many independent releases aren’t there yet.'}</p></div>
+      </div>
+      <div className="min-h-0 flex-1 overflow-hidden rounded-xl border border-white/15 bg-black/20"><QueuePanel variant="inline" /></div>
+    </div>
+  );
+}
+
 function Overlay({ t }: { t: Track }) {
-  const s = usePlayer(), { focus, setFocus, setExpanded, lyricsView, setLyricsView } = useUi();
+  const notice = usePlayer((x) => x.notice), nextTrack = usePlayer((x) => x.queue[x.index + 1]?.track);
+  const { focus, setFocus, setExpanded, lyricsView, setLyricsView, queueView, setQueueView } = useUi();
+  const ly = useTrackLyrics(t), noLyrics = !ly.loading && !ly.error && !ly.lyrics && !ly.isLocal, split = lyricsView || queueView;
+  const [isFs, setIsFs] = useState(!!document.fullscreenElement);
+  useEffect(() => { const f = () => setIsFs(!!document.fullscreenElement); document.addEventListener('fullscreenchange', f); return () => document.removeEventListener('fullscreenchange', f); }, []);
+  const toggleFs = () => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen?.().catch(() => {}); };
   const idle = useIdle(IDLE_MS, focus), hidden = focus && idle;
   const root = useRef<HTMLDivElement>(null), closeBtn = useRef<HTMLButtonElement>(null), askedFs = useRef(false);
-  const next = s.queue[s.index + 1]?.track;
 
   // Dialog focus management: move focus in, keep it inside, give it back on close.
   useEffect(() => {
@@ -122,31 +133,43 @@ function Overlay({ t }: { t: Track }) {
       className={`fixed inset-0 z-50 overflow-y-auto bg-bg text-white ${hidden ? 'cursor-none' : ''}`}
       initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 40 }} transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}>
       <ArtBackdrop url={t.artworkUrl} seed={t.id} />
-      <div className={`relative z-10 mx-auto flex max-w-6xl flex-col px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${lyricsView ? 'h-full' : 'min-h-full'}`}>
-        <header className={`flex items-center justify-between py-2 ${fade}`}>
-          <button ref={closeBtn} onClick={() => setExpanded(false)} aria-label="Close player" className="grid h-10 w-10 place-items-center rounded-full text-xl hover:bg-white/10"><IconChevronDown size={22} /></button>
-          <span className="text-sm text-white/80">Now playing</span>
-          <span className="flex items-center gap-2">
-            <button onClick={() => setLyricsView(!lyricsView)} aria-pressed={lyricsView} className={`rounded-full border px-3 py-1.5 text-sm hover:bg-white/10 ${lyricsView ? 'border-white bg-white/15' : 'border-white/40'}`}>Lyrics</button>
-            <button onClick={() => setFocus(!focus)} aria-pressed={focus} className={`rounded-full border px-3 py-1.5 text-sm hover:bg-white/10 ${focus ? 'border-white bg-white/15' : 'border-white/40'}`}>Focus mode</button>
+      <div className={`relative z-10 mx-auto flex max-w-6xl flex-col px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${split ? 'h-full' : 'min-h-full'}`}>
+        <header className={`flex items-center justify-between gap-2 py-2 ${fade}`}>
+          <button ref={closeBtn} onClick={() => setExpanded(false)} aria-label="Close player" className="grid size-10 place-items-center rounded-full hover:bg-white/10"><IconChevronDown size={22} /></button>
+          <span className="hidden text-sm text-white/80 sm:block">Now playing</span>
+          <span className="flex items-center gap-1.5">
+            <button onClick={() => setLyricsView(!lyricsView)} aria-pressed={lyricsView} className={tab(lyricsView)}>Lyrics</button>
+            <button onClick={() => setQueueView(!queueView)} aria-pressed={queueView} className={tab(queueView)}>Queue</button>
+            <button onClick={() => setFocus(!focus)} aria-pressed={focus} aria-label="Focus mode" className={tab(focus)}><Eye size={16} aria-hidden className="sm:hidden" /><span className="max-sm:hidden">Focus mode</span></button>
+            <button onClick={toggleFs} aria-pressed={isFs} aria-label="Full screen" className={`${tab(isFs)} !px-2.5`}>{isFs ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}</button>
           </span>
         </header>
 
-        {lyricsView ? (
+        {split ? (
           <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] gap-3 pb-2 lg:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-14 lg:gap-y-5 lg:py-4">
             <div className="lg:col-start-1 lg:row-start-1">
               <div className="mb-6 hidden lg:block"><Cover t={t} small /></div>
-              <TitleBlock t={t} notice={s.notice} compact />
+              <TitleBlock t={t} notice={notice} compact />
             </div>
-            <section aria-label="Lyrics" className="ly-immersive relative min-h-0 lg:col-start-2 lg:row-span-3 lg:row-start-1"><LyricsContent track={t} quiet={hidden} flush /></section>
-            <div className={`lg:col-start-1 lg:row-start-2 ${fade}`}><Controls compactVolume={false} /></div>
+            <div className="relative min-h-0 lg:col-start-2 lg:row-span-3 lg:row-start-1">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div key={queueView ? 'queue' : noLyrics ? 'none' : 'lyrics'} className="absolute inset-0" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={tween('base')}>
+                  {queueView
+                    ? <div className="h-full overflow-hidden rounded-xl border border-white/15 bg-black/20"><QueuePanel variant="inline" /></div>
+                    : noLyrics
+                      ? <NoLyrics instrumental={ly.instrumental} />
+                      : <section aria-label="Lyrics" className="ly-immersive relative h-full min-h-0"><LyricsContent track={t} data={ly} quiet={hidden} flush /></section>}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+            <div className={`lg:col-start-1 lg:row-start-2 ${fade}`}><Controls volume={false} /></div>
           </div>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-8 py-4 lg:flex-row lg:gap-16">
             <Cover t={t} />
             <section className="w-full max-w-md lg:max-w-lg">
-              <TitleBlock t={t} notice={s.notice} />
-              <div className={`mt-8 ${fade}`}><Controls next={next} /></div>
+              <TitleBlock t={t} notice={notice} />
+              <div className={`mt-8 ${fade}`}><Controls next={nextTrack} /></div>
             </section>
           </div>
         )}

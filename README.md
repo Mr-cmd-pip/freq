@@ -106,3 +106,9 @@ Smoke-check production: `/api/health` → search → play a track → lyrics →
 - **Home**: a featured release, Jamendo's weekly chart, new releases, independent artists, genre/mood starting points; signed-in users also get a greeting, recently played and their playlists. Every shelf is real provider data (nothing is invented; a provider without a feature simply shows no shelf).
 - **Search**: songs / albums / artists tabs (`/api/search?type=track|album|artist`), top result, recent searches (stored only in this browser, clearable), full keyboard navigation. **Ctrl/Cmd+K** opens a palette from anywhere.
 - **Album / artist pages**: shuffle, share (native share sheet or copy link), release date, "More from this artist", albums grid.
+
+## Playback (UI modernization, stage 3)
+- **Player bar**: left = artwork, title, artist, like, availability badge; center = shuffle / previous / play-pause / next / repeat and a seek bar; right = lyrics, queue, mute + volume, full-screen player. On phones it condenses to lyrics / play / next with the seek bar below.
+- **Full-screen player**: *Lyrics*, *Queue*, *Focus mode* and *Full screen* buttons. The queue replaces the lyrics column; a track without lyrics shows that plainly and fills the space with the queue.
+- **Queue**: press **Q** (popover, or the queue view inside the full-screen player). Reorder by dragging or with the move buttons, remove, *Clear up next*, crossfade.
+- **Audio visualizer: not built.** Browsers can only analyze audio the server allows (CORS). Jamendo's audio host sends no CORS headers and Spotify's SDK output is not accessible, so a visualizer would only ever work for local files. Doing that alone isn't worth the risk to playback; revisit if a source allows it.

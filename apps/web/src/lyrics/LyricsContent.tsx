@@ -4,11 +4,16 @@ import { useLocal } from '../local/store';
 import { usePlayer } from '../player/store';
 import { LyricsView } from './LyricsView';
 import { SyncBadge } from './SyncBadge';
-import { useOffset, useTrackLyrics } from './useTrackLyrics';
+import { useOffset, useTrackLyrics, type TrackLyrics } from './useTrackLyrics';
 
 /** Everything below the header of a lyrics surface (side panel or immersive view): sync indicator, lyrics, timing offset, report link. */
-export function LyricsContent({ track, quiet = false, flush = false }: { track: Track | undefined; quiet?: boolean; flush?: boolean }) {
-  const { lyrics: ly, loading, error, instrumental, reportUrl, isLocal } = useTrackLyrics(track);
+export function LyricsContent(props: { track: Track | undefined; quiet?: boolean; flush?: boolean; data?: TrackLyrics }) {
+  return props.data ? <Body {...props} data={props.data} /> : <WithHook {...props} />;
+}
+function WithHook(props: { track: Track | undefined; quiet?: boolean; flush?: boolean }) { return <Body {...props} data={useTrackLyrics(props.track)} />; }
+
+function Body({ track, quiet = false, flush = false, data }: { track: Track | undefined; quiet?: boolean; flush?: boolean; data: TrackLyrics }) {
+  const { lyrics: ly, loading, error, instrumental, reportUrl, isLocal } = data;
   const seek = usePlayer((s) => s.seek), [offset, setOffset] = useOffset(track?.id), [attachErr, setAttachErr] = useState<string | null>(null);
   const synced = !!ly && ly.type !== 'static';
   const px = flush ? 'px-0' : 'px-5';   // the immersive view sits inside a padded page already

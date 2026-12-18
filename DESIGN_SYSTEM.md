@@ -56,8 +56,12 @@ Lucide only (`lucide-react`, ISC license), through `components/icons.tsx` or imp
 | SearchCommand | `SearchCommand.tsx` | Ctrl/Cmd+K palette (ARIA combobox: focus stays in the field, arrows move `aria-activedescendant`) |
 | TrackList (rows) | `TrackList.tsx` | `context="album"` drops artist/album columns; `"compact"` for narrow columns; `queue`/`offset` play a slice as part of a longer list |
 | Reveal | `Reveal.tsx` | staggered entrance, once per page load; never replays when navigating back |
-| MiniPlayer, NowPlaying, LyricsPanel | existing | reworked in stage 3 |
-Planned for later stages: ContextMenu (track actions), BottomSheet, Toast, QueuePanel.
+| MiniPlayer | `MiniPlayer.tsx` | three sections: artwork/title/artist/like/availability, transport + seek, lyrics/queue/volume/full-screen. Phones: lyrics, play, next, with seek below |
+| PlaybackControls | `PlaybackControls.tsx` | `Transport`, `PlayPause` (icon cross-fade, spinner while loading), `Seek`, `Volume` (mute), `Availability` (a badge whenever the track is not a plain full stream) |
+| QueuePanel | `QueuePanel.tsx` | popover above the bar or inline in the full-screen player; jump, drag or move buttons, remove, clear up next, crossfade |
+| NowPlaying | `NowPlaying.tsx` | full-screen player, always dark: cover view, lyrics view, queue view (animated switch), focus mode, full screen. Without lyrics, the lyrics column says so and shows the queue |
+| LyricsPanel / LyricsContent | `lyrics/` | side panel and immersive column; spring auto-scroll, word-level karaoke, honest sync badge |
+Planned for later stages: ContextMenu (track actions), BottomSheet, Toast.
 
 ## Accessibility rules
 WCAG 2.1 AA checked with axe in dark and light; visible `:focus-visible` ring (`accent-ink`); every icon-only control has an accessible name; touch targets 36 px or more in the new shell.

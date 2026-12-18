@@ -29,10 +29,10 @@ test('mini-player expands into the full player and collapses back, with focus ha
 test('E toggles the expanded player; Lyrics switches it to the lyrics view and back', async ({ page }) => {
   await play(page);
   await page.keyboard.press('e'); await expect(dialog(page)).toBeVisible();
-  await dialog(page).getByRole('button', { name: 'Lyrics' }).click();
+  await dialog(page).getByRole('button', { name: 'Lyrics', exact: true }).click();
   await expect(dialog(page)).toBeVisible();
   await expect(dialog(page).getByRole('region', { name: 'Lyrics' })).toBeVisible();
-  await dialog(page).getByRole('button', { name: 'Lyrics' }).click();
+  await dialog(page).getByRole('button', { name: 'Lyrics', exact: true }).click();
   await expect(dialog(page).getByRole('region', { name: 'Lyrics' })).toHaveCount(0);
 });
 
