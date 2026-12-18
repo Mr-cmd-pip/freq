@@ -72,3 +72,13 @@ test('reduced motion: the full-screen player and queue switch without animated t
   const drift = await page.evaluate(() => [...document.querySelectorAll('.ly-backdrop i')].map((e) => getComputedStyle(e).animationName));
   expect(drift.every((n) => n === 'none'), `backdrop animation: ${drift}`).toBe(true);
 });
+
+test('only #main scrolls: the document itself never gets taller than the window (hidden sr-only text used to stretch it on phones)', async ({ page }) => {
+  for (const [w, h] of [[390, 780], [1280, 800]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const path of ['/', '/search?q=signal', '/album/mock:album:1']) {
+      await page.goto(path); await page.waitForTimeout(800);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), `${path} @${w}`).toBeLessThanOrEqual(0);
+    }
+  }
+});

@@ -36,7 +36,7 @@ export function Shell() {
     <div className={`flex h-full ${online ? '' : 'pt-8'}`}>
       <Sidebar />
       {!online && <p role="status" className="fixed inset-x-0 top-0 z-50 bg-amber-500 py-1 text-center text-sm font-medium text-black">You’re offline — the app opens, but music, search and lyrics need a connection.</p>}
-      <main id="main" className="min-w-0 flex-1 overflow-y-auto px-4 pb-[calc(10rem+env(safe-area-inset-bottom))] md:px-8 md:pb-40"><TopBar onHelp={() => setHelp(true)} onSearch={() => setPalette(true)} /><Outlet /></main>
+      <main id="main" className="relative min-w-0 flex-1 overflow-y-auto px-4 pb-[calc(10rem+env(safe-area-inset-bottom))] md:px-8 md:pb-40"><TopBar onHelp={() => setHelp(true)} onSearch={() => setPalette(true)} /><Outlet /></main>
       {hasTrack && <Suspense fallback={null}><LyricsPanel /></Suspense>}
       <PlaylistPicker /><LibraryToast />
       <SearchCommand open={palette} onClose={() => setPalette(false)} />
