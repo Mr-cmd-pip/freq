@@ -46,4 +46,4 @@ Re-run Lighthouse after deploying to see the real effect. Accessibility 100 and 
 - **Screen readers** (VoiceOver/NVDA): only automated axe checks and ARIA role/keyboard assertions ran.
 - **Lighthouse after the performance changes** (needs a deploy).
 - **Audio visualizer:** intentionally not built (Jamendo/Spotify audio can't be analyzed in the browser, see README).
-- Report/DMCA contact is still unset (`REPORT_URL` / `VITE_REPORT_EMAIL`).
+- Report/DMCA contact: set locally via the gitignored `apps/web/.env.production.local` (`VITE_REPORT_EMAIL`); live only after the next deploy.
