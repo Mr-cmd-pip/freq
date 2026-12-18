@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { currentTrack, usePlayer } from '../player/store';
 import { Logo } from './Logo';
+import { NowPlaying } from './NowPlaying';
 import { initMediaSession } from '../player/mediaSession';
 import { initShortcuts, SHORTCUTS } from '../player/shortcuts';
 import { LyricsPanel } from '../lyrics/LyricsPanel';
@@ -18,7 +20,8 @@ export function Shell() {
   useEffect(() => { const on = () => setOnline(true), off = () => setOnline(false); addEventListener('online', on); addEventListener('offline', off); return () => { removeEventListener('online', on); removeEventListener('offline', off); }; }, []);
   const user = useSession((s) => s.user), ready = useSession((s) => s.ready);
   useEffect(() => { initMediaSession(); void useSession.getState().init(); }, []);
-  useEffect(() => initShortcuts({ help: () => setHelp((h) => !h), toggleLyrics: () => useUi.getState().toggleLyrics() }), []);
+  useEffect(() => initShortcuts({ help: () => setHelp((h) => !h), toggleLyrics: () => useUi.getState().toggleLyrics(),
+    toggleExpanded: () => { if (currentTrack(usePlayer.getState())) useUi.getState().toggleExpanded(); }, toggleFocus: () => { if (currentTrack(usePlayer.getState())) useUi.getState().toggleFocus(); } }), []);
   return (
     <div className={`flex h-full ${online ? '' : 'pt-8'}`}>
       <nav aria-label="Main" className="hidden w-60 shrink-0 flex-col gap-1 border-r border-line bg-surface p-4 md:flex">
@@ -36,6 +39,7 @@ export function Shell() {
       <LyricsPanel />
       <PlaylistPicker /><LibraryToast />
       <MiniPlayer />
+      <NowPlaying />
       <nav aria-label="Main (mobile)" className="fixed inset-x-0 bottom-0 z-30 flex h-14 border-t border-line bg-surface md:hidden">
         {links.map(([to, label, icon]) => (
           <NavLink key={to} to={to} end className={({ isActive }) => `flex flex-1 flex-col items-center justify-center text-xs ${isActive ? 'text-accent' : 'text-dim'}`}><span aria-hidden className="text-lg">{icon}</span>{label}</NavLink>

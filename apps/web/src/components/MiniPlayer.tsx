@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Reorder } from 'framer-motion';
+import { motion, Reorder } from 'framer-motion';
+import { useArtworkColors } from './ArtBackdrop';
 import { fmt } from '../lib';
 import { playbackClock } from '../player/clockLoop';
 import { currentTrack, usePlayer } from '../player/store';
@@ -27,7 +28,7 @@ export function Seek() {
   );
 }
 
-const Btn = ({ label, on, onClick, children, active }: { label: string; on?: boolean; onClick: () => void; children: React.ReactNode; active?: boolean }) => (
+export const Btn = ({ label, on, onClick, children, active }: { label: string; on?: boolean; onClick: () => void; children: React.ReactNode; active?: boolean }) => (
   <button onClick={onClick} aria-label={label} aria-pressed={on} className={`grid h-9 w-9 place-items-center rounded-full text-lg hover:bg-raised ${active ? 'text-accent' : 'text-ink'}`}>{children}</button>
 );
 
@@ -49,17 +50,19 @@ export function MobileControls() {
 export function MiniPlayer() {
   const s = usePlayer(), t = currentTrack(s);
   const [queueOpen, setQueueOpen] = useState(false);
-  const lyricsOpen = useUi((x) => x.lyricsOpen), toggleLyrics = useUi((x) => x.toggleLyrics);
+  const lyricsOpen = useUi((x) => x.lyricsOpen), toggleLyrics = useUi((x) => x.toggleLyrics), expanded = useUi((x) => x.expanded), setExpanded = useUi((x) => x.setExpanded);
+  const [ca, cb] = useArtworkColors(t?.artworkUrl, t?.id ?? '');
   if (!t) return null;
   const playing = s.status === 'playing';
   return (
     <>
       <footer aria-label="Player" className="fixed inset-x-0 bottom-14 z-30 border-t border-line bg-surface/95 backdrop-blur md:bottom-0 md:left-60">
+        <i aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${ca}, ${cb}, transparent)` }} />
         {s.notice && <p role="status" className="bg-amber-500/10 px-4 py-1 text-center text-xs text-amber-200">{s.notice}</p>}
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-3 py-2">
-          <Art url={t.artworkUrl} size={48} />
+          {expanded ? <div className="h-12 w-12 shrink-0" /> : <motion.button layoutId="np-art" onClick={() => setExpanded(true)} aria-label="Expand player" className="shrink-0 rounded-md"><Art url={t.artworkUrl} size={48} /></motion.button>}
           <div className="min-w-0 flex-1 md:flex-none md:w-56">
-            <p className="truncate text-sm font-medium">{t.title}</p>
+            <button onClick={() => setExpanded(true)} className="block max-w-full truncate text-left text-sm font-medium hover:underline">{t.title}</button>
             <p className="truncate text-xs text-dim"><ArtistLinks track={t} /></p>
           </div>
           <div className="flex flex-col items-center gap-1 md:flex-1">

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { asset } from '../api';
 import { playbackLabel } from '../lib';
 
-export function Art({ url, size = 48, className = '' }: { url?: string; size?: number; className?: string }) {
+export function Art({ url, size = 48, className = '' }: { url?: string; size?: number | string; className?: string }) {
   return url
     ? <img src={asset(url)} alt="" width={size} height={size} loading="lazy" className={`rounded-md object-cover bg-raised ${className}`} style={{ width: size, height: size }} />
     : <div aria-hidden className={`rounded-md bg-raised ${className}`} style={{ width: size, height: size }} />;

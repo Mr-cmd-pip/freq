@@ -28,7 +28,7 @@ behavior of the product, not an implementation.
 | Spotify | Catalog structure, navigation, search, playlists, persistent playback bar. Also an actual integration: Spotify Web API + Web Playback SDK (Personal tier; see README). | Spotify marks used are Spotify's official, unmodified assets under its design guidelines. |
 | Apple Music | Immersive lyrics, large type, word-by-word highlighting, duet layout. | Freq does not copy its visuals, typography or artwork. |
 | TIDAL | Editorial restraint and artwork-led presentation. | Direction only. |
-| Plexamp | Immersive now-playing and visualization (planned for the player stage). | Direction only. |
+| Plexamp | Immersive now-playing. Built: full-screen Now Playing with artwork-derived backdrop and a distraction-free mode. Audio visualization is not built. | Direction only. |
 | Roon | Rich album metadata and artist discovery. | Direction only. |
 | Musixmatch | Lyrics synchronization, translation, romanization. Optional integration exists (`MUSIXMATCH_KEY`) under their terms. | Direction + optional API client. |
 
