@@ -21,8 +21,8 @@ export function ErrorBanner({ errors, message }: { errors?: ProviderError[]; mes
 }
 
 /** Official Spotify marks (unmodified, from Spotify's design assets). Icon minimum size per guidelines: 21px; full logo: 70px wide. */
-export const SpotifyIcon = ({ size = 21, className = '', decorative = false }: { size?: number; className?: string; decorative?: boolean }) => <img src="/spotify/icon-white.svg" alt={decorative ? '' : 'Spotify'} width={size} height={size} className={className} />;
-export const SpotifyLogo = ({ height = 24, className = '' }: { height?: number; className?: string }) => <img src="/spotify/logo-full-white.svg" alt="Spotify" height={height} style={{ height, width: 'auto' }} className={className} />;
+export const SpotifyIcon = ({ size = 21, className = '', decorative = false }: { size?: number; className?: string; decorative?: boolean }) => <img src="/spotify/icon-white.svg" alt={decorative ? '' : 'Spotify'} width={size} height={size} style={{ minWidth: Math.max(size, 21), minHeight: Math.max(size, 21) }} className={`shrink-0 ${className}`} />; // never below Spotify's 21px minimum, even in a squeezed flex row
+export const SpotifyLogo = ({ height = 24, className = '' }: { height?: number; className?: string }) => <img src="/spotify/logo-full-white.svg" alt="Spotify" height={height} style={{ height, width: 'auto', minWidth: 70 }} className={`shrink-0 ${className}`} />; // never below Spotify's 70px minimum
 
 export const Badge = ({ track }: { track: Track }) => {
   const k = track.playback.kind;

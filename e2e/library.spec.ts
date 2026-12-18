@@ -210,6 +210,21 @@ test('[simulated Spotify] a merged Spotify+preview track still plays (as the pre
   await expect.poll(() => page.evaluate(() => window.__freq.time())).toBeGreaterThan(0.8);
 });
 
+test('[simulated Spotify] Spotify marks never shrink below Spotify’s minimums, even on a 320px phone', async ({ page }) => {
+  await simulateSpotify(page, { premium: true });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/search');
+  await page.getByLabel('Search songs or artists').fill('sim');
+  const icon = page.getByRole('link', { name: 'Open Sim Song 1 on Spotify' }).locator('img');
+  await expect(icon).toBeVisible();
+  const box = await icon.boundingBox();
+  expect(box!.width).toBeGreaterThanOrEqual(21); expect(box!.height).toBeGreaterThanOrEqual(21);
+  await page.goto('/library');
+  const logo = page.getByRole('region', { name: 'Spotify' }).locator('img[src$="logo-full-white.svg"]');
+  await expect(logo).toBeVisible();
+  expect((await logo.boundingBox())!.width).toBeGreaterThanOrEqual(70);
+});
+
 test('[simulated Spotify] Spotify tracks carry the official mark and a link back to Spotify; Credits shows the full logo', async ({ page }) => {
   await simulateSpotify(page, { premium: true });
   await page.route('**/api/providers', (r) => r.fulfill({ json: { offlineDemo: false, providers: [{ provider: 'spotify', label: 'Spotify', url: 'https://open.spotify.com' }] } }));
