@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, Reorder } from 'framer-motion';
 import { useArtworkColors } from './ArtBackdrop';
+import { IconLyrics, IconNext, IconPause, IconPlay, IconPrev, IconQueue, IconRepeat, IconShuffle } from './icons';
 import { fmt } from '../lib';
 import { playbackClock } from '../player/clockLoop';
 import { currentTrack, usePlayer } from '../player/store';
@@ -39,9 +40,9 @@ export function MobileControls() {
     <div className="relative z-10 border-t border-white/10 px-5 pb-5 pt-3 lg:hidden">
       <Seek />
       <div className="mt-1 flex items-center justify-center gap-2">
-        <Btn label="Previous track" onClick={s.prev}>⏮</Btn>
-        <button onClick={s.togglePlay} aria-label={s.status === 'playing' ? 'Pause playback' : 'Resume playback'} className="grid h-12 w-12 place-items-center rounded-full bg-white text-black">{s.status === 'playing' ? '❚❚' : '▶'}</button>
-        <Btn label="Next track" onClick={() => s.next()}>⏭</Btn>
+        <Btn label="Previous track" onClick={s.prev}><IconPrev /></Btn>
+        <button onClick={s.togglePlay} aria-label={s.status === 'playing' ? 'Pause playback' : 'Resume playback'} className="grid h-12 w-12 place-items-center rounded-full bg-white text-black">{s.status === 'playing' ? <IconPause /> : <IconPlay />}</button>
+        <Btn label="Next track" onClick={() => s.next()}><IconNext /></Btn>
       </div>
     </div>
   );
@@ -67,11 +68,11 @@ export function MiniPlayer() {
           </div>
           <div className="flex flex-col items-center gap-1 md:flex-1">
             <div className="flex items-center">
-              <Btn label="Shuffle" on={s.shuffle} active={s.shuffle} onClick={s.toggleShuffle}>⇄</Btn>
-              <Btn label="Previous" onClick={s.prev}>⏮</Btn>
-              <button onClick={s.togglePlay} aria-label={playing ? 'Pause' : 'Play'} className="mx-1 grid h-10 w-10 place-items-center rounded-full bg-ink text-bg">{s.status === 'loading' ? '…' : playing ? '❚❚' : '▶'}</button>
-              <Btn label="Next" onClick={() => s.next()}>⏭</Btn>
-              <Btn label={`Repeat: ${s.repeat}`} active={s.repeat !== 'off'} onClick={s.cycleRepeat}>{s.repeat === 'one' ? '↻1' : '↻'}</Btn>
+              <Btn label="Shuffle" on={s.shuffle} active={s.shuffle} onClick={s.toggleShuffle}><IconShuffle /></Btn>
+              <Btn label="Previous" onClick={s.prev}><IconPrev /></Btn>
+              <button onClick={s.togglePlay} aria-label={playing ? 'Pause' : 'Play'} className="mx-1 grid h-10 w-10 place-items-center rounded-full bg-ink text-bg">{s.status === 'loading' ? '…' : playing ? <IconPause size={18} /> : <IconPlay size={18} />}</button>
+              <Btn label="Next" onClick={() => s.next()}><IconNext /></Btn>
+              <Btn label={`Repeat: ${s.repeat}`} active={s.repeat !== 'off'} onClick={s.cycleRepeat}><IconRepeat one={s.repeat === 'one'} /></Btn>
             </div>
             <div className="hidden w-full max-w-xl md:block"><Seek /></div>
           </div>
@@ -79,8 +80,8 @@ export function MiniPlayer() {
             <label className="flex items-center gap-2 text-xs text-dim">Vol
               <input type="range" role="slider" min={0} max={1} step={0.01} value={s.volume} aria-label="Volume" onChange={(e) => s.setVolume(Number(e.target.value))} className="w-24 accent-[var(--color-accent)]" /></label>
           </div>
-          <Btn label="Lyrics" on={lyricsOpen} active={lyricsOpen} onClick={toggleLyrics}>♪</Btn>
-          <Btn label="Queue" on={queueOpen} active={queueOpen} onClick={() => setQueueOpen((o) => !o)}>☰</Btn>
+          <Btn label="Lyrics" on={lyricsOpen} active={lyricsOpen} onClick={toggleLyrics}><IconLyrics /></Btn>
+          <Btn label="Queue" on={queueOpen} active={queueOpen} onClick={() => setQueueOpen((o) => !o)}><IconQueue /></Btn>
         </div>
         <div className="px-3 pb-1 md:hidden"><Seek /></div>
       </footer>

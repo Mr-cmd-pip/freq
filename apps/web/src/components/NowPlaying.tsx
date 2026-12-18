@@ -6,6 +6,7 @@ import { currentTrack, usePlayer } from '../player/store';
 import { useUi } from '../player/ui';
 import { ArtBackdrop, useArtworkColors } from './ArtBackdrop';
 import { LyricsContent } from '../lyrics/LyricsContent';
+import { IconChevronDown, IconNext, IconPause, IconPlay, IconPrev, IconRepeat, IconShuffle } from './icons';
 import { LogoMark } from './Logo';
 import { Btn, Seek } from './MiniPlayer';
 import { Art, ArtistLinks } from './ui';
@@ -60,11 +61,11 @@ function Controls({ next, compactVolume = true }: { next?: Track; compactVolume?
     <div>
       <Seek />
       <div className="mt-3 flex items-center justify-center gap-1">
-        <Btn label="Shuffle" on={s.shuffle} active={s.shuffle} onClick={s.toggleShuffle}>⇄</Btn>
-        <Btn label="Previous" onClick={s.prev}>⏮</Btn>
-        <button onClick={s.togglePlay} aria-label={playing ? 'Pause' : 'Play'} className="mx-2 grid h-16 w-16 place-items-center rounded-full bg-white text-xl text-black">{s.status === 'loading' ? '…' : playing ? '❚❚' : '▶'}</button>
-        <Btn label="Next" onClick={() => s.next()}>⏭</Btn>
-        <Btn label={`Repeat: ${s.repeat}`} active={s.repeat !== 'off'} onClick={s.cycleRepeat}>{s.repeat === 'one' ? '↻1' : '↻'}</Btn>
+        <Btn label="Shuffle" on={s.shuffle} active={s.shuffle} onClick={s.toggleShuffle}><IconShuffle /></Btn>
+        <Btn label="Previous" onClick={s.prev}><IconPrev /></Btn>
+        <button onClick={s.togglePlay} aria-label={playing ? 'Pause' : 'Play'} className="mx-2 grid h-16 w-16 place-items-center rounded-full bg-white text-xl text-black">{s.status === 'loading' ? '…' : playing ? <IconPause size={26} /> : <IconPlay size={26} />}</button>
+        <Btn label="Next" onClick={() => s.next()}><IconNext /></Btn>
+        <Btn label={`Repeat: ${s.repeat}`} active={s.repeat !== 'off'} onClick={s.cycleRepeat}><IconRepeat one={s.repeat === 'one'} /></Btn>
       </div>
       {compactVolume && (
         <div className="mt-4 hidden items-center justify-end text-sm text-white/80 lg:flex">
@@ -123,7 +124,7 @@ function Overlay({ t }: { t: Track }) {
       <ArtBackdrop url={t.artworkUrl} seed={t.id} />
       <div className={`relative z-10 mx-auto flex max-w-6xl flex-col px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] ${lyricsView ? 'h-full' : 'min-h-full'}`}>
         <header className={`flex items-center justify-between py-2 ${fade}`}>
-          <button ref={closeBtn} onClick={() => setExpanded(false)} aria-label="Close player" className="grid h-10 w-10 place-items-center rounded-full text-xl hover:bg-white/10">⌄</button>
+          <button ref={closeBtn} onClick={() => setExpanded(false)} aria-label="Close player" className="grid h-10 w-10 place-items-center rounded-full text-xl hover:bg-white/10"><IconChevronDown size={22} /></button>
           <span className="text-sm text-white/80">Now playing</span>
           <span className="flex items-center gap-2">
             <button onClick={() => setLyricsView(!lyricsView)} aria-pressed={lyricsView} className={`rounded-full border px-3 py-1.5 text-sm hover:bg-white/10 ${lyricsView ? 'border-white bg-white/15' : 'border-white/40'}`}>Lyrics</button>

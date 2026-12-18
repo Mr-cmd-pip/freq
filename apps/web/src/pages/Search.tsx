@@ -3,7 +3,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { TrackList } from '../components/TrackList';
+import { PageHeader } from '../components/PageHeader';
 import { ErrorBanner } from '../components/ui';
+import { Link } from 'react-router-dom';
 import { useAsync } from '../hooks';
 
 type Quality = 'all' | 'playable' | 'full';
@@ -15,7 +17,7 @@ export default function Search() {
   const [sources, setSources] = useState<string[]>([]);
   const [quality, setQuality] = useState<Quality>('all');
   const [res, setRes] = useState<{ key: string; items: Track[]; errors: ProviderError[]; error?: string }>({ key: '', items: [], errors: [] });
-  const providers = useAsync(api.providers, 'providers').data?.providers ?? [];
+  const providersRes = useAsync(api.providers, 'providers'), providers = providersRes.data?.providers ?? [], noSources = !!providersRes.data && !providers.length;
 
   // Instant search: debounce keystrokes, cancel the in-flight request when a newer one starts.
   useEffect(() => {
@@ -38,7 +40,7 @@ export default function Search() {
   const chip = (on: boolean) => `rounded-full border px-3 py-1 text-sm ${on ? 'border-accent bg-accent/15 text-accent' : 'border-line text-dim hover:text-ink'}`;
   return (
     <div>
-      <h1 className="mb-4 text-3xl font-bold tracking-tight">Search</h1>
+      <PageHeader eyebrow="Catalog" title="Search" />
       <input id="global-search" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Songs or artists" aria-label="Search songs or artists" autoFocus
         className="mb-3 w-full max-w-xl rounded-xl border border-line bg-surface px-4 py-3 outline-none focus:border-accent" />
       <div className="mb-5 flex flex-wrap items-center gap-2" role="group" aria-label="Filters">
@@ -46,9 +48,10 @@ export default function Search() {
         <span className="mx-2 h-4 w-px bg-line" aria-hidden />
         {providers.map((p) => { const on = sources.includes(p.provider); return <button key={p.provider} aria-pressed={on} onClick={() => setSources((s) => (on ? s.filter((x) => x !== p.provider) : [...s, p.provider]))} className={chip(on)}>{p.label}</button>; })}
       </div>
+      {noSources && <p role="status" className="mb-4 rounded-lg border border-dashed border-line px-4 py-3 text-sm text-dim">No music sources are connected right now. <Link className="text-accent underline" to="/login">Sign in with Spotify</Link> to search its catalog, or <Link className="text-accent underline" to="/local">play your own files</Link>.</p>}
       <ErrorBanner message={state.error} errors={state.errors} />
       {state.loading && <p role="status" className="text-dim">Searching…</p>}
-      {!state.loading && q && !state.error && <p className="mb-2 text-sm text-dim" role="status">{shown.length} result{shown.length === 1 ? '' : 's'}</p>}
+      {!state.loading && q && !state.error && !noSources && <p className="mb-2 text-sm text-dim" role="status">{shown.length} result{shown.length === 1 ? '' : 's'}</p>}
       <TrackList tracks={shown} />
     </div>
   );

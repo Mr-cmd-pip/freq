@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { currentTrack, usePlayer } from '../player/store';
+import { IconFolder, IconHome, IconInfo, IconLibrary, IconSearch } from './icons';
 import { Logo } from './Logo';
 import { NowPlaying } from './NowPlaying';
 import { initMediaSession } from '../player/mediaSession';
@@ -11,7 +12,7 @@ import { MiniPlayer } from './MiniPlayer';
 import { LibraryToast, PlaylistPicker } from './LibraryControls';
 import { useSession } from '../session';
 
-const links = [['/', 'Home', '⌂'], ['/search', 'Search', '⌕'], ['/library', 'Library', '♫'], ['/local', 'Local files', '▤'], ['/credits', 'Credits', 'ⓘ']] as const;
+const links = [['/', 'Home', IconHome], ['/search', 'Search', IconSearch], ['/library', 'Library', IconLibrary], ['/local', 'Local files', IconFolder], ['/credits', 'Credits', IconInfo]] as const;
 
 export function Shell() {
   const nav = useNavigate();
@@ -26,8 +27,8 @@ export function Shell() {
     <div className={`flex h-full ${online ? '' : 'pt-8'}`}>
       <nav aria-label="Main" className="hidden w-60 shrink-0 flex-col gap-1 border-r border-line bg-surface p-4 md:flex">
         <button onClick={() => nav('/')} className="mb-6 text-left" aria-label="Freq — home"><Logo /></button>
-        {links.map(([to, label, icon]) => (
-          <NavLink key={to} to={to} end className={({ isActive }) => `rounded-lg px-3 py-2 ${isActive ? 'bg-raised text-ink' : 'text-dim hover:text-ink'}`}><span aria-hidden className="mr-2">{icon}</span>{label}</NavLink>
+        {links.map(([to, label, Icon]) => (
+          <NavLink key={to} to={to} end className={({ isActive }) => `flex items-center gap-3 rounded-lg px-3 py-2 ${isActive ? 'bg-raised text-ink' : 'text-dim hover:text-ink'}`}><Icon />{label}</NavLink>
         ))}
         <div className="mt-auto">{ready && (user
           ? <NavLink to="/library" className="mb-1 block truncate rounded-lg px-3 py-2 text-sm text-dim hover:text-ink" aria-label={`Account: ${user.displayName}`}>● {user.displayName}</NavLink>
@@ -41,8 +42,8 @@ export function Shell() {
       <MiniPlayer />
       <NowPlaying />
       <nav aria-label="Main (mobile)" className="fixed inset-x-0 bottom-0 z-30 flex h-14 border-t border-line bg-surface md:hidden">
-        {links.map(([to, label, icon]) => (
-          <NavLink key={to} to={to} end className={({ isActive }) => `flex flex-1 flex-col items-center justify-center text-xs ${isActive ? 'text-accent' : 'text-dim'}`}><span aria-hidden className="text-lg">{icon}</span>{label}</NavLink>
+        {links.map(([to, label, Icon]) => (
+          <NavLink key={to} to={to} end className={({ isActive }) => `flex flex-1 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'text-accent' : 'text-dim'}`}><Icon size={22} />{label}</NavLink>
         ))}
       </nav>
       {help && (

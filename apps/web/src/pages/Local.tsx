@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { PageHeader } from '../components/PageHeader';
 import { TrackList } from '../components/TrackList';
 import { useLocal } from '../local/store';
 import { ACCEPT } from '../local/names';
@@ -9,8 +10,7 @@ export default function LocalPage() {
   const take = async (list: FileList | null) => { if (!list?.length) return; setBusy(true); try { await add([...list]); } finally { setBusy(false); } };
   return (
     <div className="max-w-3xl">
-      <h1 className="text-3xl font-bold tracking-tight">Local files</h1>
-      <p className="mb-6 mt-1 text-dim">Play audio from your device with your own <code className="font-mono text-sm">.lrc</code> or <code className="font-mono text-sm">.ttml</code> lyrics. Files stay on this device: nothing is uploaded, and they’re forgotten when you close the tab.</p>
+      <PageHeader eyebrow="On this device" title="Local files" subtitle={<>Play audio from your device with your own <code className="font-mono text-sm">.lrc</code> or <code className="font-mono text-sm">.ttml</code> lyrics. Files stay on this device: nothing is uploaded, and they’re forgotten when you close the tab.</>} />
       <div onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); void take(e.dataTransfer.files); }}
         className={`mb-6 rounded-xl border border-dashed p-8 text-center ${over ? 'border-accent bg-accent/10' : 'border-line bg-surface'}`}>
         <p className="mb-3 text-dim">Drop audio files here, with lyric files named the same (<span className="font-mono text-sm">Song.mp3</span> + <span className="font-mono text-sm">Song.lrc</span>)</p>

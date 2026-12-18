@@ -1,19 +1,19 @@
 {
-  "frames": 503,
-  "p50": 16.699999999999818,
-  "p95": 33.30000000000018,
-  "p99": 33.40000000000009,
-  "max": 33.400000000000546,
-  "over20": 37,
-  "avgFps": 55.890751913952684,
-  "tStart": 4.529843,
-  "tEnd": 13.559876,
+  "frames": 237,
+  "p50": 33.30000000000109,
+  "p95": 66.70000000000073,
+  "p99": 116.70000000000073,
+  "max": 183.39999999999964,
+  "over20": 181,
+  "avgFps": 26.334503755722483,
+  "tStart": 4.584849,
+  "tEnd": 13.605288,
   "scriptMsPerFrame": {
-    "samples": 506,
+    "samples": 248,
     "p50": 0.1,
-    "p95": 0.7,
-    "max": 4.6
+    "p95": 1.8,
+    "max": 18.2
   },
-  "lineRendersDuringRun": 0,
+  "lineRendersDuringRun": 36,
   "note": "headless Chromium (software compositing), 1280x800, demo TTML track, 9s covering 3+ line changes and backing vocals"
 }

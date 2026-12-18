@@ -1,12 +1,13 @@
 import type { ProviderError, Track } from '@freq/shared';
 import { Link } from 'react-router-dom';
 import { asset } from '../api';
+import { LogoMark } from './Logo';
 import { playbackLabel } from '../lib';
 
 export function Art({ url, size = 48, className = '' }: { url?: string; size?: number | string; className?: string }) {
   return url
     ? <img src={asset(url)} alt="" width={size} height={size} loading="lazy" className={`rounded-md object-cover bg-raised ${className}`} style={{ width: size, height: size }} />
-    : <div aria-hidden className={`rounded-md bg-raised ${className}`} style={{ width: size, height: size }} />;
+    : <div aria-hidden className={`grid place-items-center rounded-md bg-gradient-to-br from-raised to-surface text-white/20 ${className}`} style={{ width: size, height: size }}>{typeof size === 'number' && size >= 40 && <LogoMark size={Math.round(size * 0.42)} />}</div>;
 }
 
 /** Provider failures are shown, never swallowed. */

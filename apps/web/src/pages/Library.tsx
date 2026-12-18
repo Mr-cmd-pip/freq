@@ -1,3 +1,4 @@
+import { Empty } from '../components/EmptyState';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { api, type SpotifyLibrary } from '../api';
@@ -48,27 +49,27 @@ export default function Library() {
   if (!lib.loaded) return <Spinner />;
   return (
     <div>
-      <header className="mb-2 flex flex-wrap items-center justify-between gap-2"><h1 className="text-3xl font-bold tracking-tight">Your library</h1>
+      <header className="mb-2 flex flex-wrap items-end justify-between gap-2"><div><p className="mb-2 font-mono text-[11px] uppercase tracking-[0.18em] text-dim">Your music</p><h1 className="text-4xl font-extrabold tracking-tight">Your library</h1></div>
         <p className="text-sm text-dim">{user.displayName} <button onClick={async () => { await logout(); nav('/'); }} className="ml-2 underline hover:text-ink">Sign out</button></p></header>
 
       <H>Playlists</H>
       <form className="mb-3 flex max-w-sm gap-2" onSubmit={async (e) => { e.preventDefault(); if (!name.trim()) return; const p = await lib.createPlaylist(name); if (p) { setName(''); nav(`/me/playlist/${p.id}`); } }}>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} placeholder="New playlist name" aria-label="New playlist name" className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2" />
-        <button disabled={!name.trim()} className="rounded-lg bg-accent px-4 font-semibold text-bg disabled:opacity-40">Create</button>
+        <button disabled={!name.trim()} className="rounded-lg bg-accent px-4 font-semibold text-bg disabled:bg-raised disabled:text-dim">Create</button>
       </form>
       <ul aria-label="Your playlists" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {lib.playlists.map((p) => <li key={p.id}><Link to={`/me/playlist/${p.id}`} className="block rounded-lg border border-line bg-surface px-4 py-3 hover:bg-raised"><span className="block truncate font-medium">{p.name}</span><span className="text-sm text-dim">{p.trackCount} {p.trackCount === 1 ? 'track' : 'tracks'}</span></Link></li>)}
       </ul>
-      {!lib.playlists.length && <p className="text-sm text-dim">No playlists yet.</p>}
+      {!lib.playlists.length && <Empty>No playlists yet.</Empty>}
 
       <H>Liked songs</H>
-      {lib.likes.length ? <><button onClick={() => play(lib.likes, 0)} className="mb-2 rounded-full bg-accent px-5 py-1.5 font-semibold text-bg">Play all</button><TrackList tracks={lib.likes} /></> : <p className="text-sm text-dim">Tap ♡ on any track to save it here.</p>}
+      {lib.likes.length ? <><button onClick={() => play(lib.likes, 0)} className="mb-2 rounded-full bg-accent px-5 py-1.5 font-semibold text-bg">Play all</button><TrackList tracks={lib.likes} /></> : <Empty>Tap ♡ on any track to save it here.</Empty>}
 
       <H>Saved albums</H>
-      {lib.albums.length ? <div className="-mx-2 flex gap-2 overflow-x-auto">{lib.albums.map((a) => <AlbumCard key={a.id} a={a} />)}</div> : <p className="text-sm text-dim">Use “Save album” on an album page.</p>}
+      {lib.albums.length ? <div className="-mx-2 flex gap-2 overflow-x-auto">{lib.albums.map((a) => <AlbumCard key={a.id} a={a} />)}</div> : <Empty>Use “Save album” on an album page.</Empty>}
 
       <H>Recently played</H>
-      {lib.history.length ? <TrackList tracks={lib.history} /> : <p className="text-sm text-dim">Tracks you play will show up here.</p>}
+      {lib.history.length ? <TrackList tracks={lib.history} /> : <Empty>Tracks you play will show up here.</Empty>}
 
       <SpotifySection />
     </div>
