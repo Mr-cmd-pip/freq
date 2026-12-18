@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app';
 import { loadConfig } from '../src/config';
-import { Http, HttpError } from '../src/http';
+import { Http } from '../src/http';
 import { MockProvider } from '../src/providers/mock';
 import { SpotifyProvider } from '../src/providers/spotify';
-import { fakeHttp } from './helpers';
+import { eq } from 'drizzle-orm';
+import { encrypt } from '../src/auth';
+import { users } from '../src/schema';
+import { fakeHttp, freshDb } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const sTrack = (o: any = {}) => ({ id: 'T1', name: 'Song', uri: 'spotify:track:T1', type: 'track', duration_ms: 215_000, explicit: false, external_ids: { isrc: 'USX1' },
@@ -58,33 +61,34 @@ describe('SpotifyProvider', () => {
 });
 
 // ── server routes ──
-const cfg = { ...loadConfig({}), offlineDemo: true, dbPath: ':memory:', spotifyClientId: 'CID', spotifyRedirectUri: 'http://127.0.0.1:5173/spotify/callback', sessionSecret: 'test-secret' };
+const cfg = { ...loadConfig({}), offlineDemo: true, spotifyClientId: 'CID', spotifyRedirectUri: 'http://127.0.0.1:5173/spotify/callback', sessionSecret: 'test-secret' };
 const VERIFIER = 'v'.repeat(64);
-const setup = (routes: Record<string, unknown>) => {
+const setup = async (routes: Record<string, unknown>) => {
   const f = fakeHttp({ ...routes });
-  const app = buildApp(cfg, [new MockProvider()], { spotifyHttp: f.http });
+  const db = await freshDb();
+  const app = buildApp(cfg, db, [new MockProvider()], { spotifyHttp: f.http });
   const call = async (method: string, url: string, token?: string, body?: unknown) => {
-    const r = await app.inject({ method: method as 'GET', url, headers: token ? { authorization: `Bearer ${token}` } : {}, payload: body as object });
-    return { status: r.statusCode, body: r.json() as any, headers: r.headers };
+    const r = await app.request(url, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, body: body !== undefined ? JSON.stringify(body) : undefined });
+    return { status: r.status, body: (await r.json().catch(() => ({}))) as any, headers: Object.fromEntries(r.headers) as Record<string, string> };
   };
   const link = (token?: string) => call('POST', '/api/auth/spotify', token, { code: 'CODE', codeVerifier: VERIFIER, redirectUri: cfg.spotifyRedirectUri });
-  return { app, call, link, ...f };
+  return { app, db, call, link, ...f };
 };
 const tokenOk = { access_token: 'ACCESS', refresh_token: 'REFRESH', expires_in: 3600 };
 const ME = { id: 'sp_user', display_name: 'Spot Fan' };
 
 describe('Spotify auth + routes', () => {
   it('/api/config exposes only the public client id & redirect uri', async () => {
-    const { call } = setup({});
-    expect((await call('GET', '/api/config')).body).toEqual({ spotify: { clientId: 'CID', redirectUri: cfg.spotifyRedirectUri } });
-    const off = buildApp({ ...cfg, spotifyClientId: undefined }, [new MockProvider()]);
-    expect((await off.inject('/api/config')).json()).toEqual({ spotify: null });
+    const { call } = await setup({});
+    expect((await call('GET', '/api/config')).body).toEqual({ spotify: { clientId: 'CID', redirectUri: cfg.spotifyRedirectUri }, demo: true });
+    for (const off of [{ ...cfg, spotifyClientId: undefined }, { ...cfg, sessionSecret: undefined }]) // no client id, or no secret to encrypt tokens with: Spotify stays off
+      expect((await (await buildApp(off, await freshDb(), [new MockProvider()]).request('/api/config')).json())).toEqual({ spotify: null, demo: true });
   });
   it('PKCE login: sends code_verifier + client_id (no secret), creates an account, issues a Freq session; refresh token stored encrypted', async () => {
-    const { call, link, inits } = setup({ 'accounts.spotify.com/api/token': tokenOk, 'api.spotify.com/v1/me': ME });
+    const { call, link, inits } = await setup({ 'accounts.spotify.com/api/token': tokenOk, 'api.spotify.com/v1/me': ME });
     const r = await link();
     expect(r.status).toBe(200);
-    expect(r.body.user).toMatchObject({ displayName: 'Spot Fan', spotifyLinked: true, email: null });
+    expect(r.body.user).toMatchObject({ displayName: 'Spot Fan', spotifyLinked: true });
     const body = new URLSearchParams(inits[0]!.body as string);
     expect(Object.fromEntries(body)).toEqual({ grant_type: 'authorization_code', code: 'CODE', redirect_uri: cfg.spotifyRedirectUri, client_id: 'CID', code_verifier: VERIFIER });
     expect(JSON.stringify(r.body)).not.toMatch(/REFRESH|ACCESS/);                         // never returned to the browser
@@ -92,21 +96,20 @@ describe('Spotify auth + routes', () => {
     expect((await link()).body.user.id).toBe(r.body.user.id);                               // same Spotify account -> same user
   });
   it('rejects bad input, wrong redirect uri, and surfaces an expired code clearly', async () => {
-    const { call, link } = setup({ 'accounts.spotify.com/api/token': () => new Response('{"error":"invalid_grant"}', { status: 400 }) });
+    const { call, link } = await setup({ 'accounts.spotify.com/api/token': () => new Response('{"error":"invalid_grant"}', { status: 400 }) });
     expect((await call('POST', '/api/auth/spotify', undefined, { code: 'c', codeVerifier: 'short', redirectUri: cfg.spotifyRedirectUri })).status).toBe(400);
     expect((await call('POST', '/api/auth/spotify', undefined, { code: 'c', codeVerifier: VERIFIER, redirectUri: 'https://evil.example/cb' })).status).toBe(400);
     const r = await link(); expect(r.status).toBe(400); expect(r.body.error).toMatch(/expired|already used/);
   });
   it('signed-in users can link Spotify; a Spotify account can’t be linked to two Freq accounts', async () => {
-    const { call, link } = setup({ 'accounts.spotify.com/api/token': tokenOk, 'api.spotify.com/v1/me': ME });
-    const a = (await call('POST', '/api/auth/register', undefined, { email: 'a@example.com', password: 'correct horse' })).body;
-    const b = (await call('POST', '/api/auth/register', undefined, { email: 'b@example.com', password: 'correct horse' })).body;
+    const { call, link } = await setup({ 'accounts.spotify.com/api/token': tokenOk, 'api.spotify.com/v1/me': ME });
+    const a = (await call('POST', '/api/auth/demo', undefined, { name: 'A' })).body, b = (await call('POST', '/api/auth/demo', undefined, { name: 'B' })).body;
     const linked = await link(a.token);
-    expect(linked.body.user).toMatchObject({ id: a.user.id, email: 'a@example.com', spotifyLinked: true }); expect(linked.body.token).toBe(a.token);
+    expect(linked.body.user).toMatchObject({ id: a.user.id, displayName: 'A', spotifyLinked: true }); expect(linked.body.token).toBe(a.token);
     expect((await link(b.token)).status).toBe(409);
   });
   it('/spotify/token refreshes with the stored token, caches until near expiry, and rotates refresh tokens', async () => {
-    const { call, link, calls, inits } = setup({ 'accounts.spotify.com/api/token': (() => { let n = 0; return () => new Response(JSON.stringify(n++ === 0 ? tokenOk : { access_token: 'ACCESS2', refresh_token: 'ROTATED', expires_in: 3600 })); })(), 'api.spotify.com/v1/me': ME });
+    const { call, link, calls, inits } = await setup({ 'accounts.spotify.com/api/token': (() => { let n = 0; return () => new Response(JSON.stringify(n++ === 0 ? tokenOk : { access_token: 'ACCESS2', refresh_token: 'ROTATED', expires_in: 3600 })); })(), 'api.spotify.com/v1/me': ME });
     const { body } = await link();
     const t1 = await call('GET', '/api/spotify/token', body.token);
     expect(t1.body).toEqual({ accessToken: 'ACCESS2' }); expect(t1.headers['cache-control']).toBe('no-store');
@@ -114,22 +117,39 @@ describe('Spotify auth + routes', () => {
     await call('GET', '/api/spotify/token', body.token);
     expect(calls.filter((c) => c.includes('/api/token'))).toHaveLength(2);                   // exchange + one refresh; second call served from cache
   });
+  it('lost rotation race: if another isolate rotated the refresh token meanwhile, retry with the stored one instead of disconnecting', async () => {
+    let n = 0; const holder: { db?: Awaited<ReturnType<typeof freshDb>> } = {};
+    const { call, link, db, inits } = await setup({ 'accounts.spotify.com/api/token': async () => {
+      if (n++ === 0) return new Response(JSON.stringify(tokenOk));                 // login exchange
+      if (n === 2) { // refresh with the OLD token: meanwhile another isolate rotated it (write lands mid-request), so Spotify rejects ours
+        await holder.db!.update(users).set({ spotifyRefreshEnc: await encrypt('test-secret', 'ROTATED') }).where(eq(users.spotifyId, 'sp_user')).run();
+        return new Response('{"error":"invalid_grant"}', { status: 400 });
+      }
+      return new Response(JSON.stringify({ access_token: 'ACCESS3', expires_in: 3600 }));  // retry with the new token
+    }, 'api.spotify.com/v1/me': ME });
+    holder.db = db;
+    const { body } = await link();
+    const r = await call('GET', '/api/spotify/token', body.token);
+    expect(r.status).toBe(200); expect(r.body).toEqual({ accessToken: 'ACCESS3' });
+    expect(new URLSearchParams(inits[inits.length - 1]!.body as string).get('refresh_token')).toBe('ROTATED');
+    expect((await call('GET', '/api/spotify/token', body.token)).status).toBe(200);       // still connected
+  });
   it('a revoked refresh token disconnects cleanly with a reconnect message', async () => {
     let n = 0;
-    const { call, link } = setup({ 'accounts.spotify.com/api/token': () => (n++ === 0 ? new Response(JSON.stringify(tokenOk)) : new Response('{"error":"invalid_grant"}', { status: 400 })), 'api.spotify.com/v1/me': ME });
+    const { call, link } = await setup({ 'accounts.spotify.com/api/token': () => (n++ === 0 ? new Response(JSON.stringify(tokenOk)) : new Response('{"error":"invalid_grant"}', { status: 400 })), 'api.spotify.com/v1/me': ME });
     const { body } = await link();
     const r = await call('GET', '/api/spotify/token', body.token);
     expect(r.status).toBe(401); expect(r.body.error).toMatch(/reconnect/i);
     expect((await call('GET', '/api/spotify/token', body.token)).status).toBe(401);          // refresh token was cleared
   });
   it('token / library / play need a session and a linked Spotify', async () => {
-    const { call } = setup({});
+    const { call } = await setup({});
     for (const [m, u] of [['GET', '/api/spotify/token'], ['GET', '/api/spotify/library'], ['POST', '/api/spotify/play']] as const) expect((await call(m, u)).status).toBe(401);
-    const { body } = await call('POST', '/api/auth/register', undefined, { email: 'a@example.com', password: 'correct horse' });
+    const { body } = await call('POST', '/api/auth/demo', undefined, { name: 'A' });
     expect((await call('GET', '/api/spotify/token', body.token)).status).toBe(409);
   });
   it('library: returns what worked and reports what failed (403 in Development Mode) instead of hiding it', async () => {
-    const { call, link } = setup({ 'accounts.spotify.com/api/token': tokenOk, 'api.spotify.com/v1/me/tracks': { items: [{ track: sTrack() }] }, 'api.spotify.com/v1/me/albums': () => new Response('{}', { status: 403 }),
+    const { call, link } = await setup({ 'accounts.spotify.com/api/token': tokenOk, 'api.spotify.com/v1/me/tracks': { items: [{ track: sTrack() }] }, 'api.spotify.com/v1/me/albums': () => new Response('{}', { status: 403 }),
       'api.spotify.com/v1/me/playlists': { items: [{ id: 'P1', name: 'Mix', images: [], tracks: { total: 12 } }] }, 'api.spotify.com/v1/me': ME });
     const { body } = await link();
     const lib = (await call('GET', '/api/spotify/library', body.token)).body;
@@ -137,7 +157,7 @@ describe('Spotify auth + routes', () => {
     expect(lib.errors).toEqual([{ provider: 'spotify', status: 403, message: expect.stringMatching(/Development Mode/) }]);
   });
   it('search includes Spotify only for connected users, uncached; other users never see it', async () => {
-    const { call, link, calls } = setup({ 'accounts.spotify.com/api/token': tokenOk, 'api.spotify.com/v1/me': ME, 'api.spotify.com/v1/search': { tracks: { items: [sTrack({ name: 'glass hours' })] } } });
+    const { call, link, calls } = await setup({ 'accounts.spotify.com/api/token': tokenOk, 'api.spotify.com/v1/me': ME, 'api.spotify.com/v1/search': { tracks: { items: [sTrack({ name: 'glass hours' })] } } });
     const anon = (await call('GET', '/api/search?q=glass')).body;
     expect(anon.items.every((t: any) => t.provider === 'mock')).toBe(true);
     const { body } = await link();
@@ -149,7 +169,7 @@ describe('Spotify auth + routes', () => {
     expect((await call('GET', '/api/providers')).body.providers.map((p: any) => p.provider)).not.toContain('spotify');
   });
   it('spotify ids without a connected account -> 401 with a clear message; Spotify 429 passes Retry-After through', async () => {
-    const { call, link } = setup({ 'accounts.spotify.com/api/token': tokenOk, 'api.spotify.com/v1/me': ME, 'api.spotify.com/v1/albums': () => new Response('{}', { status: 429, headers: { 'retry-after': '45' } }) });
+    const { call, link } = await setup({ 'accounts.spotify.com/api/token': tokenOk, 'api.spotify.com/v1/me': ME, 'api.spotify.com/v1/albums': () => new Response('{}', { status: 429, headers: { 'retry-after': '45' } }) });
     const noLink = await call('GET', '/api/albums/spotify:album:X'); expect(noLink.status).toBe(401); expect(noLink.body.error).toMatch(/Connect your Spotify/);
     const { body } = await link();
     const r = await call('GET', '/api/albums/spotify:album:X', body.token);
@@ -157,7 +177,7 @@ describe('Spotify auth + routes', () => {
   });
   it('play proxy validates the uri, forwards to the Web API with the user’s token, and explains 403/404', async () => {
     let status = 204;
-    const { call, link, calls, inits } = setup({ '/v1/me/player/play': () => new Response(null, { status }), 'accounts.spotify.com/api/token': tokenOk, 'api.spotify.com/v1/me': ME });
+    const { call, link, calls, inits } = await setup({ '/v1/me/player/play': () => new Response(null, { status }), 'accounts.spotify.com/api/token': tokenOk, 'api.spotify.com/v1/me': ME });
     const { body } = await link();
     expect((await call('POST', '/api/spotify/play', body.token, { deviceId: 'd', uri: 'spotify:track:../../x' })).status).toBe(400);
     expect((await call('POST', '/api/spotify/play', body.token, { deviceId: 'dev1', uri: 'spotify:track:T1', positionMs: 5000 })).status).toBe(200);
@@ -165,17 +185,5 @@ describe('Spotify auth + routes', () => {
     expect(calls[i]).toContain('device_id=dev1'); expect(inits[i]!.method).toBe('PUT'); expect(JSON.parse(inits[i]!.body as string)).toEqual({ uris: ['spotify:track:T1'], position_ms: 5000 });
     status = 403; expect((await call('POST', '/api/spotify/play', body.token, { deviceId: 'dev1', uri: 'spotify:track:T1' })).body.error).toMatch(/Premium/);
     status = 404; expect((await call('POST', '/api/spotify/play', body.token, { deviceId: 'dev1', uri: 'spotify:track:T1' })).status).toBe(404);
-  });
-  it('disconnect: refuses for Spotify-only accounts, works when an email exists', async () => {
-    const { call, link } = setup({ 'accounts.spotify.com/api/token': tokenOk, 'api.spotify.com/v1/me': ME });
-    expect((await call('DELETE', '/api/spotify', (await link()).body.token)).status).toBe(400);
-    const a = (await call('POST', '/api/auth/register', undefined, { email: 'a@example.com', password: 'correct horse' })).body;
-    // fresh Spotify id to avoid the 409 above
-    const f2 = setup({ 'accounts.spotify.com/api/token': tokenOk, 'api.spotify.com/v1/me': ME });
-    const a2 = (await f2.call('POST', '/api/auth/register', undefined, { email: 'a@example.com', password: 'correct horse' })).body;
-    await f2.link(a2.token);
-    expect((await f2.call('DELETE', '/api/spotify', a2.token)).status).toBe(200);
-    expect((await f2.call('GET', '/api/me', a2.token)).body.user.spotifyLinked).toBe(false);
-    void a; void HttpError;
   });
 });

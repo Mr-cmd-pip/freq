@@ -1,71 +1,44 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
-import { promisify } from 'node:util';
 import { and, eq, gt } from 'drizzle-orm';
-import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Db } from './db';
 import { sessions, users } from './schema';
 
-const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
+// Web Crypto only (no node:crypto): identical on Workers and Node. No password hashing exists: accounts are Spotify (or the offline demo).
 const DAY = 86_400_000;
 export const SESSION_TTL = 30 * DAY;
+const enc = new TextEncoder();
+const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const rand = (n: number) => crypto.getRandomValues(new Uint8Array(n));
+const sha = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)))].map((x) => x.toString(16).padStart(2, '0')).join('');
 
-export async function hashPassword(pw: string): Promise<string> {
-  const salt = randomBytes(16);
-  return `scrypt$${salt.toString('base64')}$${(await scrypt(pw, salt, 64)).toString('base64')}`;
-}
-export async function verifyPassword(pw: string, stored: string | null): Promise<boolean> {
-  // always do the work, even for unknown users, so response time doesn't reveal which emails exist
-  const [, saltB64, hashB64] = (stored ?? 'scrypt$AAAAAAAAAAAAAAAAAAAAAA==$' + 'A'.repeat(86) + '==').split('$');
-  const expected = Buffer.from(hashB64!, 'base64');
-  const got = await scrypt(pw, Buffer.from(saltB64!, 'base64'), expected.length);
-  return !!stored && got.length === expected.length && timingSafeEqual(got, expected);
-}
-
-const sha = (s: string) => createHash('sha256').update(s).digest('hex');
-export function createSession(db: Db, userId: number, now = Date.now()): string {
-  const token = randomBytes(32).toString('base64url');
-  db.insert(sessions).values({ tokenHash: sha(token), userId, expiresAt: now + SESSION_TTL }).run();
+export async function createSession(db: Db, userId: number, now = Date.now()): Promise<string> {
+  const token = b64url(rand(32));
+  await db.insert(sessions).values({ tokenHash: await sha(token), userId, expiresAt: now + SESSION_TTL }).run(); // only the hash is stored
   return token;
 }
-export function destroySession(db: Db, token: string) { db.delete(sessions).where(eq(sessions.tokenHash, sha(token))).run(); }
+export async function destroySession(db: Db, token: string) { await db.delete(sessions).where(eq(sessions.tokenHash, await sha(token))).run(); }
 
 export type User = typeof users.$inferSelect;
-export const publicUser = (u: User) => ({ id: u.id, email: u.email, displayName: u.displayName, spotifyLinked: !!u.spotifyId });
+export const publicUser = (u: User) => ({ id: u.id, displayName: u.displayName, spotifyLinked: !!u.spotifyId });
 
-export function bearer(req: FastifyRequest): string | null {
-  const h = req.headers.authorization;
+export function bearer(req: Request): string | null {
+  const h = req.headers.get('authorization');
   return h?.startsWith('Bearer ') ? h.slice(7) : null;
 }
-export function userFromRequest(db: Db, req: FastifyRequest, now = Date.now()): User | null {
+export async function userFromRequest(db: Db, req: Request, now = Date.now()): Promise<User | null> {
   const t = bearer(req); if (!t) return null;
-  const row = db.select({ u: users }).from(sessions).innerJoin(users, eq(users.id, sessions.userId))
-    .where(and(eq(sessions.tokenHash, sha(t)), gt(sessions.expiresAt, now))).get();
+  const row = await db.select({ u: users }).from(sessions).innerJoin(users, eq(users.id, sessions.userId))
+    .where(and(eq(sessions.tokenHash, await sha(t)), gt(sessions.expiresAt, now))).get();
   return row?.u ?? null;
 }
-export function requireUser(db: Db, req: FastifyRequest, reply: FastifyReply): User | null {
-  const u = userFromRequest(db, req);
-  if (!u) reply.code(401).send({ error: 'Please sign in.' });
-  return u;
-}
 
-/** Fixed-window limiter for credential endpoints. In-memory: per-process, fine for one instance; use Redis if you scale out. */
-export function createLimiter(max: number, windowMs: number, now: () => number = Date.now) {
-  const hits = new Map<string, { n: number; reset: number }>();
-  return (key: string): boolean => {
-    const t = now(), h = hits.get(key);
-    if (!h || h.reset <= t) { hits.set(key, { n: 1, reset: t + windowMs }); if (hits.size > 5000) for (const [k, v] of hits) if (v.reset <= t) hits.delete(k); return true; }
-    return ++h.n <= max;
-  };
+/** AES-256-GCM (Web Crypto) for the stored Spotify refresh token. Key = SHA-256(secret). */
+const aesKey = async (secret: string) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', enc.encode(secret)), 'AES-GCM', false, ['encrypt', 'decrypt']);
+export async function encrypt(secret: string, plain: string): Promise<string> {
+  const iv = rand(12), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aesKey(secret), enc.encode(plain)));
+  return `${b64url(iv)}.${b64url(ct)}`; // ct includes the auth tag
 }
-
-/** AES-256-GCM for the stored Spotify refresh token. */
-const key = (secret: string) => createHash('sha256').update(secret).digest();
-export function encrypt(secret: string, plain: string): string {
-  const iv = randomBytes(12), c = createCipheriv('aes-256-gcm', key(secret), iv), ct = Buffer.concat([c.update(plain, 'utf8'), c.final()]);
-  return [iv, c.getAuthTag(), ct].map((b) => b.toString('base64url')).join('.');
-}
-export function decrypt(secret: string, enc: string): string {
-  const [iv, tag, ct] = enc.split('.').map((p) => Buffer.from(p, 'base64url')) as [Buffer, Buffer, Buffer];
-  const d = createDecipheriv('aes-256-gcm', key(secret), iv); d.setAuthTag(tag);
-  return Buffer.concat([d.update(ct), d.final()]).toString('utf8');
+export async function decrypt(secret: string, blob: string): Promise<string> {
+  const [iv, ct] = blob.split('.').map(unb64url) as [Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>];
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await aesKey(secret), ct));
 }

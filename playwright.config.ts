@@ -10,7 +10,8 @@ export default defineConfig({
   ], timeout: 60_000, retries: 0, reporter: [['list']],
   use: { baseURL: 'http://localhost:5173', launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] }, trace: 'retain-on-failure' },
   webServer: [
-    { command: 'OFFLINE_DEMO=true DATABASE_PATH=:memory: PORT=8787 npm run start -w @freq/api', url: 'http://localhost:8787/api/health', reuseExistingServer: false },
+    // The API runs as the real Pages Function (workerd + local D1), with a fresh database each run.
+    { command: 'rm -rf .wrangler/e2e && mkdir -p apps/web/dist && npx wrangler d1 migrations apply DB --local --persist-to .wrangler/e2e && npx wrangler pages dev apps/web/dist --port 8787 --persist-to .wrangler/e2e --binding OFFLINE_DEMO=true', url: 'http://127.0.0.1:8787/api/health', reuseExistingServer: false, timeout: 120_000 },
     { command: 'npx vite build --mode e2e && npx vite preview --mode e2e --port 4173 --strictPort --host 127.0.0.1', cwd: 'apps/web', url: 'http://127.0.0.1:4173', reuseExistingServer: false, timeout: 120_000 },
     { command: 'npx vite --mode e2e --port 5173 --strictPort', cwd: 'apps/web', url: 'http://localhost:5173', reuseExistingServer: false },
   ],

@@ -1,0 +1,27 @@
+# Local development secrets/settings for `wrangler pages dev`. Copy to .dev.vars (gitignored). Never commit .dev.vars.
+# In production these are Cloudflare Pages settings: variables via the dashboard or wrangler.toml [vars], secrets via `wrangler pages secret put`.
+
+# Run with only the built-in demo catalog + synthesized audio, and enable the demo sign-in (no network, no Spotify needed)
+OFFLINE_DEMO=false
+
+# Jamendo full-length Creative Commons tracks. Free client id: https://devportal.jamendo.com
+JAMENDO_CLIENT_ID=
+# Audius is keyless; set to false to disable
+AUDIUS_ENABLED=true
+# MusicBrainz asks for contact info in the User-Agent (a URL or email you control). Not sent anywhere else.
+MB_CONTACT=
+# Optional Musixmatch fallback (plain text only on the free tier)
+MUSIXMATCH_API_KEY=
+# Where the "Report lyrics / DMCA" link goes. Default is the in-app /report page; set to your own form or mailto.
+REPORT_URL=
+
+# --- Accounts = Spotify (there are no passwords) ---
+# Spotify app Client ID (PKCE: there is NO client secret). https://developer.spotify.com/dashboard
+SPOTIFY_CLIENT_ID=
+# Must exactly match a Redirect URI registered in the dashboard. Spotify rejects "localhost": use 127.0.0.1 in dev.
+SPOTIFY_REDIRECT_URI=http://127.0.0.1:5173/spotify/callback
+# Encrypts stored Spotify refresh tokens (AES-256-GCM). REQUIRED for Spotify; openssl rand -hex 32. Keep it stable: changing it makes users reconnect.
+SESSION_SECRET=
+
+# --- Web (build-time, optional) ---
+# VITE_REPORT_EMAIL=you@example.com   (shown on /report)

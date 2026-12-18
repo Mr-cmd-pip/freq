@@ -1,0 +1,16 @@
+name = "freq"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "apps/web/dist"
+
+# Create with:  npx wrangler d1 create freq   then paste the database_id below.
+# (Local dev/tests use a local miniflare D1; the id is only used for remote.)
+[[d1_databases]]
+binding = "DB"
+database_name = "freq"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Non-secret settings. Secrets (SESSION_SECRET) go in with `wrangler pages secret put`. Local dev values: .dev.vars
+[vars]
+AUDIUS_ENABLED = "true"

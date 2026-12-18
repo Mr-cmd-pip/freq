@@ -2,18 +2,17 @@
 
 Web music streaming: Spotify-style catalog, Apple Music-style synced lyrics. See [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> Status: **Stage 4 of 4 done** — catalog, search, playback, synced lyrics, accounts, library, playlists, Spotify, installable PWA, deploy docs. See *Known limits* at the bottom.
+> Status: **Stage 4 of 4 done** — catalog, search, playback, synced lyrics, Spotify accounts, library, playlists, installable PWA, Cloudflare Pages + D1 deploy. See *Known limits* at the bottom.
 
 ## Run
 
 ```bash
 npm install
-cp .env.example .env          # optional — works with no keys
-npm run dev                   # API :8787 + web http://127.0.0.1:5173 (127.0.0.1 so Spotify's redirect URI is allowed)
-OFFLINE_DEMO=true npm run dev # demo catalog with synthesized audio, no network
+cp .dev.vars.example .dev.vars   # optional — the app works with no keys
+npm run dev                      # API (wrangler pages dev, local D1) :8787 + web http://127.0.0.1:5173
 ```
 
-Requires Node ≥ 20 (developed on 26). Uses npm workspaces.
+Set `OFFLINE_DEMO=true` in `.dev.vars` for the demo catalog with synthesized audio and a demo sign-in (no network, no Spotify). The API runs exactly as it does in production: as a Cloudflare Pages Function on workerd with a local D1 database in `.wrangler/` (gitignored). Requires Node ≥ 20 (developed on 26).
 
 ## Check
 
@@ -21,24 +20,24 @@ Requires Node ≥ 20 (developed on 26). Uses npm workspaces.
 npm run lint                  # eslint + tsc for web, api, shared
 npm test                      # vitest (shared parsers/timeline, api, web clock)
 PLAYWRIGHT_BROWSERS_PATH=$PWD/.browsers npx playwright install chromium   # once, installs inside the repo
-npm run e2e                   # Playwright against the offline demo catalog; writes e2e/screenshots/ and e2e/perf-report.json
+npm run e2e                   # Playwright (real Pages Function on workerd + local D1, offline demo catalog); writes e2e/screenshots/ and e2e/perf-report.json
 ```
 
 ## Keys
 
+Local: `.dev.vars` (gitignored). Production: Cloudflare Pages variables/secrets. The browser only calls `/api`; keys never reach it.
+
 | Variable | Needed for | Where to get it |
 |---|---|---|
 | *(none)* | Deezer, iTunes, Audius, MusicBrainz, demo catalog | — |
+| `OFFLINE_DEMO` | `true` = demo catalog + demo sign-in (never in production) | — |
 | `JAMENDO_CLIENT_ID` | Full-length Creative Commons tracks | https://devportal.jamendo.com (free; non-commercial use) |
 | `MB_CONTACT` | MusicBrainz User-Agent contact (URL or email) | yours |
 | `MUSIXMATCH_API_KEY` | optional lyrics fallback (plain text) | https://developer.musixmatch.com |
-| `SESSION_SECRET` | encrypts stored Spotify refresh tokens; set it in production | `openssl rand -hex 32` |
 | `SPOTIFY_CLIENT_ID` | Spotify login, library, Web Playback SDK (PKCE — no client secret) | https://developer.spotify.com/dashboard |
-| `SPOTIFY_REDIRECT_URI` | must match the dashboard exactly | default `http://127.0.0.1:5173/spotify/callback` |
-| `TRUST_PROXY` | `true` behind a reverse proxy, so rate limits see client IPs | — |
-| `WEB_ORIGIN` | CORS origins (comma-separated) | default allows `localhost:5173` and `127.0.0.1:5173` |
-
-Secrets live only in `.env` (gitignored) and are read by the API. The browser only calls `/api`.
+| `SPOTIFY_REDIRECT_URI` | must match the dashboard exactly | dev default `http://127.0.0.1:5173/spotify/callback` |
+| `SESSION_SECRET` | **required for Spotify**: encrypts stored refresh tokens. Spotify stays off without it | `openssl rand -hex 32` |
+| `REPORT_URL` / `VITE_REPORT_EMAIL` | the lyrics/content report (DMCA) contact | yours |
 
 ## Sources & licensing
 
@@ -52,37 +51,44 @@ Demo tracks cover every format: `mock:1` word-synced TTML (duet, backing vocals,
 
 ## Accounts, library, Spotify
 
-- **Email accounts:** scrypt-hashed passwords, 30-day bearer sessions (stored hashed server-side, kept in the browser's `localStorage` — a documented tradeoff), rate-limited login/sign-up. Every library query is scoped to the signed-in user; playlist reorders must be an exact permutation of that playlist's items.
+- **Accounts are Spotify accounts.** There are no passwords: nothing to hash, leak or reset. (Email accounts were dropped because a safe password hash costs far more than the 10 ms CPU limit on Workers Free. Offline-demo servers add a throwaway "demo listener" sign-in for trying the app and for tests.)
+- **Sessions:** random 32-byte bearer tokens, stored hashed (SHA-256) in D1, 30 days, kept in the browser's `localStorage` (a documented tradeoff). Every library query is scoped to the signed-in user; playlist reorders must be an exact permutation of that playlist's items.
 - **Library:** liked songs, saved albums, playlists (drag to reorder, or ↑/↓ buttons), recently played (last 50, unique).
-- **Spotify (optional):** Authorization Code + PKCE. The browser sends `code` + `code_verifier` to `POST /api/auth/spotify`; the server exchanges it, stores the refresh token encrypted, and hands the browser only a short-lived access token for the Web Playback SDK (`GET /api/spotify/token`). Full playback needs **Premium**; Premium can't be read from `/me` in this API tier, so it's detected when the SDK reports `account_error`.
+- **Spotify:** Authorization Code + PKCE. The browser sends `code` + `code_verifier` to `POST /api/auth/spotify`; the server exchanges it, stores the refresh token AES-GCM-encrypted, and gives the browser only a short-lived access token for the Web Playback SDK. Full playback needs **Premium**, detected when the SDK reports `account_error` (not readable from `/me` in this API tier).
 - **Spotify Development Mode:** only the app owner plus up to 5 allow-listed users can use the API; a 403 is surfaced with that explanation. Not used: recommendations, audio-features, `preview_url`, top-tracks (none exist in this tier). Search is capped at 10 results; Spotify-owned editorial playlists 404 and say so.
-- Setup: create a Spotify app, add redirect URI `http://127.0.0.1:5173/spotify/callback`, set `SPOTIFY_CLIENT_ID`, open the app at `http://127.0.0.1:5173` (not `localhost`).
+- **Setup:** create a Spotify app, add redirect URI `http://127.0.0.1:5173/spotify/callback` (and your production `https://…/spotify/callback`), set `SPOTIFY_CLIENT_ID` and `SESSION_SECRET`, open the app at `http://127.0.0.1:5173` (not `localhost`).
 
 ## PWA
 
 Installable (manifest + icons, incl. maskable) with a small service worker (`apps/web/public/sw.js`, production builds only). It caches the **app shell** so the app opens offline with an "offline" banner; it deliberately never caches `/api` (music, lyrics, library are live; Deezer preview URLs expire) and never touches audio. Offline *listening* is not supported. Bump `VERSION` in `sw.js` if you change its caching rules.
 
-## Deploy
+## Deploy (Cloudflare Pages + D1, one project)
 
-Two pieces: the web app (static) and the API (a long-running Node process with a disk). Do the API first.
+The web app and the API deploy together: static files plus a Pages Function (`functions/api/[[path]].ts`) serving `/api/*` on the same origin (no CORS). The database is D1.
 
-**1. API on Railway or Render** (Node ≥ 20; the API runs through `tsx`, no compile step)
-- Build: `npm ci` · Start: `npm run start -w @freq/api` · Health check: `/api/health` (the host's `PORT` is honoured).
-- Attach a **persistent disk/volume** and set `DATABASE_PATH` to a file on it (e.g. `/data/freq.db`). SQLite on an ephemeral disk loses every account on each deploy.
-- Env: `TRUST_PROXY=true`, `SESSION_SECRET=<openssl rand -hex 32>`, `WEB_ORIGIN=https://your-web-domain` (only needed if the browser calls the API cross-origin; with the Vercel rewrite below it doesn't), `REPORT_URL` or the web's `VITE_REPORT_EMAIL`, plus any of `JAMENDO_CLIENT_ID`, `MB_CONTACT`, `MUSIXMATCH_API_KEY`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_REDIRECT_URI=https://your-web-domain/spotify/callback`.
-- **Run exactly one instance**: the login rate limiter and Spotify token cache are in-memory, and SQLite is single-writer.
+```bash
+npx wrangler login                                   # browser step
+npx wrangler d1 create freq                          # copy the database_id into wrangler.toml
+npm run db:migrate:remote                            # applies migrations/0001_init.sql to the real D1
+npx wrangler pages project create freq --production-branch main
+npx wrangler pages secret put SESSION_SECRET --project-name freq       # paste: openssl rand -hex 32
+npx wrangler pages secret put SPOTIFY_CLIENT_ID --project-name freq    # optional (Spotify)
+npm run deploy                                       # builds the web app and uploads dist + functions
+```
 
-**2. Web on Vercel**
-- Import the repo (root directory = repo root). `vercel.json` already sets the build (`npm run build -w @freq/web`), output (`apps/web/dist`) and SPA fallback.
-- **Edit `vercel.json`**: replace `YOUR-API-HOST.example.com` with your API's host. The rewrite makes `/api` same-origin (no CORS, one origin for the service worker).
-- Spotify: in the Spotify dashboard add `https://your-web-domain/spotify/callback` as a Redirect URI.
+Then: add `https://<project>.pages.dev/spotify/callback` (or your domain) as a Redirect URI in the Spotify dashboard and set `SPOTIFY_REDIRECT_URI` to it (`wrangler.toml` `[vars]` or the dashboard). Do **not** set `OFFLINE_DEMO` in production.
 
-**3. Smoke-check production**: open the site → search → play a preview → open lyrics → register → like → reload (still liked) → install the app / go offline (shell opens).
+Smoke-check production: `/api/health` → search → play a preview → lyrics → sign in with Spotify → like → reload (still liked) → install the app / go offline.
+
+**Workers Free limits that matter** (checked against Cloudflare's docs): 10 ms CPU per request and 50 subrequests per request. Search fans out to several providers and the lyrics chain makes a few calls, so heavy requests may need the paid plan ($5/mo): if you see Cloudflare error 1102 ("exceeded resource limits"), that's why. Local `wrangler` does not enforce these limits, so they are only visible in production.
 
 ## Known limits
 
 - **Not verified against live services:** Spotify (login, SDK playback, Premium detection, Development-Mode limits), Jamendo, Audius playback, MusicBrainz, Musixmatch — covered by fixtures/simulated tests only. Safari/Firefox are untested.
-- **Database is SQLite.** The Drizzle schema (`apps/api/src/schema.ts`) is SQLite-specific; moving to Postgres means porting the schema and `db.ts`. Tables are created at boot (`IF NOT EXISTS`); add real migrations before changing the schema in production.
-- Sessions are bearer tokens in `localStorage` (XSS-readable); fine for this app, use HttpOnly cookies + CSRF if it grows. Rate limits are per-process.
+- **D1:** no transactions (history writes are three statements; a failure between them can leave history briefly untrimmed), 100 bound parameters per statement. Tables come from `migrations/` (add a new numbered file for every schema change; `apps/api/src/schema.ts` `DDL` must stay identical to `0001_init.sql`, a test enforces it).
+- **No password sign-in, no rate limiter:** every account requires a valid Spotify authorization code, so there is nothing to brute-force or mass-create. Expired session rows are not purged yet.
+- **Per-isolate memory:** the Spotify access-token cache is per Workers isolate; a lost refresh-token rotation race is handled by re-reading the stored token and retrying once.
+- Sessions are bearer tokens in `localStorage` (XSS-readable); use HttpOnly cookies + CSRF if the app grows.
 - Spotify playback needs Premium and a user gesture; the player's "track ended" is inferred (the SDK has no such event). iOS Safari may block it.
 - The lyrics, Deezer previews and artwork belong to their owners; each is shown with its source, and `/report` (or `REPORT_URL`) is the takedown contact — **set it before launch**.
+

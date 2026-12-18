@@ -1,11 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { CatalogProvider, Track } from '@freq/shared';
 import { buildApp } from '../src/app';
 import { Catalog } from '../src/catalog';
-import { createCache, openDb } from '../src/db';
+import { createCache, type Db } from '../src/db';
 import { HttpError } from '../src/http';
 import { MockProvider } from '../src/providers/mock';
 import { loadConfig } from '../src/config';
+import { freshDb, inject } from './helpers';
 
 const t = (id: string, provider: Track['provider'], kind: 'full' | 'preview', isrc = 'ISRC1'): Track => ({
   id, provider, title: 'Same Song', artists: [{ name: 'Band' }], durationMs: 200_000, isrc,
@@ -14,7 +15,9 @@ const fake = (id: 'deezer' | 'jamendo', fn: () => Promise<Track[]>): CatalogProv
   ({ id, attribution: { provider: id, label: id }, searchTracks: fn } as unknown as CatalogProvider);
 
 describe('Catalog', () => {
-  const cache = () => createCache(openDb());
+  let db: Db;
+  beforeEach(async () => { db = await freshDb(); });
+  const cache = () => createCache(db);
   it('dedupes across providers and prefers the full-length copy', async () => {
     const c = new Catalog([fake('deezer', async () => [t('deezer:1', 'deezer', 'preview')]), fake('jamendo', async () => [t('jamendo:2', 'jamendo', 'full')])], cache());
     const { items } = await c.search('same');
@@ -42,27 +45,28 @@ describe('Catalog', () => {
 });
 
 describe('API (offline demo catalog)', () => {
-  const app = buildApp({ ...loadConfig({}), offlineDemo: true, dbPath: ':memory:' }, [new MockProvider()]);
+  let app: ReturnType<typeof buildApp>;
+  beforeAll(async () => { app = buildApp({ ...loadConfig({}), offlineDemo: true }, await freshDb(), [new MockProvider()]); });
   it('search -> playable full track', async () => {
-    const r = await app.inject('/api/search?q=glass');
+    const r = await inject(app, '/api/search?q=glass');
     expect(r.statusCode).toBe(200);
     expect(r.json().items[0]).toMatchObject({ id: 'mock:1', playback: { kind: 'full' } });
   });
   it('400 without q, 404 unknown track/provider', async () => {
-    expect((await app.inject('/api/search')).statusCode).toBe(400);
-    expect((await app.inject('/api/tracks/mock:999')).statusCode).toBe(404);
-    expect((await app.inject('/api/tracks/nope:1')).statusCode).toBe(404);
+    expect((await inject(app, '/api/search')).statusCode).toBe(400);
+    expect((await inject(app, '/api/tracks/mock:999')).statusCode).toBe(404);
+    expect((await inject(app, '/api/tracks/nope:1')).statusCode).toBe(404);
   });
   it('album + artist + playlist + home', async () => {
-    expect((await app.inject('/api/albums/mock:album:1')).json().tracks).toHaveLength(3);
-    expect((await app.inject('/api/artists/mock:artist:1')).json().name).toBe('Paper Lanterns');
-    expect((await app.inject('/api/playlists/mock:demo')).json().tracks).toHaveLength(6);
-    expect((await app.inject('/api/home')).json().shelves[0].albums).toHaveLength(2);
+    expect((await inject(app, '/api/albums/mock:album:1')).json().tracks).toHaveLength(3);
+    expect((await inject(app, '/api/artists/mock:artist:1')).json().name).toBe('Paper Lanterns');
+    expect((await inject(app, '/api/playlists/mock:demo')).json().tracks).toHaveLength(6);
+    expect((await inject(app, '/api/home')).json().shelves[0].albums).toHaveLength(2);
   });
   it('demo audio supports HTTP Range (needed for seeking)', async () => {
-    const r = await app.inject({ url: '/api/mock/audio/1.wav', headers: { range: 'bytes=0-99' } });
+    const r = await inject(app, { url: '/api/mock/audio/1.wav', headers: { range: 'bytes=0-99' } });
     expect(r.statusCode).toBe(206);
     expect(r.headers['content-range']).toMatch(/^bytes 0-99\/\d+$/);
-    expect(r.rawPayload.length).toBe(100);
+    expect(r.bytes.length).toBe(100);
   });
 });

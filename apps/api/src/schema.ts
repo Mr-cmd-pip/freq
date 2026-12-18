@@ -2,8 +2,6 @@ import { integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 export const users = sqliteTable('users', {
   id: integer('id').primaryKey({ autoIncrement: true }),
-  email: text('email').unique(),
-  passwordHash: text('password_hash'),
   spotifyId: text('spotify_id').unique(),
   /** AES-GCM encrypted with SESSION_SECRET. Never sent to the browser. */
   spotifyRefreshEnc: text('spotify_refresh_enc'),
@@ -34,8 +32,10 @@ export const history = sqliteTable('history', {
   json: text('json').notNull(), playedAt: integer('played_at').notNull(),
 });
 
+/** Source of truth for migrations/0001_init.sql (a test keeps them identical). One statement per line: D1's exec() needs that. */
 export const DDL = [
-  `CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE, password_hash TEXT, spotify_id TEXT UNIQUE, spotify_refresh_enc TEXT, display_name TEXT NOT NULL, created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, spotify_id TEXT UNIQUE, spotify_refresh_enc TEXT, display_name TEXT NOT NULL, created_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS likes (user_id INTEGER NOT NULL, track_id TEXT NOT NULL, json TEXT NOT NULL, added_at INTEGER NOT NULL, PRIMARY KEY (user_id, track_id))`,
   `CREATE TABLE IF NOT EXISTS saved_albums (user_id INTEGER NOT NULL, album_id TEXT NOT NULL, json TEXT NOT NULL, added_at INTEGER NOT NULL, PRIMARY KEY (user_id, album_id))`,

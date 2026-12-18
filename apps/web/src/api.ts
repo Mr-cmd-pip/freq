@@ -7,7 +7,7 @@ export const asset = (u?: string) => (u && u.startsWith('/api/') ? BASE + u : u)
 
 export class ApiError extends Error { constructor(public status: number, message: string) { super(message); } }
 
-export interface User { id: number; email: string | null; displayName: string; spotifyLinked: boolean }
+export interface User { id: number; displayName: string; spotifyLinked: boolean }
 export interface PlaylistSummary { id: number; name: string; trackCount: number; updatedAt: number }
 export interface UserPlaylist { id: number; name: string; items: Array<{ itemId: number; track: Track }> }
 export interface SpotifyLibrary { tracks: Track[]; albums: Array<Omit<Album, 'tracks'>>; playlists: Array<{ id: string; title: string; artworkUrl?: string; trackCount?: number }>; errors: ProviderError[] }
@@ -38,10 +38,10 @@ export const api = {
   providers: () => get<{ offlineDemo: boolean; providers: Attribution[] }>('/api/providers'),
 
   // account + library
-  config: () => get<{ spotify: { clientId: string; redirectUri: string } | null }>('/api/config'),
+  config: () => get<{ spotify: { clientId: string; redirectUri: string } | null; demo: boolean }>('/api/config'),
   me: () => get<{ user: User }>('/api/me'),
-  register: (email: string, password: string, name?: string) => req<{ token: string; user: User }>('POST', '/api/auth/register', { email, password, name }),
-  login: (email: string, password: string) => req<{ token: string; user: User }>('POST', '/api/auth/login', { email, password }),
+  /** Offline-demo servers only: a throwaway account so the app can be tried without Spotify. */
+  demoLogin: (name: string) => req<{ token: string; user: User }>('POST', '/api/auth/demo', { name }),
   logout: () => req<unknown>('POST', '/api/auth/logout', {}),
   likes: () => get<{ items: Track[] }>('/api/me/likes'),
   like: (track: Track) => req<unknown>('PUT', '/api/me/likes', { track }),
@@ -64,5 +64,4 @@ export const api = {
   spotifyToken: () => get<{ accessToken: string }>('/api/spotify/token'),
   spotifyLibrary: () => get<SpotifyLibrary>('/api/spotify/library'),
   spotifyPlay: (deviceId: string, uri: string, positionMs: number) => req<unknown>('POST', '/api/spotify/play', { deviceId, uri, positionMs }),
-  spotifyDisconnect: () => req<unknown>('DELETE', '/api/spotify'),
 };

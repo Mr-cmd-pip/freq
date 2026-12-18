@@ -3,16 +3,16 @@
   "p50": 16.699999999999818,
   "p95": 16.700000000000728,
   "p99": 16.800000000000182,
-  "max": 16.800000000000182,
+  "max": 16.80000000000109,
   "over20": 0,
   "avgFps": 60.00244002528753,
-  "tStart": 4.506021,
-  "tEnd": 13.498744,
+  "tStart": 4.512107,
+  "tEnd": 13.505046,
   "scriptMsPerFrame": {
     "samples": 542,
     "p50": 0,
     "p95": 0.4,
-    "max": 1.5
+    "max": 1.4
   },
   "lineRendersDuringRun": 0,
   "note": "headless Chromium (software compositing), 1280x800, demo TTML track, 9s covering 3+ line changes and backing vocals"

@@ -1,67 +1,47 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app';
-import { createLimiter, decrypt, encrypt, hashPassword, verifyPassword } from '../src/auth';
+import { decrypt, encrypt } from '../src/auth';
 import { loadConfig } from '../src/config';
 import { MockProvider } from '../src/providers/mock';
+import { freshDb } from './helpers';
 
-let app: FastifyInstance;
-beforeEach(() => { app = buildApp({ ...loadConfig({}), offlineDemo: true, dbPath: ':memory:' }, [new MockProvider()]); });
+let app: ReturnType<typeof buildApp>;
+const cfg = { ...loadConfig({}), offlineDemo: true };
+beforeEach(async () => { app = buildApp(cfg, await freshDb(), [new MockProvider()]); });
 
 const call = async (method: string, url: string, token?: string, body?: unknown) => {
-  const r = await app.inject({ method: method as 'GET', url, headers: token ? { authorization: `Bearer ${token}` } : {}, payload: body as object });
-  return { status: r.statusCode, body: r.json() as Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const r = await app.request(url, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, body: body !== undefined ? JSON.stringify(body) : undefined });
+  return { status: r.status, body: (await r.json().catch(() => ({}))) as Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
 };
-const signup = async (email = 'a@example.com', password = 'correct horse') => (await call('POST', '/api/auth/register', undefined, { email, password })).body as { token: string; user: { id: number } };
+const signup = async (name = 'Ada') => (await call('POST', '/api/auth/demo', undefined, { name })).body as { token: string; user: { id: number } };
 const track = (id: string, title = id) => ({ id, title, provider: 'mock', artists: [{ name: 'X' }], durationMs: 1000, playback: { kind: 'none', reason: 'x' }, alternates: [{ id: 'big' }], attribution: { provider: 'mock', label: 'm' } });
 
-describe('crypto helpers', () => {
-  it('scrypt hash verifies, rejects wrong pw, and is salted', async () => {
-    const h = await hashPassword('hunter2hunter2');
-    expect(await verifyPassword('hunter2hunter2', h)).toBe(true);
-    expect(await verifyPassword('nope-nope-nope', h)).toBe(false);
-    expect(await verifyPassword('x', null)).toBe(false);
-    expect(await hashPassword('hunter2hunter2')).not.toBe(h);
-  });
-  it('AES-GCM round-trips and detects tampering / wrong key', () => {
-    const e = encrypt('secret', 'refresh-token');
-    expect(decrypt('secret', e)).toBe('refresh-token');
-    expect(() => decrypt('other', e)).toThrow();
-    expect(() => decrypt('secret', e.slice(0, -2) + 'AA')).toThrow();
-  });
-  it('limiter allows N then blocks until the window resets', () => {
-    let t = 0; const lim = createLimiter(2, 1000, () => t);
-    expect([lim('k'), lim('k'), lim('k')]).toEqual([true, true, false]);
-    expect(lim('other')).toBe(true);
-    t = 1001; expect(lim('k')).toBe(true);
+describe('crypto helpers (Web Crypto)', () => {
+  it('AES-GCM round-trips and detects tampering / wrong key', async () => {
+    const e = await encrypt('secret', 'refresh-token');
+    expect(await decrypt('secret', e)).toBe('refresh-token');
+    await expect(decrypt('other', e)).rejects.toThrow();
+    await expect(decrypt('secret', e.slice(0, -3) + 'AAA')).rejects.toThrow();
+    expect(await encrypt('secret', 'refresh-token')).not.toBe(e); // fresh IV each time
   });
 });
 
-describe('auth', () => {
-  it('register -> me -> logout invalidates the token', async () => {
-    const { token, user } = await signup();
-    expect((await call('GET', '/api/me', token)).body.user).toMatchObject({ id: user.id, email: 'a@example.com', spotifyLinked: false });
+describe('sessions', () => {
+  it('demo sign-in -> me -> logout invalidates the token', async () => {
+    const { token, user } = await signup('Grace');
+    expect((await call('GET', '/api/me', token)).body.user).toMatchObject({ id: user.id, displayName: 'Grace', spotifyLinked: false });
     await call('POST', '/api/auth/logout', token);
     expect((await call('GET', '/api/me', token)).status).toBe(401);
   });
-  it('validates input, normalizes email case, rejects duplicates', async () => {
-    expect((await call('POST', '/api/auth/register', undefined, { email: 'nope', password: 'correct horse' })).status).toBe(400);
-    expect((await call('POST', '/api/auth/register', undefined, { email: 'a@example.com', password: 'short' })).status).toBe(400);
-    await signup('Mixed@Example.com');
-    expect((await call('POST', '/api/auth/register', undefined, { email: 'mixed@example.com', password: 'correct horse' })).status).toBe(409);
-    expect((await call('POST', '/api/auth/login', undefined, { email: 'MIXED@example.com', password: 'correct horse' })).status).toBe(200);
+  it('the demo sign-in does not exist outside the offline demo (404)', async () => {
+    const prod = buildApp({ ...cfg, offlineDemo: false }, await freshDb(), [new MockProvider()]);
+    expect((await prod.request('/api/auth/demo', { method: 'POST' })).status).toBe(404);
   });
-  it('login failures are identical for unknown email and wrong password, and are rate limited', async () => {
-    await signup();
-    const wrong = await call('POST', '/api/auth/login', undefined, { email: 'a@example.com', password: 'bad password' });
-    const unknown = await call('POST', '/api/auth/login', undefined, { email: 'ghost@example.com', password: 'bad password' });
-    expect(wrong).toEqual(unknown); expect(wrong.status).toBe(401);
-    for (let i = 0; i < 12; i++) await call('POST', '/api/auth/login', undefined, { email: 'a@example.com', password: 'bad password' });
-    expect((await call('POST', '/api/auth/login', undefined, { email: 'a@example.com', password: 'correct horse' })).status).toBe(429);
+  it('there are no password endpoints', async () => {
+    for (const p of ['/api/auth/register', '/api/auth/login']) expect((await call('POST', p, undefined, { email: 'a@b.co', password: 'correct horse' })).status).toBe(404);
   });
-  it('never returns password hashes or tokens in user objects', async () => {
-    const { body } = await call('POST', '/api/auth/register', undefined, { email: 'b@example.com', password: 'correct horse' });
-    expect(JSON.stringify(body.user)).not.toMatch(/hash|scrypt|refresh/i);
+  it('never returns secrets in user objects', async () => {
+    expect(JSON.stringify((await call('POST', '/api/auth/demo', undefined, { name: 'x' })).body.user)).not.toMatch(/hash|refresh|token/i);
   });
   it('library endpoints require a session', async () => {
     for (const u of ['/api/me/likes', '/api/me/albums', '/api/me/history', '/api/me/playlists']) expect((await call('GET', u)).status).toBe(401);
@@ -88,7 +68,7 @@ describe('likes, saved albums, history', () => {
     expect((await call('PUT', '/api/me/likes', token, { track: { ...track('x'), blob: 'a'.repeat(30_000) } })).status).toBe(400);
   });
   it('users cannot see or delete each other’s library', async () => {
-    const a = await signup('a@example.com'), b = await signup('b@example.com');
+    const a = await signup('A'), b = await signup('B');
     await call('PUT', '/api/me/likes', a.token, { track: track('mock:1') });
     expect((await call('GET', '/api/me/likes', b.token)).body.items).toEqual([]);
     await call('DELETE', '/api/me/likes/mock:1', b.token);
@@ -129,7 +109,7 @@ describe('playlists', () => {
     expect((await call('GET', `/api/me/playlists/${pl.id}`, token)).status).toBe(404);
   });
   it('reorder must be an exact permutation (no duplicates, missing or foreign ids)', async () => {
-    const a = await signup('a@example.com'), b = await signup('b@example.com');
+    const a = await signup('A'), b = await signup('B');
     const pa = (await call('POST', '/api/me/playlists', a.token, { name: 'A' })).body.id, pb = (await call('POST', '/api/me/playlists', b.token, { name: 'B' })).body.id;
     const i1 = (await call('POST', `/api/me/playlists/${pa}/tracks`, a.token, { track: track('x') })).body.itemId;
     const i2 = (await call('POST', `/api/me/playlists/${pa}/tracks`, a.token, { track: track('y') })).body.itemId;
@@ -138,7 +118,7 @@ describe('playlists', () => {
     expect(((await call('GET', `/api/me/playlists/${pb}`, b.token)).body.items as unknown[]).length).toBe(1); // untouched
   });
   it('other users get 404 on read, write, delete', async () => {
-    const a = await signup('a@example.com'), b = await signup('b@example.com');
+    const a = await signup('A'), b = await signup('B');
     const pid = (await call('POST', '/api/me/playlists', a.token, { name: 'Mine' })).body.id;
     for (const [m, u, body] of [['GET', `/api/me/playlists/${pid}`], ['PATCH', `/api/me/playlists/${pid}`, { name: 'x' }], ['DELETE', `/api/me/playlists/${pid}`], ['POST', `/api/me/playlists/${pid}/tracks`, { track: track('q') }]] as const)
       expect((await call(m, u, b.token, body)).status).toBe(404);
@@ -149,4 +129,17 @@ describe('playlists', () => {
     expect((await call('POST', '/api/me/playlists', token, { name: '   ' })).status).toBe(400);
     expect((await call('GET', '/api/me/playlists/abc', token)).status).toBe(404);
   });
+});
+
+describe('D1-specific limits', () => {
+  it('reordering a 150-item playlist works (one bound parameter for the list; D1 caps bound params at 100)', async () => {
+    const { token } = await signup();
+    const pid = (await call('POST', '/api/me/playlists', token, { name: 'Big' })).body.id;
+    const ids: number[] = [];
+    for (let i = 0; i < 150; i++) ids.push((await call('POST', `/api/me/playlists/${pid}/tracks`, token, { track: track(`mock:${i}`, `t${i}`) })).body.itemId);
+    const reversed = [...ids].reverse();
+    expect((await call('PUT', `/api/me/playlists/${pid}/order`, token, { itemIds: reversed })).status).toBe(200);
+    const got = ((await call('GET', `/api/me/playlists/${pid}`, token)).body.items as Array<{ itemId: number }>).map((i) => i.itemId);
+    expect(got).toEqual(reversed);
+  }, 60_000);
 });

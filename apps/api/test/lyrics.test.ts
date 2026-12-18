@@ -1,16 +1,20 @@
-import { describe, expect, it } from 'vitest';
-import { createCache, openDb } from '../src/db';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createCache, type Db } from '../src/db';
 import { LrclibClient, MusixmatchClient } from '../src/lyrics/clients';
 import { LyricsService } from '../src/lyrics/service';
 import { buildApp } from '../src/app';
 import { loadConfig } from '../src/config';
 import { MockProvider } from '../src/providers/mock';
-import { fakeHttp, fixture } from './helpers';
+import { fakeHttp, fixture, freshDb, inject } from './helpers';
 
 const q = { id: 'deezer:1', title: 'Get Lucky', artist: 'Daft Punk', album: 'Random Access Memories', durationMs: 369_000 };
+let db: Db, ns = 0;
+beforeEach(async () => { db = await freshDb(); });
+/** Each svc() gets its own cache namespace in the shared per-test DB (they used to each get a fresh in-memory DB). */
+const isolatedCache = () => { const base = createCache(db), p = `${++ns}:`; return { wrap: ((k: string, ...r: [never, never, never?]) => (base.wrap as (...a: unknown[]) => unknown)(p + k, ...r)) as typeof base.wrap }; };
 const svc = (routes: Record<string, unknown>, mm?: Record<string, unknown>) => {
   const l = fakeHttp(routes), m = mm ? fakeHttp(mm) : undefined;
-  return { s: new LyricsService(createCache(openDb()), new LrclibClient(l.http), m ? new MusixmatchClient('KEY', m.http) : undefined), l, m };
+  return { s: new LyricsService(isolatedCache(), new LrclibClient(l.http), m ? new MusixmatchClient('KEY', m.http) : undefined), l, m };
 };
 const notFound = () => new Response('{}', { status: 404 });
 
@@ -76,8 +80,9 @@ describe('LyricsService', () => {
 });
 
 describe('GET /api/lyrics (demo catalog)', () => {
-  const app = buildApp({ ...loadConfig({}), offlineDemo: true, dbPath: ':memory:' }, [new MockProvider()]);
-  const get = (id: string) => app.inject(`/api/lyrics?id=${id}&title=T&artist=A&durationMs=70000`).then((r) => r.json());
+  let app: ReturnType<typeof buildApp>;
+  beforeAll(async () => { app = buildApp({ ...loadConfig({}), offlineDemo: true }, await freshDb(), [new MockProvider()]); });
+  const get = (id: string) => inject(app, `/api/lyrics?id=${id}&title=T&artist=A&durationMs=70000`).then((r) => r.json());
   it.each([['mock:1', 'word'], ['mock:2', 'word'], ['mock:3', 'line'], ['mock:4', 'static']])('%s -> %s', async (id, type) => {
     const r = await get(id);
     expect(r.lyrics.type).toBe(type);
@@ -94,6 +99,6 @@ describe('GET /api/lyrics (demo catalog)', () => {
   });
   it('tracks without demo lyrics -> null; missing params -> 400', async () => {
     expect((await get('mock:5')).lyrics).toBeNull();
-    expect((await app.inject('/api/lyrics?id=x')).statusCode).toBe(400);
+    expect((await inject(app, '/api/lyrics?id=x')).statusCode).toBe(400);
   });
 });

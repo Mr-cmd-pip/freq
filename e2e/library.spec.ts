@@ -2,24 +2,19 @@ import { expect, test, type Page } from '@playwright/test';
 
 declare global { interface Window { __freq: { seek(s: number): void; time(): number }; __sp: { player: { l: Record<string, (x: unknown) => void> }; plays: unknown[]; premium: boolean } } }
 
-let n = 0;
 async function signUp(page: Page) {
-  const email = `user${Date.now()}${n++}@example.com`;
   await page.goto('/login');
   await page.screenshot({ path: 'e2e/screenshots/login.png' });
-  await page.getByRole('button', { name: 'New here? Create an account' }).click();
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('correct horse battery');
-  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await page.getByLabel('Display name (optional)').fill('Test listener');
+  await page.getByRole('button', { name: 'Start as a demo listener' }).click();
   await expect(page.getByRole('heading', { name: 'Your library' })).toBeVisible();
-  return email;
 }
 const player = (page: Page) => page.getByRole('contentinfo', { name: 'Player' });
 
-test('register -> like -> playlist (create, add, reorder, remove) -> recently played -> survives reload & sign-out/in', async ({ page }) => {
+test('register -> like -> playlist (create, add, reorder, remove) -> recently played -> survives reload; sign-out locks it', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  const email = await signUp(page);
+  await signUp(page);
 
   // Like a track from search
   await page.goto('/search');
@@ -67,13 +62,10 @@ test('register -> like -> playlist (create, add, reorder, remove) -> recently pl
   await expect(page.getByRole('button', { name: 'Remove Glass Hours from liked songs' })).toBeVisible();
   await page.screenshot({ path: 'e2e/screenshots/library-page.png', fullPage: true });
 
-  // Sign out, then back in: same data
+  // Sign out: the library is private again (demo accounts have no password, so there is no "sign back in")
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.goto('/library');
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
-  await page.getByLabel('Email').fill(email); await page.getByLabel('Password').fill('correct horse battery');
-  await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-  await expect(page.getByRole('link', { name: /Road trip/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -108,13 +100,15 @@ test('drag-and-drop reorders a playlist and the order persists', async ({ page }
   await expect.poll(titles).toEqual(['Night Bus Home', 'Glass Hours', 'Slow Voltage']);   // saved server-side
 });
 
-test('library pages are private: signed-out visitors are sent to sign in; wrong password is explained', async ({ page }) => {
+test('library pages are private: signed-out visitors are sent to sign in', async ({ page }) => {
   await page.goto('/library');
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
-  await page.getByLabel('Email').fill('nobody@example.com'); await page.getByLabel('Password').fill('wrong password');
-  await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-  await expect(page.getByRole('alert')).toContainText('Incorrect email or password');
-  await page.getByRole('button', { name: 'Like Glass Hours' }).count();               // (no-op: confirms no crash on signed-out pages)
+  await page.goto('/me/playlist/1');
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await page.goto('/search');
+  await page.getByLabel('Search songs or artists').fill('glass');
+  await page.getByRole('button', { name: 'Like Glass Hours' }).click();     // signed out: sends you to sign in rather than failing silently
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 });
 
 // ───────────────────────── SIMULATED SPOTIFY ─────────────────────────

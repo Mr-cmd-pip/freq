@@ -26,7 +26,6 @@ function SpotifySection() {
       {premiumDenied && <ErrorBanner message="Spotify says this account isn’t Premium, so full playback isn’t available. Browsing still works." />}
       <div className="mb-3 flex gap-2">
         <button onClick={() => void load()} disabled={busy} className="rounded-full bg-raised px-5 py-2 disabled:opacity-50">{busy ? 'Loading…' : lib ? 'Refresh' : 'Load my Spotify library'}</button>
-        {user.email && <button onClick={async () => { try { await api.spotifyDisconnect(); location.reload(); } catch (e) { setErr((e as Error).message); } }} className="rounded-full px-4 py-2 text-dim hover:text-ink">Disconnect</button>}
       </div>
       <ErrorBanner message={err ?? undefined} errors={lib?.errors} />
       {lib && <>
@@ -50,7 +49,7 @@ export default function Library() {
   return (
     <div>
       <header className="mb-2 flex flex-wrap items-center justify-between gap-2"><h1 className="text-3xl font-bold tracking-tight">Your library</h1>
-        <p className="text-sm text-dim">{user.displayName}{user.email ? ` · ${user.email}` : ''} <button onClick={async () => { await logout(); nav('/'); }} className="ml-2 underline hover:text-ink">Sign out</button></p></header>
+        <p className="text-sm text-dim">{user.displayName} <button onClick={async () => { await logout(); nav('/'); }} className="ml-2 underline hover:text-ink">Sign out</button></p></header>
 
       <H>Playlists</H>
       <form className="mb-3 flex max-w-sm gap-2" onSubmit={async (e) => { e.preventDefault(); if (!name.trim()) return; const p = await lib.createPlaylist(name); if (p) { setName(''); nav(`/me/playlist/${p.id}`); } }}>

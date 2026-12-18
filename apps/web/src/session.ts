@@ -4,7 +4,7 @@ import { useLibrary } from './library';
 import { getToken, setToken } from './token';
 
 interface Session {
-  user: User | null; ready: boolean; spotify: { clientId: string; redirectUri: string } | null;
+  user: User | null; ready: boolean; demo: boolean; spotify: { clientId: string; redirectUri: string } | null;
   /** Set when the Spotify SDK reports account_error: this account can't stream (Premium only). */
   premiumDenied: boolean;
   init(): Promise<void>;
@@ -13,11 +13,11 @@ interface Session {
 }
 
 export const useSession = create<Session>((set, get) => ({
-  user: null, ready: false, spotify: null, premiumDenied: false,
+  user: null, ready: false, demo: false, spotify: null, premiumDenied: false,
   async init() {
     const [cfg, me] = await Promise.allSettled([api.config(), getToken() ? api.me() : Promise.reject(null)]);
     if (me.status === 'rejected' && me.reason instanceof ApiError && me.reason.status === 401) setToken(null); // expired/revoked
-    set({ spotify: cfg.status === 'fulfilled' ? cfg.value.spotify : null, user: me.status === 'fulfilled' ? me.value.user : null, ready: true });
+    set({ spotify: cfg.status === 'fulfilled' ? cfg.value.spotify : null, demo: cfg.status === 'fulfilled' && cfg.value.demo, user: me.status === 'fulfilled' ? me.value.user : null, ready: true });
     if (get().user) void useLibrary.getState().load();
   },
   setSession(token, user) { setToken(token); set({ user, premiumDenied: false }); void useLibrary.getState().load(); },

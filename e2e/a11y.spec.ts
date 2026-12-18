@@ -42,9 +42,7 @@ test('mobile: no violations, no horizontal overflow', async ({ page }) => {
 
 test('signed-in screens: library, playlist page, add-to-playlist dialog', async ({ page }) => {
   await page.goto('/login');
-  await page.getByRole('button', { name: 'New here? Create an account' }).click();
-  await page.getByLabel('Email').fill(`a11y${Date.now()}@example.com`); await page.getByLabel('Password').fill('correct horse battery');
-  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await page.getByRole('button', { name: 'Start as a demo listener' }).click();
   await expect(page.getByRole('heading', { name: 'Your library' })).toBeVisible();
   await page.getByLabel('New playlist name').fill('A11y'); await page.getByRole('button', { name: 'Create', exact: true }).click();
   await page.waitForURL(/\/me\/playlist\//);
