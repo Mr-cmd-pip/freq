@@ -1,0 +1,55 @@
+import type { Album, AlbumShelf, Attribution, Track } from '@freq/shared';
+import { BaseProvider } from './base';
+import { Http } from '../http';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const BASE = 'https://api.jamendo.com/v3.0';
+
+/** "https://creativecommons.org/licenses/by-nc-sa/3.0/" -> "CC BY-NC-SA 3.0" */
+export function ccName(url?: string): string | undefined {
+  const m = url?.match(/licenses\/([a-z-]+)\/([\d.]+)/i);
+  return m ? `CC ${m[1]!.toUpperCase()} ${m[2]}` : url ? 'Creative Commons' : undefined;
+}
+
+/** Full-length Creative Commons tracks. Needs a free client_id (JAMENDO_CLIENT_ID). */
+export class JamendoProvider extends BaseProvider {
+  readonly id = 'jamendo' as const;
+  readonly attribution: Attribution = { provider: 'jamendo', label: 'Jamendo', url: 'https://www.jamendo.com', license: 'Creative Commons (per track)' };
+  constructor(private clientId: string, private http = new Http()) { super(); }
+
+  private url(path: string, qs: Record<string, string | number> = {}) {
+    const p = new URLSearchParams({ client_id: this.clientId, format: 'json', ...Object.fromEntries(Object.entries(qs).map(([k, v]) => [k, String(v)])) });
+    return `${BASE}/${path}/?${p}`;
+  }
+  private async list(path: string, qs: Record<string, string | number>) {
+    const r = await this.http.json<any>(this.url(path, qs));
+    if (r.headers?.status === 'failed') throw new Error(`Jamendo: ${r.headers.error_message ?? 'request failed'}`);
+    return r.results as any[];
+  }
+  private track(t: any): Track {
+    const license = ccName(t.license_ccurl);
+    return {
+      id: `jamendo:${t.id}`, provider: 'jamendo', title: t.name, durationMs: (t.duration ?? 0) * 1000, // seconds
+      artists: [{ id: `jamendo:artist:${t.artist_id}`, name: t.artist_name }],
+      album: t.album_id ? { id: `jamendo:${t.album_id}`, title: t.album_name } : undefined,
+      artworkUrl: t.image || t.album_image || undefined,
+      playback: t.audio ? { kind: 'full', url: t.audio } : { kind: 'none', reason: 'Jamendo has no stream for this track' },
+      attribution: { ...this.attribution, license, licenseUrl: t.license_ccurl, url: t.shareurl ?? this.attribution.url },
+    };
+  }
+
+  async searchTracks(q: string, limit = 25) { return (await this.list('tracks', { search: q, limit, audioformat: 'mp32', include: 'licenses' })).map((t) => this.track(t)); }
+  async getTrack(id: string) { const [t] = await this.list('tracks', { id, audioformat: 'mp32', include: 'licenses' }); return t ? this.track(t) : null; }
+  async getAlbum(id: string): Promise<Album | null> {
+    const [a] = await this.list('albums/tracks', { id, audioformat: 'mp32' });
+    if (!a) return null;
+    const tracks = (a.tracks as any[]).map((t) => this.track({ ...t, album_id: a.id, album_name: a.name, artist_id: a.artist_id, artist_name: a.artist_name, image: a.image, license_ccurl: t.license_ccurl }));
+    return { id: `jamendo:${a.id}`, provider: 'jamendo', title: a.name, artists: [{ name: a.artist_name }], artworkUrl: a.image, releaseDate: a.releasedate, tracks, attribution: this.attribution };
+  }
+  /** Genuinely new: ordered by release date. */
+  async getNewReleases(): Promise<AlbumShelf> {
+    const albums = await this.list('albums', { order: 'releasedate_desc', limit: 20 });
+    return { title: 'New on Jamendo', note: 'Free, full-length Creative Commons releases.',
+      albums: albums.map((a) => ({ id: `jamendo:${a.id}`, provider: 'jamendo' as const, title: a.name, artists: [{ name: a.artist_name }], artworkUrl: a.image, releaseDate: a.releasedate, attribution: this.attribution })) };
+  }
+}

@@ -1,0 +1,9 @@
+node_modules
+dist
+.env
+*.db
+*.db-*
+.browsers
+test-results
+playwright-report
+.DS_Store

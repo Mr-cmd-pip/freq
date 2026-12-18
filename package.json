@@ -1,0 +1,31 @@
+{
+  "name": "freq",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm-run-all --parallel dev:api dev:web",
+    "dev:api": "npm run dev -w @freq/api",
+    "dev:web": "npm run dev -w @freq/web",
+    "build": "npm run build -w @freq/web",
+    "lint": "eslint . && tsc --noEmit -p apps/web && tsc --noEmit -p apps/api && tsc --noEmit -p packages/shared",
+    "test": "vitest run",
+    "e2e": "PLAYWRIGHT_BROWSERS_PATH=$PWD/.browsers playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "npm-run-all2": "^9.1.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,111 @@
+import { useEffect, useRef, useState } from 'react';
+import { Reorder } from 'framer-motion';
+import { fmt } from '../lib';
+import { playbackClock } from '../player/clockLoop';
+import { currentTrack, usePlayer } from '../player/store';
+import { useUi } from '../player/ui';
+import { Art, ArtistLinks } from './ui';
+
+export function Seek() {
+  const dur = usePlayer((s) => s.durationSec), seek = usePlayer((s) => s.seek);
+  const fill = useRef<HTMLDivElement>(null), label = useRef<HTMLSpanElement>(null), input = useRef<HTMLInputElement>(null);
+  useEffect(() => playbackClock.subscribe((t) => {
+    if (fill.current && dur) fill.current.style.transform = `scaleX(${Math.min(1, t / dur)})`;
+    if (label.current) label.current.textContent = fmt(t);
+    if (input.current && document.activeElement !== input.current) input.current.value = String(t);
+  }), [dur]);
+  return (
+    <div className="flex w-full items-center gap-2 text-xs tabular-nums text-dim">
+      <span ref={label} className="w-9 text-right">0:00</span>
+      <div className="relative h-1.5 flex-1 rounded-full bg-line">
+        <div ref={fill} className="absolute inset-0 origin-left rounded-full bg-accent" style={{ transform: 'scaleX(0)' }} />
+        <input ref={input} type="range" min={0} max={dur || 1} step={0.1} defaultValue={0} aria-label="Seek" onChange={(e) => seek(Number(e.target.value))}
+          className="absolute -inset-y-2 inset-x-0 w-full cursor-pointer opacity-0" />
+      </div>
+      <span className="w-9">{fmt(dur)}</span>
+    </div>
+  );
+}
+
+const Btn = ({ label, on, onClick, children, active }: { label: string; on?: boolean; onClick: () => void; children: React.ReactNode; active?: boolean }) => (
+  <button onClick={onClick} aria-label={label} aria-pressed={on} className={`grid h-9 w-9 place-items-center rounded-full text-lg hover:bg-raised ${active ? 'text-accent' : 'text-ink'}`}>{children}</button>
+);
+
+/** Transport controls shown inside the full-screen lyrics view on small screens (the mini-player is hidden beneath it). */
+export function MobileControls() {
+  const s = usePlayer();
+  return (
+    <div className="relative z-10 border-t border-white/10 px-5 pb-5 pt-3 lg:hidden">
+      <Seek />
+      <div className="mt-1 flex items-center justify-center gap-2">
+        <Btn label="Previous track" onClick={s.prev}>⏮</Btn>
+        <button onClick={s.togglePlay} aria-label={s.status === 'playing' ? 'Pause playback' : 'Resume playback'} className="grid h-12 w-12 place-items-center rounded-full bg-white text-black">{s.status === 'playing' ? '❚❚' : '▶'}</button>
+        <Btn label="Next track" onClick={() => s.next()}>⏭</Btn>
+      </div>
+    </div>
+  );
+}
+
+export function MiniPlayer() {
+  const s = usePlayer(), t = currentTrack(s);
+  const [queueOpen, setQueueOpen] = useState(false);
+  const lyricsOpen = useUi((x) => x.lyricsOpen), toggleLyrics = useUi((x) => x.toggleLyrics);
+  if (!t) return null;
+  const playing = s.status === 'playing';
+  return (
+    <>
+      <footer aria-label="Player" className="fixed inset-x-0 bottom-14 z-30 border-t border-line bg-surface/95 backdrop-blur md:bottom-0 md:left-60">
+        {s.notice && <p role="status" className="bg-amber-500/10 px-4 py-1 text-center text-xs text-amber-200">{s.notice}</p>}
+        <div className="mx-auto flex max-w-5xl items-center gap-3 px-3 py-2">
+          <Art url={t.artworkUrl} size={48} />
+          <div className="min-w-0 flex-1 md:flex-none md:w-56">
+            <p className="truncate text-sm font-medium">{t.title}</p>
+            <p className="truncate text-xs text-dim"><ArtistLinks track={t} />{t.playback.kind === 'preview' && ' · 30s preview'}</p>
+          </div>
+          <div className="flex flex-col items-center gap-1 md:flex-1">
+            <div className="flex items-center">
+              <Btn label="Shuffle" on={s.shuffle} active={s.shuffle} onClick={s.toggleShuffle}>⇄</Btn>
+              <Btn label="Previous" onClick={s.prev}>⏮</Btn>
+              <button onClick={s.togglePlay} aria-label={playing ? 'Pause' : 'Play'} className="mx-1 grid h-10 w-10 place-items-center rounded-full bg-ink text-bg">{s.status === 'loading' ? '…' : playing ? '❚❚' : '▶'}</button>
+              <Btn label="Next" onClick={() => s.next()}>⏭</Btn>
+              <Btn label={`Repeat: ${s.repeat}`} active={s.repeat !== 'off'} onClick={s.cycleRepeat}>{s.repeat === 'one' ? '↻1' : '↻'}</Btn>
+            </div>
+            <div className="hidden w-full max-w-xl md:block"><Seek /></div>
+          </div>
+          <div className="hidden items-center gap-2 md:flex">
+            <label className="flex items-center gap-2 text-xs text-dim">Vol
+              <input type="range" role="slider" min={0} max={1} step={0.01} value={s.volume} aria-label="Volume" onChange={(e) => s.setVolume(Number(e.target.value))} className="w-24 accent-[var(--color-accent)]" /></label>
+          </div>
+          <Btn label="Lyrics" on={lyricsOpen} active={lyricsOpen} onClick={toggleLyrics}>♪</Btn>
+          <Btn label="Queue" on={queueOpen} active={queueOpen} onClick={() => setQueueOpen((o) => !o)}>☰</Btn>
+        </div>
+        <div className="px-3 pb-1 md:hidden"><Seek /></div>
+      </footer>
+      {queueOpen && <QueuePanel onClose={() => setQueueOpen(false)} />}
+    </>
+  );
+}
+
+function QueuePanel({ onClose }: { onClose: () => void }) {
+  const { queue, index, reorder, removeFromQueue, playQueueIndex, crossfade, setCrossfade } = usePlayer();
+  return (
+    <aside aria-label="Queue" className="fixed bottom-36 right-2 z-40 flex max-h-[60vh] w-[min(24rem,calc(100vw-1rem))] flex-col rounded-xl border border-line bg-surface shadow-2xl md:bottom-24">
+      <div className="flex items-center justify-between border-b border-line px-4 py-2">
+        <h2 className="font-semibold">Queue</h2>
+        <button onClick={onClose} aria-label="Close queue" className="px-2 text-dim hover:text-ink">✕</button>
+      </div>
+      <label className="flex items-center gap-2 border-b border-line px-4 py-2 text-xs text-dim">Crossfade
+        <input type="range" min={0} max={12} step={1} value={crossfade} onChange={(e) => setCrossfade(Number(e.target.value))} aria-label="Crossfade seconds" className="flex-1 accent-[var(--color-accent)]" />
+        <span className="w-8 text-right">{crossfade ? `${crossfade}s` : 'off'}</span></label>
+      <Reorder.Group axis="y" values={queue} onReorder={reorder} className="min-h-0 flex-1 overflow-y-auto p-2">
+        {queue.map((q, i) => (
+          <Reorder.Item key={q.qid} value={q} className="flex cursor-grab items-center gap-2 rounded-md px-2 py-1.5 hover:bg-raised active:cursor-grabbing">
+            <span aria-hidden className="text-dim">⋮⋮</span>
+            <button onClick={() => playQueueIndex(i)} className={`min-w-0 flex-1 truncate text-left text-sm ${i === index ? 'text-accent' : ''}`} aria-current={i === index}>{q.track.title}<span className="text-dim"> — {q.track.artists[0]?.name}</span></button>
+            <button onClick={() => removeFromQueue(q.qid)} aria-label={`Remove ${q.track.title}`} className="px-1 text-dim hover:text-ink">✕</button>
+          </Reorder.Item>
+        ))}
+      </Reorder.Group>
+    </aside>
+  );
+}
