@@ -39,8 +39,8 @@ test('attach lyrics later from the lyrics panel; wrong file types and broken aud
   await expect(page.getByText('Plain Song: no lyrics yet')).toBeVisible();
   await page.getByRole('button', { name: /^Play Plain Song/ }).click();
   await page.getByRole('button', { name: 'Lyrics', exact: true }).click();
-  await expect(page.getByText('No lyrics attached to this file yet.')).toBeVisible();
-  await page.getByLabel('Add a .lrc / .ttml / .txt file').setInputFiles(file('anything.txt', 'text/plain', Buffer.from('Just some words\nno timing at all')));
+  await expect(page.getByText('No lyrics attached to this file yet')).toBeVisible();
+  await page.getByLabel('Use my own lyrics file').setInputFiles(file('anything.txt', 'text/plain', Buffer.from('Just some words\nno timing at all')));
   await expect(page.getByText('Just some words')).toBeVisible();                                 // plain text -> static lyrics
   await expect(page.getByText('Not synced')).toBeVisible();
   await page.getByLabel('Replace lyrics file').setInputFiles(file('x.lrc', 'text/plain', Buffer.from(LRC)));

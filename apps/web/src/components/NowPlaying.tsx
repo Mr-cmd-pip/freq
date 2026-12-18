@@ -6,9 +6,10 @@ import { currentTrack, usePlayer } from '../player/store';
 import { useUi } from '../player/ui';
 import { ArtBackdrop, useArtworkColors } from './ArtBackdrop';
 import { LyricsContent } from '../lyrics/LyricsContent';
-import { Eye, Maximize2, MicVocal, Minimize2 } from 'lucide-react';
+import { Eye, Maximize2, Minimize2 } from 'lucide-react';
 import { tween } from '../motion';
-import { useTrackLyrics } from '../lyrics/useTrackLyrics';
+import { LyricsStatus } from '../lyrics/LyricsStatus';
+import { useTrackLyrics, type TrackLyrics } from '../lyrics/useTrackLyrics';
 import { IconChevronDown } from './icons';
 import { LogoMark } from './Logo';
 import { Seek, Transport, Volume } from './PlaybackControls';
@@ -73,15 +74,11 @@ function Controls({ next, volume = true }: { next?: Track; volume?: boolean }) {
   );
 }
 
-/** Shown in place of the lyrics column when a track has none: say so plainly, and use the space for what's next. */
-function NoLyrics({ instrumental }: { instrumental: boolean }) {
+/** Shown in place of the lyrics column when a track has none (or may not show any): say why plainly, offer a way forward, and use the space for what's next. */
+function NoLyrics({ data, t, onBack }: { data: TrackLyrics; t: Track; onBack: () => void }) {
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
-      <div className="flex items-start gap-3 rounded-xl border border-white/15 bg-black/20 p-4">
-        <MicVocal size={22} aria-hidden className="mt-0.5 shrink-0 text-white/70" />
-        <div><p className="font-display font-semibold">{instrumental ? 'Instrumental' : 'No lyrics for this track'}</p>
-          <p className="mt-1 text-sm text-white/70">{instrumental ? 'This track has no vocals.' : 'Synced lyrics come from LRCLIB, and many independent releases aren’t there yet.'}</p></div>
-      </div>
+      <div className="rounded-xl border border-white/15 bg-black/20"><LyricsStatus track={t} data={data} px="px-4" onBack={onBack} /></div>
       <div className="min-h-0 flex-1 overflow-hidden rounded-xl border border-white/15 bg-black/20"><QueuePanel variant="inline" /></div>
     </div>
   );
@@ -160,8 +157,8 @@ function Overlay({ t }: { t: Track }) {
                   {queueView
                     ? <div className="h-full overflow-hidden rounded-xl border border-white/15 bg-black/20"><QueuePanel variant="inline" /></div>
                     : noLyrics
-                      ? <NoLyrics instrumental={ly.instrumental} />
-                      : <section aria-label="Lyrics" className="ly-immersive relative h-full min-h-0"><LyricsContent track={t} data={ly} quiet={hidden} flush /></section>}
+                      ? <NoLyrics data={ly} t={t} onBack={() => setLyricsView(false)} />
+                      : <section aria-label="Lyrics" className="ly-immersive relative h-full min-h-0"><LyricsContent track={t} data={ly} quiet={hidden} flush onBack={() => setLyricsView(false)} /></section>}
                 </motion.div>
               </AnimatePresence>
             </div>

@@ -3,18 +3,18 @@ import { Play } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { asset } from '../api';
 import { playAlbum } from '../player/playEntity';
-import { useArtworkColors } from './ArtBackdrop';
+import { artFxAllowed, useArtworkColors } from './ArtBackdrop';
 import { SaveAlbumButton } from './LibraryControls';
 import { Cover } from './ui';
 
 /** Artwork-led hero. Its colors come from the cover (mixed into the dark base so text always keeps contrast), and a blurred copy of the cover fills the right-hand width. Stays dark in every theme. */
 export function FeaturedSpotlight({ album, eyebrow }: { album: Omit<Album, 'tracks'>; eyebrow: string }) {
-  const [c1, c2] = useArtworkColors(album.artworkUrl, album.id);
+  const [c1, c2] = useArtworkColors(album.artworkUrl, album.id), fx = artFxAllowed(album.id);
   const base = '#101012';
   return (
     <section data-theme="dark" aria-label="Featured release" className="relative isolate overflow-hidden rounded-2xl border border-line text-ink"
       style={{ background: `linear-gradient(110deg, color-mix(in srgb, ${c1} 42%, ${base}) 0%, color-mix(in srgb, ${c2} 26%, ${base}) 55%, ${base} 100%)` }}>
-      {album.artworkUrl && (
+      {album.artworkUrl && fx && (
         <img aria-hidden alt="" src={asset(album.artworkUrl)} className="pointer-events-none absolute inset-y-0 right-0 -z-10 hidden h-full w-1/2 scale-125 object-cover opacity-40 blur-2xl [mask-image:linear-gradient(to_left,black,transparent)] sm:block" />
       )}
       <div className="flex flex-col gap-6 p-6 sm:flex-row sm:items-end sm:gap-9 sm:p-8 main-lg:p-10">

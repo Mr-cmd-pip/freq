@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { addToPlaylist } from './fixtures';
 
-declare global { interface Window { __freq: { seek(s: number): void; time(): number }; __sp: { player: { l: Record<string, (x: unknown) => void> }; plays: unknown[]; premium: boolean } } }
+declare global { interface Window { __freq: { seek(s: number): void; time(): number; store: { getState(): { queue: Array<{ track: { provider: string } }> } } }; __sp: { player: { l: Record<string, (x: unknown) => void> }; plays: unknown[]; premium: boolean } } }
 
 async function signUp(page: Page) {
   await page.goto('/login');
@@ -201,15 +201,43 @@ test.describe('touch device', () => {
   });
 });
 
-test('[simulated Spotify] a merged Spotify+full-stream track still plays (the full stream) when Spotify can’t be used', async ({ page }) => {
+// Phase 3 Stage 1 replaced the old "merged Spotify+full-stream track still plays the full stream" test: the API no longer merges
+// Spotify with other providers, and the player never swaps a Spotify entry for another source's copy (queues are single-class).
+test('[simulated Spotify] a Spotify track is never silently replaced by another source’s copy', async ({ page }) => {
   const merged = { ...sp(1), alternates: [{ id: 'mock:1', provider: 'mock', title: 'Sim Song 1', durationMs: 72_000, artists: [{ name: 'Sim Band' }], playback: { kind: 'full', url: '/api/mock/audio/1.wav' }, attribution: { provider: 'mock', label: 'Demo' } }] };
   await page.route('**/api/search**', (r) => r.fulfill({ json: { items: [merged], errors: [] } }));
-  await page.goto('/search');                       // signed out: Spotify copy is unusable
+  await page.goto('/search');                       // signed out: the Spotify copy is unusable
   await page.getByLabel('Search songs, albums or artists').fill('sim');
   await page.getByRole('button', { name: /^Play Sim Song 1/ }).click();
-  await expect(player(page).getByRole('button', { name: 'Pause' })).toBeVisible();
-  await expect(player(page).getByText(/Connect Spotify|Not playable/)).toBeHidden();
-  await expect.poll(() => page.evaluate(() => window.__freq.time())).toBeGreaterThan(0.8);
+  await expect(player(page).getByText(/Connect Spotify|Not playable/)).toBeVisible();
+  await expect(player(page).getByRole('button', { name: 'Pause' })).toBeHidden();
+});
+
+test('[simulated Spotify] Spotify results are their own section, and a mixed list plays as one class', async ({ page }) => {
+  await simulateSpotify(page, { premium: true });
+  const jam = (n: number) => ({ id: `mock:${n}`, provider: 'mock', title: `Open Song ${n}`, durationMs: 72_000, artists: [{ name: 'Open Band' }], playback: { kind: 'full', url: '/api/mock/audio/1.wav' }, attribution: { provider: 'mock', label: 'Demo' } });
+  await page.route('**/api/search**', (r) => r.fulfill({ json: { items: [jam(1), jam(2), sp(1), sp(2)], errors: [] } }));
+  await page.goto('/search');
+  await page.getByLabel('Search songs, albums or artists').fill('song');
+  const spot = page.getByRole('region', { name: 'Spotify results' });
+  await expect(spot.getByRole('button', { name: /^Play Sim Song 1/ })).toBeVisible();
+  await expect(spot.getByRole('button', { name: /^Play Open Song/ })).toHaveCount(0);
+  await expect(page.locator('#main').getByRole('button', { name: /^Play Open Song 1/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Play Open Song 1/ }).first().click();
+  await expect.poll(() => page.evaluate(() => window.__freq.store.getState().queue.map((q) => q.track.provider))).toEqual(['mock', 'mock']);
+});
+
+test('[simulated Spotify] no lyrics request is ever made for a Spotify track, and the player says why', async ({ page }) => {
+  await simulateSpotify(page, { premium: true });
+  const asked: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('/api/lyrics')) asked.push(r.url()); });
+  await page.goto('/search');
+  await page.getByLabel('Search songs, albums or artists').fill('sim');
+  await page.getByRole('button', { name: /^Play Sim Song 1/ }).click();
+  await expect(player(page).getByText('Sim Song 1')).toBeVisible();
+  await player(page).getByRole('button', { name: 'Lyrics', exact: true }).click();
+  await expect(page.getByText('Lyrics aren’t shown for Spotify tracks')).toBeVisible();
+  expect(asked).toEqual([]);
 });
 
 test('[simulated Spotify] Spotify marks never shrink below Spotify’s minimums, even on a 320px phone', async ({ page }) => {

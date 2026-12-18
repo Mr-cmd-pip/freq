@@ -1,4 +1,4 @@
-import { usableCopy, type Track } from '@freq/shared';
+import { queueClass, sameClass, usableCopy, type Track } from '@freq/shared';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { api } from '../api';
@@ -93,7 +93,8 @@ export const usePlayer = create<PlayerState>()(persist((set, get) => {
     if (!q) return;
     set({ index: i, notice: null });
     shufflePlayed.add(q.qid);
-    const copy = usableCopy(q.track, reasonFor);
+    // An alternate copy may only stand in if it is in the same class: Spotify and other sources are never swapped into each other's queue.
+    const alt = usableCopy(q.track, reasonFor), copy = alt && queueClass(alt.provider) === queueClass(q.track.provider) ? alt : (reasonFor(q.track) ? null : q.track);
     const reason = copy ? null : reasonFor(q.track);
     if (copy && copy !== q.track) { // swap the queue entry to the copy we can play so the UI, adapter choice and error retry all agree
       q = { ...q, track: copy }; const qq = q; set((s) => ({ queue: s.queue.map((x) => (x.qid === qq.qid ? qq : x)) }));
@@ -103,7 +104,7 @@ export const usePlayer = create<PlayerState>()(persist((set, get) => {
     const wantSpotify = q.track.playback.kind === 'spotify';
     if (wantSpotify !== onSpotify) { cur().pause(); onSpotify = wantSpotify; } // switching engines: silence the old one, no crossfade across engines
     else if (!wantSpotify) other().pause();
-    const fade = !!opts.fade && crossfade > 0 && !cur().paused && !onSpotify;
+    const fade = !!opts.fade && crossfade > 0 && !cur().paused && !onSpotify && queueClass(q.track.provider) === 'other';   // never crossfade Spotify (policy III.7)
     const from = cur(), to = fade ? other() : cur();
     if (fade) active = 1 - active; // new track becomes the clock source immediately
     set({ status: 'loading' });
@@ -173,11 +174,15 @@ export const usePlayer = create<PlayerState>()(persist((set, get) => {
     queue: [], index: -1, status: 'idle', notice: null, volume: 0.8, shuffle: false, repeat: 'off', crossfade: 0, durationSec: 0,
     playTracks(tracks, start0 = 0) {
       history = []; shufflePlayed = new Set(); retried = new Set();
-      set({ queue: tracks.map(item) });
-      void start(start0);
+      // One queue never mixes Spotify with other sources (Spotify's design rules); the clicked track decides which class plays.
+      const { items, start: at, dropped } = sameClass(tracks, start0);
+      set({ queue: items.map(item), notice: dropped ? `${dropped} track${dropped > 1 ? 's' : ''} from ${items[at] && queueClass(items[at]!.provider) === 'spotify' ? 'other sources' : 'Spotify'} play separately and ${dropped > 1 ? 'were' : 'was'} left out of this queue.` : null });
+      void start(at);
     },
     playQueueIndex(i) { history.push(get().index); void start(i); },
     addToQueue(t, next) {
+      const cur0 = get().queue[get().index]?.track ?? get().queue[0]?.track;
+      if (cur0 && queueClass(cur0.provider) !== queueClass(t.provider)) { set({ notice: `${t.provider === 'spotify' ? 'Spotify tracks' : 'Tracks from other sources'} can’t be queued together with ${t.provider === 'spotify' ? 'other sources' : 'Spotify'}.` }); return; }
       set((s) => { const q = [...s.queue], at = next ? s.index + 1 : q.length; q.splice(at, 0, item(t)); return { queue: q }; });
     },
     removeFromQueue(qid) {

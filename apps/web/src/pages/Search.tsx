@@ -1,4 +1,4 @@
-import type { Album, ArtistCard as ArtistCardT, ProviderError, ProviderStatus, Track } from '@freq/shared';
+import { queueClass, type Album, type ArtistCard as ArtistCardT, type ProviderError, type ProviderStatus, type Track } from '@freq/shared';
 import { Clock, Play, Search as SearchIcon, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -9,7 +9,7 @@ import { PageHeader } from '../components/PageHeader';
 import { PageSkeleton } from '../components/Skeleton';
 import { showAlbum, TrackList } from '../components/TrackList';
 import { useArtworkColors } from '../components/ArtBackdrop';
-import { Art, ErrorBanner } from '../components/ui';
+import { Art, ErrorBanner, SpotifyIcon } from '../components/ui';
 import { useAsync } from '../hooks';
 import { usePlayer } from '../player/store';
 import { GENRES, useRecent } from '../search/recent';
@@ -74,7 +74,9 @@ export default function Search() {
 
   const shown = useMemo(() => st.tracks.filter((t) => quality === 'all' || (quality === 'playable' ? t.playback.kind !== 'none' : t.playback.kind === 'full' || t.playback.kind === 'spotify')), [st.tracks, quality]);
   const count = kind === 'track' ? shown.length : kind === 'album' ? st.albums.length : st.artists.length;
-  const top = kind === 'track' ? shown.find((t) => t.playback.kind !== 'none') ?? shown[0] : undefined;
+  // Spotify results are a separate list (never interleaved with, or queued together with, other sources); the top result comes from the main list when it has any.
+  const isSp = (t: Track) => queueClass(t.provider) === 'spotify', mainList = shown.filter((t) => !isSp(t)), spList = shown.filter(isSp), topPool = mainList.length ? mainList : spList;
+  const top = kind === 'track' ? topPool.find((t) => t.playback.kind !== 'none') ?? topPool[0] : undefined;
 
   // Keyboard: ArrowDown from the field enters the results; Up/Down move between rows; Up from the first row returns to the field.
   const rows = () => [...(box.current?.querySelectorAll<HTMLElement>('[data-row-play]') ?? [])];
@@ -140,10 +142,16 @@ export default function Search() {
       {!loading && top && (
         <section aria-label="Top result" className="mb-6">
           <h2 className="mb-2 text-xl font-semibold tracking-tight">Top result</h2>
-          <TopResult track={top} onPlay={() => play(shown, shown.indexOf(top))} />
+          <TopResult track={top} onPlay={() => play(topPool, topPool.indexOf(top))} />
         </section>
       )}
-      {!loading && kind === 'track' && shown.length > 0 && <TrackList tracks={shown} />}
+      {!loading && kind === 'track' && mainList.length > 0 && <TrackList tracks={mainList} />}
+      {!loading && kind === 'track' && spList.length > 0 && (
+        <section aria-label="Spotify results" className={mainList.length ? 'mt-8 border-t border-line pt-4' : ''}>
+          <h2 className="mb-1 flex items-center gap-2 text-sm font-medium text-dim"><SpotifyIcon size={21} decorative />On Spotify <span className="font-normal">· plays separately, with your Premium account</span></h2>
+          <TrackList tracks={spList} />
+        </section>
+      )}
       {!loading && kind === 'album' && !!st.albums.length && <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-4">{st.albums.map((a) => <AlbumCard key={a.id} a={a} className="w-full" />)}</div>}
       {!loading && kind === 'artist' && !!st.artists.length && <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-4">{st.artists.map((a) => <ArtistCard key={a.id} a={a} className="w-full" />)}</div>}
     </div>

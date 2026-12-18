@@ -67,14 +67,14 @@ describe('caching and stale recovery', () => {
     await c.search('q'); await c.search('q'); expect(n).toBe(1);
     now += 31 * 60_000; await c.search('q'); expect(n).toBe(2);
   });
-  it('when the provider fails after expiry, saved results (< 6 h old) are served and flagged stale', async () => {
+  it('when the provider fails after expiry, saved results (within the 30 min stale window) are served and flagged stale', async () => {
     let fail = false; const c = new Catalog([prov('jamendo', async () => { if (fail) throw new HttpError(503, 'down'); return [trk('jamendo:1', 'jamendo')]; })], cache(), undefined, new Set(), guard());
-    await c.search('q'); now += 60 * 60_000; fail = true;
+    await c.search('q'); now += 59 * 60_000; fail = true;   // 29 min past expiry
     const r = await c.search('q'); expect(r.items).toHaveLength(1); expect(r.errors).toMatchObject([{ provider: 'jamendo', stale: true }]);
   });
-  it('...but not once the saved copy is more than 6 h past expiry', async () => {
+  it('...but not once the saved copy is more than 30 min past expiry (61 min after it was fetched)', async () => {
     let fail = false; const c = new Catalog([prov('jamendo', async () => { if (fail) throw new HttpError(503, 'down'); return [trk('jamendo:1', 'jamendo')]; })], cache(), undefined, new Set(), guard());
-    await c.search('q'); now += 7 * 3_600_000; fail = true;
+    await c.search('q'); now += 61 * 60_000; fail = true;
     const r = await c.search('q'); expect(r.items).toEqual([]); expect(r.errors[0]).toMatchObject({ provider: 'jamendo', stale: false });
   });
   it('Audius results are never written to the cache (its terms allow session-only caching)', async () => {
@@ -168,5 +168,38 @@ describe('relevance ranking and playback capability', () => {
   it('playableOnly filtering removes metadata-only results and keeps Spotify Premium ones', async () => {
     const c = new Catalog([prov('jamendo', async () => [trk('j:1', 'jamendo', 'A', 'none'), trk('j:2', 'jamendo', 'B', 'full', { isrc: 'X1' }), trk('s:1', 'spotify', 'C', 'spotify')])], cache(), undefined, new Set(), guard());
     expect((await c.search('q', { playableOnly: true })).items.map((t) => t.id).sort()).toEqual(['j:2', 's:1']);
+  });
+});
+
+describe('cache policy (config-driven, per provider)', () => {
+  it('the table: Jamendo 30/30 min; Spotify and Audius are never stored', async () => {
+    const { providerPolicy } = await import('@freq/shared');
+    expect(providerPolicy('jamendo').cache).toEqual({ ttlMs: 30 * 60_000, staleMs: 30 * 60_000 });
+    expect(providerPolicy('spotify').cache).toBeNull(); expect(providerPolicy('audius').cache).toBeNull();
+  });
+  it('config can shorten Jamendo\'s TTL and stale window; it cannot make a never-cached provider cacheable', async () => {
+    let n = 0, m = 0;
+    const c = new Catalog([prov('jamendo', async () => { n++; return []; }), prov('spotify', async () => { m++; return []; })], cache(), undefined, new Set(), guard(), { jamendo: { ttlMin: 5 }, spotify: { ttlMin: 999, staleMin: 999 } });
+    await c.search('q'); now += 6 * 60_000; await c.search('q'); expect(n).toBe(2);       // 5 min TTL honoured
+    await c.search('q'); await c.search('q'); expect(m).toBe(4);                            // spotify: every call goes upstream
+  });
+  it('loadConfig reads CACHE_* in minutes and ignores junk', async () => {
+    const { loadConfig } = await import('../src/config');
+    expect(loadConfig({ CACHE_TTL_MIN_JAMENDO: '10', CACHE_STALE_MIN_JAMENDO: '15' }).cache.jamendo).toEqual({ ttlMin: 10, staleMin: 15 });
+    expect(loadConfig({ CACHE_TTL_MIN_JAMENDO: 'abc', CACHE_STALE_MIN_JAMENDO: '-3' }).cache.jamendo).toEqual({ ttlMin: undefined, staleMin: undefined });
+  });
+  it('wrangler.toml never enables Audius', async () => {
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync(new URL('../../../wrangler.toml', import.meta.url), 'utf8')).not.toMatch(/AUDIUS_ENABLED/);
+  });
+});
+
+describe('Spotify separation', () => {
+  it('the same recording from Spotify and another provider stays two results: no merge, no cross-class alternate, Spotify listed last', async () => {
+    const mk = (p: ProviderId) => ({ id: `${p}:1`, provider: p, title: 'Same Song', artists: [{ name: 'Same Band' }], durationMs: 200_000, isrc: 'USAAA1111111', playback: { kind: p === 'spotify' ? 'spotify' : 'full', url: 'u', uri: 'u' }, attribution: { provider: p, label: p } }) as unknown as Track;
+    const c = new Catalog([prov('spotify', async () => [mk('spotify')]), prov('jamendo', async () => [mk('jamendo')])], cache(), undefined, new Set(), guard());
+    const r = await c.search('same song');
+    expect(r.items.map((t) => t.provider)).toEqual(['jamendo', 'spotify']);
+    expect(r.items.every((t) => !t.alternates?.length)).toBe(true);
   });
 });

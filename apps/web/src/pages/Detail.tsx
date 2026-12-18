@@ -16,7 +16,7 @@ import { useAsync } from '../hooks';
 import { usePlayer } from '../player/store';
 
 function Header({ art, title, eyebrow, sub, tracks, round, extra }: { art?: string; title: string; eyebrow: string; sub: React.ReactNode; tracks: Track[]; round?: boolean; extra?: React.ReactNode }) {
-  const play = usePlayer((s) => s.playTracks), [c1, c2] = useArtworkColors(art, title);
+  const play = usePlayer((s) => s.playTracks), [c1, c2] = useArtworkColors(art, title, tracks[0]?.id);
   const shuffle = () => {
     const ok = tracks.map((t, i) => (t.playback.kind === 'none' ? -1 : i)).filter((i) => i >= 0), p = usePlayer.getState();
     if (!ok.length) return;

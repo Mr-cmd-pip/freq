@@ -30,7 +30,7 @@ export interface AppDeps { lrclib?: LrclibClient; musixmatch?: MusixmatchClient;
 /** The whole API as a Hono app: no Node APIs and no filesystem, so it runs on Workers/Pages Functions and under Node (tests). */
 export function buildApp(cfg: Config, db: Db, providers = buildProviders(cfg), deps: AppDeps = {}) {
   const app = new Hono();
-  const catalog = new Catalog(providers, createCache(db), cfg.offlineDemo ? undefined : new MusicBrainz(cfg.mbContact));
+  const catalog = new Catalog(providers, createCache(db), cfg.offlineDemo ? undefined : new MusicBrainz(cfg.mbContact), new Set(), undefined, cfg.cache);
   const lyrics = new LyricsService(createCache(db), deps.lrclib ?? new LrclibClient(), deps.musixmatch ?? (cfg.musixmatchKey ? new MusixmatchClient(cfg.musixmatchKey) : undefined));
   const spotifyHttp = deps.spotifyHttp ?? new Http({ userAgent: 'Freq/0.1' });
   const spotifyAuth = new SpotifyAuth(cfg, db, spotifyHttp);

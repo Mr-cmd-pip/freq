@@ -31,7 +31,7 @@ export function MiniPlayer() {
   const t = usePlayer(currentTrack), notice = usePlayer((s) => s.notice), collapsed = useShell((x) => x.collapsed);
   const lyricsOpen = useUi((x) => x.lyricsOpen), toggleLyrics = useUi((x) => x.toggleLyrics), expanded = useUi((x) => x.expanded), setExpanded = useUi((x) => x.setExpanded);
   const queueOpen = useUi((x) => x.queueOpen), toggleQueue = useUi((x) => x.toggleQueue), setQueueOpen = useUi((x) => x.setQueueOpen);
-  const [ca, cb] = useArtworkColors(t?.artworkUrl, t?.id ?? '');
+  const [ca, cb] = useArtworkColors(t?.artworkUrl, t?.id ?? '', t?.id);
   if (!t) return null;
   return (
     <>

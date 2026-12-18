@@ -35,7 +35,7 @@ export const api = {
   home: () => get<{ shelves: AlbumShelf[]; popular?: TrackShelf; artists?: ArtistShelf; errors: ProviderError[] }>('/api/home'),
   searchKind: <K extends 'album' | 'artist'>(q: string, kind: K, signal?: AbortSignal) =>
     get<Result<K extends 'album' ? Array<Omit<Album, 'tracks'>> : ArtistCard[]>>(`/api/search?q=${encodeURIComponent(q)}&type=${kind}`, signal),
-  lyrics: (t: Track) => get<{ lyrics: Lyrics | null; instrumental?: boolean; reportUrl: string }>(
+  lyrics: (t: Track) => get<{ lyrics: Lyrics | null; instrumental?: boolean; restricted?: string; reportUrl: string }>(
     `/api/lyrics?${new URLSearchParams({ id: t.id, title: t.title, artist: t.artists[0]?.name ?? '', album: t.album?.title ?? '', durationMs: String(t.durationMs) })}`),
   providers: () => get<{ offlineDemo: boolean; providers: Attribution[] }>('/api/providers'),
 

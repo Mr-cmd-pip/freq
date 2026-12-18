@@ -1,40 +1,46 @@
-import { dedupeTracks, normalize, versionTags, type ProviderStatus, type Album, type AlbumShelf, type Artist, type ArtistCard, type ArtistShelf, type TrackShelf, type CatalogProvider, type Playlist, type ProviderError, type ProviderId, type Result, type Track } from '@freq/shared';
+import { dedupeTracks, providerPolicy, normalize, versionTags, type ProviderStatus, type Album, type AlbumShelf, type Artist, type ArtistCard, type ArtistShelf, type TrackShelf, type CatalogProvider, type Playlist, type ProviderError, type ProviderId, type Result, type Track } from '@freq/shared';
 import type { Cache } from './db';
 import { HttpError } from './http';
 import type { MusicBrainz } from './providers/musicbrainz';
 import { ProviderGuard, toProviderError } from './reliability';
 
 const MIN = 60_000;
-const ttl = (_p: ProviderId) => 30 * MIN;
+
+export type CacheOverrides = Partial<Record<ProviderId, { ttlMin?: number; staleMin?: number }>>;
 
 export class NotFound extends Error {}
 
 const HOUR = 60 * MIN;
-/** Saved results may stand in for a failing provider for at most this long (Jamendo asks apps to reflect catalog changes promptly). */
-const STALE_MS = 6 * HOUR;
-/** Audius's API terms allow only session-length caching, so its content is never stored. */
-const NEVER_CACHE: ProviderId[] = ['audius'];
 
 export class Catalog {
   private byId: Map<ProviderId, CatalogProvider>;
   private uncached: Set<ProviderId>;
-  constructor(providers: CatalogProvider[], private cache: Cache, private mb?: MusicBrainz, uncached: Set<ProviderId> = new Set(), private guard = new ProviderGuard()) {
+  /** `cacheOverrides` (minutes, from config) may only shorten or set durations for providers whose policy allows caching at all. */
+  constructor(providers: CatalogProvider[], private cache: Cache, private mb?: MusicBrainz, uncached: Set<ProviderId> = new Set(), private guard = new ProviderGuard(), private cacheOverrides: CacheOverrides = {}) {
     this.byId = new Map(providers.map((p) => [p.id, p]));
-    this.uncached = new Set([...uncached, ...NEVER_CACHE]);
+    this.uncached = uncached;
   }
+  /** Cache lifetimes for a provider: its policy, optionally overridden by config; `null` = this provider's content is never stored. */
+  private pol(pid: ProviderId): { ttlMs: number; staleMs: number } | null {
+    const base = providerPolicy(pid).cache;
+    if (!base || this.uncached.has(pid)) return null;
+    const o = this.cacheOverrides[pid];
+    return { ttlMs: o?.ttlMin != null ? o.ttlMin * MIN : base.ttlMs, staleMs: o?.staleMin != null ? o.staleMin * MIN : base.staleMs };
+  }
+  private ttl = (pid: ProviderId) => this.pol(pid)?.ttlMs ?? 0;
   /** Health of every provider that took part, for the UI's status indicators. */
   status(): ProviderStatus[] { return this.providers.map((p) => this.guard.status(p.id, p.attribution.label, p.id === 'spotify' ? 'spotify' : p.id === 'mock' || p.id === 'jamendo' || p.id === 'audius' ? 'full' : 'none')); }
   get providers() { return [...this.byId.values()]; }
 
   /** A view of this catalog with extra per-user providers (Spotify). Their results are never cached: they depend on whose token was used. */
-  scoped(extra: CatalogProvider[]): Catalog { return new Catalog([...this.providers, ...extra], this.cache, this.mb, new Set([...this.uncached, ...extra.map((p) => p.id)]), this.guard); }
+  scoped(extra: CatalogProvider[]): Catalog { return new Catalog([...this.providers, ...extra], this.cache, this.mb, new Set([...this.uncached, ...extra.map((p) => p.id)]), this.guard, this.cacheOverrides); }
   /** Cache (with stale recovery) around a guarded provider call. `stale` = the provider failed and a saved copy was served. */
   private async memoS<T>(pid: ProviderId, key: string, ttlMs: number | ((v: T) => number), fn: () => Promise<T>, signal?: AbortSignal): Promise<{ value: T; stale: boolean }> {
-    const call = () => this.guard.run(pid, key, fn, { signal });
-    return this.uncached.has(pid) ? { value: await call(), stale: false } : this.cache.wrapStale(key, ttlMs, call, STALE_MS);
+    const call = () => this.guard.run(pid, key, fn, { signal }), pol = this.pol(pid);
+    return !pol ? { value: await call(), stale: false } : this.cache.wrapStale(key, typeof ttlMs === 'number' ? ttlMs : pol.ttlMs, call, pol.staleMs);
   }
   private async memo<T>(pid: ProviderId, key: string, ttlMs: number | ((v: T) => number), fn: () => Promise<T>, fresh = false): Promise<T> {
-    if (this.uncached.has(pid)) return this.guard.run(pid, key, fn);
+    if (!this.pol(pid)) return this.guard.run(pid, key, fn);
     return this.cache.wrap(key, ttlMs, () => this.guard.run(pid, key, fn), fresh);
   }
 
@@ -51,8 +57,10 @@ export class Catalog {
   }
 
   async search(q: string, opts: { providers?: ProviderId[]; playableOnly?: boolean; signal?: AbortSignal } = {}): Promise<Result<Track[]>> {
-    const { ok, errors } = await this.fanOut(opts.providers, (p) => this.memoS(p.id, `search:${p.id}:${q.toLowerCase()}`, ttl(p.id), () => p.searchTracks(q), opts.signal));
-    let items = rank(dedupeTracks(ok.flat()), q);
+    const { ok, errors } = await this.fanOut(opts.providers, (p) => this.memoS(p.id, `search:${p.id}:${q.toLowerCase()}`, this.ttl(p.id), () => p.searchTracks(q), opts.signal));
+    // Spotify results are kept apart: never merged with another provider's copy (no cross-class alternates), and always listed after the rest.
+    const all = ok.flat(), isSp = (t: Track) => providerPolicy(t.provider).queueClass === 'spotify';
+    let items = [...rank(dedupeTracks(all.filter((t) => !isSp(t))), q), ...rank(dedupeTracks(all.filter(isSp)), q)];
     if (opts.playableOnly) items = items.filter((t) => t.playback.kind !== 'none');
     return { items, errors, providers: this.status() };
   }
@@ -61,7 +69,7 @@ export class Catalog {
   async searchKind(q: string, kind: 'album' | 'artist', opts: { providers?: ProviderId[]; signal?: AbortSignal } = {}): Promise<Result<Array<Omit<Album, 'tracks'> | ArtistCard>>> {
     const { ok, errors } = await this.fanOut(opts.providers, async (p) => {
       const fn: ((q: string) => Promise<Array<Omit<Album, 'tracks'> | ArtistCard>>) | undefined = kind === 'album' ? p.searchAlbums?.bind(p) : p.searchArtists?.bind(p);
-      return fn ? this.memoS(p.id, `search:${kind}:${p.id}:${q.toLowerCase()}`, ttl(p.id), () => fn(q), opts.signal) : { value: [], stale: false };
+      return fn ? this.memoS(p.id, `search:${kind}:${p.id}:${q.toLowerCase()}`, this.ttl(p.id), () => fn(q), opts.signal) : { value: [], stale: false };
     });
     return { items: ok.flat(), errors, providers: this.status() };
   }
@@ -75,7 +83,7 @@ export class Catalog {
   }
   private async one<T>(id: string, kind: string, pick: (p: CatalogProvider, pid: string) => Promise<T | null>, fresh = false): Promise<T> {
     const { p, pid } = this.route(id);
-    const v = await this.memo(p.id, `${kind}:${id}`, ttl(p.id), async () => pick(p, pid), fresh);
+    const v = await this.memo(p.id, `${kind}:${id}`, this.ttl(p.id), async () => pick(p, pid), fresh);
     if (!v) throw new NotFound(`${kind} ${id} not found`);
     return v;
   }
@@ -120,9 +128,9 @@ export class Catalog {
   async home(): Promise<{ shelves: AlbumShelf[]; popular?: TrackShelf; artists?: ArtistShelf; errors: ProviderError[] }> {
     // The extra shelves are best-effort: a failure there never hides the albums or adds a second error banner.
     const [shelves, pop, feat] = await Promise.all([
-      this.fanOut(undefined, (p) => this.memoS(p.id, `shelf:${p.id}`, ttl(p.id), () => p.getNewReleases())),
-      this.fanOut(undefined, async (p) => (p.getPopularTracks ? this.memoS(p.id, `popular:${p.id}`, ttl(p.id), () => p.getPopularTracks!()) : { value: null, stale: false })),
-      this.fanOut(undefined, async (p) => (p.getFeaturedArtists ? this.memoS(p.id, `featured:${p.id}`, ttl(p.id), () => p.getFeaturedArtists!()) : { value: null, stale: false })),
+      this.fanOut(undefined, (p) => this.memoS(p.id, `shelf:${p.id}`, this.ttl(p.id), () => p.getNewReleases())),
+      this.fanOut(undefined, async (p) => (p.getPopularTracks ? this.memoS(p.id, `popular:${p.id}`, this.ttl(p.id), () => p.getPopularTracks!()) : { value: null, stale: false })),
+      this.fanOut(undefined, async (p) => (p.getFeaturedArtists ? this.memoS(p.id, `featured:${p.id}`, this.ttl(p.id), () => p.getFeaturedArtists!()) : { value: null, stale: false })),
     ]);
     return { shelves: shelves.ok.filter((s): s is AlbumShelf => !!s), popular: pop.ok.find((s): s is TrackShelf => !!s), artists: feat.ok.find((s): s is ArtistShelf => !!s), errors: shelves.errors };
   }

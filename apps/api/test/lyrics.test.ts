@@ -102,3 +102,18 @@ describe('GET /api/lyrics (demo catalog)', () => {
     expect((await inject(app, '/api/lyrics?id=x')).statusCode).toBe(400);
   });
 });
+
+describe('provider-restricted lyrics (Spotify policy III.5)', () => {
+  it('a Spotify track gets an explicit restricted result and no lyrics source is contacted', async () => {
+    const { s, l, m } = svc({ '/api/get': fixture('lrclib.json') }, { '/ws': {} });
+    const r = await s.get({ ...q, id: 'spotify:abc' });
+    expect(r.lyrics).toBeNull(); expect(r.restricted).toMatch(/Spotify/);
+    expect(l.calls.length).toBe(0); expect(m!.calls.length).toBe(0);
+  });
+  it('the HTTP route answers 200 with the reason, not an error', async () => {
+    const app = buildApp({ ...loadConfig({}), offlineDemo: true }, await freshDb(), [new MockProvider()]);
+    const res = await inject(app, `/api/lyrics?id=${encodeURIComponent('spotify:abc')}&title=x&artist=y&durationMs=1000`);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ lyrics: null, restricted: expect.stringMatching(/Spotify/) });
+  });
+});

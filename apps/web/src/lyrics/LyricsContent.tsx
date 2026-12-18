@@ -3,17 +3,18 @@ import { useState } from 'react';
 import { useLocal } from '../local/store';
 import { usePlayer } from '../player/store';
 import { LyricsView } from './LyricsView';
+import { LyricsStatus } from './LyricsStatus';
 import { SyncBadge } from './SyncBadge';
 import { useOffset, useTrackLyrics, type TrackLyrics } from './useTrackLyrics';
 
 /** Everything below the header of a lyrics surface (side panel or immersive view): sync indicator, lyrics, timing offset, report link. */
-export function LyricsContent(props: { track: Track | undefined; quiet?: boolean; flush?: boolean; data?: TrackLyrics }) {
+export function LyricsContent(props: { track: Track | undefined; quiet?: boolean; flush?: boolean; data?: TrackLyrics; onBack?: () => void }) {
   return props.data ? <Body {...props} data={props.data} /> : <WithHook {...props} />;
 }
-function WithHook(props: { track: Track | undefined; quiet?: boolean; flush?: boolean }) { return <Body {...props} data={useTrackLyrics(props.track)} />; }
+function WithHook(props: { track: Track | undefined; quiet?: boolean; flush?: boolean; onBack?: () => void }) { return <Body {...props} data={useTrackLyrics(props.track)} />; }
 
-function Body({ track, quiet = false, flush = false, data }: { track: Track | undefined; quiet?: boolean; flush?: boolean; data: TrackLyrics }) {
-  const { lyrics: ly, loading, error, instrumental, reportUrl, isLocal } = data;
+function Body({ track, quiet = false, flush = false, data, onBack }: { track: Track | undefined; quiet?: boolean; flush?: boolean; data: TrackLyrics; onBack?: () => void }) {
+  const { lyrics: ly, reportUrl, isLocal } = data;
   const seek = usePlayer((s) => s.seek), [offset, setOffset] = useOffset(track?.id), [attachErr, setAttachErr] = useState<string | null>(null);
   const synced = !!ly && ly.type !== 'static';
   const px = flush ? 'px-0' : 'px-5';   // the immersive view sits inside a padded page already
@@ -22,13 +23,10 @@ function Body({ track, quiet = false, flush = false, data }: { track: Track | un
     <div className="relative z-10 flex h-full min-h-0 flex-1 flex-col">
       {ly && <div className={`${px} pb-2 ${fade}`}><SyncBadge ly={ly} offset={offset} /></div>}
       <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-        {!track && <p className={`${px} py-10 text-white/70`}>Play a track to see its lyrics.</p>}
-        {track && loading && <p role="status" className={`${px} py-10 text-white/70`}>Finding lyrics…</p>}
-        {track && !loading && error && <p role="alert" className={`${px} py-10 text-amber-200`}>Couldn’t load lyrics: {error}</p>}
-        {track && !loading && !error && !ly && <p role="status" className={`${px} py-10 text-white/70`}>{isLocal ? 'No lyrics attached to this file yet.' : instrumental ? 'Instrumental — no lyrics.' : 'No lyrics found for this track.'}</p>}
-        {track && isLocal && (
+        <LyricsStatus track={track} data={data} px={px} onBack={onBack} />
+        {track && ly && (isLocal || data.own) && (
           <div className={`${px} pb-4 ${fade}`}>
-            <label className="inline-block cursor-pointer rounded-full border border-white/40 px-3 py-1.5 text-sm hover:bg-white/10 focus-within:outline focus-within:outline-2 focus-within:outline-white">{ly ? 'Replace lyrics file' : 'Add a .lrc / .ttml / .txt file'}
+            <label className="inline-block cursor-pointer rounded-full border border-white/40 px-3 py-1.5 text-sm hover:bg-white/10 focus-within:outline focus-within:outline-2 focus-within:outline-white">Replace lyrics file
               <input type="file" accept=".lrc,.ttml,.xml,.txt" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setAttachErr(await useLocal.getState().attach(track.id, f)); }} />
             </label>
             {attachErr && <p role="alert" className="mt-2 text-sm text-amber-200">{attachErr}</p>}
@@ -46,7 +44,7 @@ function Body({ track, quiet = false, flush = false, data }: { track: Track | un
             {offset !== 0 && <button onClick={() => setOffset(0)} className="underline">reset</button>}
           </span>
         )}
-        {track && ly && !isLocal && <a className="ml-auto underline" href={reportUrl ?? '/report'} target="_blank" rel="noreferrer">Report lyrics / DMCA</a>}
+        {track && ly && !isLocal && !data.own && <a className="ml-auto underline" href={reportUrl ?? '/report'} target="_blank" rel="noreferrer"title="Wrong song, wrong lyrics, or a rights concern">Report lyrics / DMCA</a>}
       </footer>
     </div>
   );

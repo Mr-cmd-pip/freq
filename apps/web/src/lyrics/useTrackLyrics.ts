@@ -1,4 +1,4 @@
-import type { Lyrics, Track } from '@freq/shared';
+import { providerPolicy, type Lyrics, type Track } from '@freq/shared';
 import { useState } from 'react';
 import { api } from '../api';
 import { useAsync } from '../hooks';
@@ -15,12 +15,19 @@ export function useOffset(id: string | undefined) {
   return [v, update] as const;
 }
 
-export interface TrackLyrics { lyrics: Lyrics | null; loading: boolean; error?: string; instrumental: boolean; reportUrl?: string; isLocal: boolean }
+export interface TrackLyrics { lyrics: Lyrics | null; loading: boolean; error?: string; instrumental: boolean; reportUrl?: string; isLocal: boolean; /** Why lyrics are deliberately not offered for this track (provider policy). No request was made. */ restricted?: string; /** True when the lyrics came from a file the user attached on this device. */ own: boolean; retry: () => void }
 
-/** Lyrics for the current track: from the user's own file for local tracks (never the network), otherwise from the lyrics API. */
+const SPOTIFY_NOTE = 'Lyrics are not shown with Spotify tracks: Spotify’s developer policy does not allow combining its content with lyrics from another service.';
+
+/**
+ * Lyrics for the current track. Local tracks use the user's own file (never the network). A file the user attached to any other track
+ * overrides the network. Providers whose policy forbids lyrics (Spotify) never trigger a request at all.
+ */
 export function useTrackLyrics(track: Track | undefined): TrackLyrics {
-  const isLocal = track?.provider === 'local', localLy = useLocal((s) => (track ? s.lyrics[track.id] : undefined));
-  const remote = useAsync(() => (track && !isLocal ? api.lyrics(track) : Promise.resolve(null)), `ly:${track?.id}`);
-  if (isLocal) return { lyrics: localLy ?? null, loading: false, instrumental: false, isLocal };
-  return { lyrics: remote.data?.lyrics ?? null, loading: !!track && remote.loading, error: remote.error, instrumental: !!remote.data?.instrumental, reportUrl: remote.data?.reportUrl, isLocal };
+  const isLocal = track?.provider === 'local', own = useLocal((s) => (track ? s.lyrics[track.id] : undefined));
+  const restricted = track && !providerPolicy(track.provider).lyrics ? SPOTIFY_NOTE : undefined;
+  const remote = useAsync(() => (track && !isLocal && !restricted && !own ? api.lyrics(track) : Promise.resolve(null)), `ly:${track?.id}`);
+  if (restricted) return { lyrics: null, loading: false, instrumental: false, isLocal, restricted, own: false, retry: remote.retry };
+  if (isLocal || own) return { lyrics: own ?? null, loading: false, instrumental: false, isLocal, own: !!own, retry: remote.retry };
+  return { lyrics: remote.data?.lyrics ?? null, loading: !!track && remote.loading, error: remote.error, instrumental: !!remote.data?.instrumental, reportUrl: remote.data?.reportUrl, isLocal, own: false, retry: remote.retry, restricted: remote.data?.restricted };
 }
