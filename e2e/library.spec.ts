@@ -93,7 +93,7 @@ test('drag-and-drop reorders a playlist and the order persists', async ({ page }
   const saved = page.waitForResponse((r) => r.url().endsWith('/order') && r.request().method() === 'PUT');
   await page.mouse.move(from!.x + from!.width / 2, from!.y + from!.height / 2);
   await page.mouse.down();
-  for (let i = 1; i <= 12; i++) await page.mouse.move(from!.x + from!.width / 2, from!.y + from!.height / 2 + ((to!.y - from!.y - 8) * i) / 12);
+  for (let i = 1; i <= 12; i++) { await page.mouse.move(from!.x + from!.width / 2, from!.y + from!.height / 2 + ((to!.y - from!.y - 8) * i) / 12); await page.waitForTimeout(30); }   // a few frames per step: Framer measures layout between moves
   await page.mouse.up();
   await expect.poll(titles).toEqual(['Night Bus Home', 'Glass Hours', 'Slow Voltage']);
   expect((await saved).ok()).toBe(true);                           // the drop itself triggers the save

@@ -45,3 +45,7 @@ behavior of the product, not an implementation.
 Name **Freq**. Taglines *Feel every frequency.* and *Music, in perfect sync.* The mark is a seven-bar decaying
 waveform (`apps/web/src/components/Logo.tsx`, `apps/web/public/icon.svg`) beside an uppercase **FREQ.** wordmark. Palette: background
 `#101012`, surface `#19191D`, elevated `#27272C`, accent `#B5A2FF`, text `#F5F5F7` / `#A1A1AA`.
+
+## QA tooling (stage 6)
+- Playwright (Chromium, Firefox, WebKit) for e2e; `@axe-core/playwright` for WCAG A/AA checks; Lighthouse CLI against the live site. Reports are in `docs/lighthouse/`.
+- Browser behaviors referenced while fixing cross-engine issues: Safari's default Tab order (links and form controls only, buttons skipped unless the "Press Tab to highlight each item" setting is on) and WebKit dispatching `pointermove` when content scrolls under a stationary cursor.

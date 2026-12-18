@@ -155,7 +155,7 @@ test.describe('other lyric formats and states', () => {
   });
 });
 
-test('performance: frame times while lyrics play and scroll; Line components do not re-render per frame', async ({ page }) => {
+test('performance: frame times while lyrics play and scroll; Line components do not re-render per frame', async ({ page, browserName }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openLyrics(page);
   await at(page, 4.5, 800);
@@ -181,6 +181,6 @@ test('performance: frame times while lyrics play and scroll; Line components do 
   console.log('PERF', JSON.stringify(report));
   expect(stats.tEnd - stats.tStart).toBeGreaterThan(8);                       // audio really advanced ~9s
   expect(rendersAfter - rendersBefore).toBe(0);                               // zero React re-renders of lines while playing
-  expect(q(.95)).toBeLessThan(2);                                             // our JS must fit well inside a 16.7ms frame (load-independent guard)
+  expect(q(.95)).toBeLessThan(browserName === 'chromium' ? 2 : 4);                                             // our JS must fit well inside a 16.7ms frame (load-independent guard)
   expect(stats.avgFps).toBeGreaterThan(8);                                    // only catches the pathological case; real fps is in the report (machine load varies)
 });

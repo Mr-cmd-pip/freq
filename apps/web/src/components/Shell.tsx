@@ -1,18 +1,20 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { currentTrack, usePlayer } from '../player/store';
 import { IconFolder, IconHome, IconInfo, IconLibrary, IconSearch } from './icons';
 import { SearchCommand } from './SearchCommand';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
-import { NowPlaying } from './NowPlaying';
 import { initMediaSession } from '../player/mediaSession';
 import { initShortcuts, SHORTCUTS } from '../player/shortcuts';
 import { useSession } from '../session';
-import { LyricsPanel } from '../lyrics/LyricsPanel';
 import { useUi } from '../player/ui';
 import { MiniPlayer } from './MiniPlayer';
 import { LibraryToast, PlaylistPicker } from './LibraryControls';
+
+// The full-screen player and lyrics code (parsers, karaoke view) load once a track is playing, not with the first paint.
+const NowPlaying = lazy(() => import('./NowPlaying').then((m) => ({ default: m.NowPlaying })));
+const LyricsPanel = lazy(() => import('../lyrics/LyricsPanel').then((m) => ({ default: m.LyricsPanel })));
 
 const links = [['/', 'Home', IconHome], ['/search', 'Search', IconSearch], ['/library', 'Library', IconLibrary], ['/local', 'Local files', IconFolder], ['/credits', 'Credits', IconInfo]] as const; // mobile tab bar
 
@@ -25,6 +27,7 @@ export function Shell() {
   }, []);
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => { const on = () => setOnline(true), off = () => setOnline(false); addEventListener('online', on); addEventListener('offline', off); return () => { removeEventListener('online', on); removeEventListener('offline', off); }; }, []);
+  const hasTrack = usePlayer((x) => !!currentTrack(x));
   useEffect(() => { initMediaSession(); void useSession.getState().init(); }, []);
   useEffect(() => initShortcuts({ help: () => setHelp((h) => !h), search: () => { if (document.querySelector('#global-search')) document.querySelector<HTMLInputElement>('#global-search')?.focus(); else setPalette(true); }, toggleLyrics: () => { const u = useUi.getState(); if (u.expanded) u.toggleLyricsView(); else u.toggleLyrics(); },
     toggleExpanded: () => { if (currentTrack(usePlayer.getState())) useUi.getState().toggleExpanded(); }, toggleFocus: () => { if (currentTrack(usePlayer.getState())) useUi.getState().toggleFocus(); },
@@ -34,11 +37,11 @@ export function Shell() {
       <Sidebar />
       {!online && <p role="status" className="fixed inset-x-0 top-0 z-50 bg-amber-500 py-1 text-center text-sm font-medium text-black">You’re offline — the app opens, but music, search and lyrics need a connection.</p>}
       <main id="main" className="min-w-0 flex-1 overflow-y-auto px-4 pb-[calc(10rem+env(safe-area-inset-bottom))] md:px-8 md:pb-40"><TopBar onHelp={() => setHelp(true)} onSearch={() => setPalette(true)} /><Outlet /></main>
-      <LyricsPanel />
+      {hasTrack && <Suspense fallback={null}><LyricsPanel /></Suspense>}
       <PlaylistPicker /><LibraryToast />
       <SearchCommand open={palette} onClose={() => setPalette(false)} />
       <MiniPlayer />
-      <NowPlaying />
+      {hasTrack && <Suspense fallback={null}><NowPlaying /></Suspense>}
       <nav aria-label="Main (mobile)" className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
         {links.map(([to, label, Icon]) => (
           <NavLink key={to} to={to} end className={({ isActive }) => `flex flex-1 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'text-accent-ink' : 'text-dim'}`}><Icon size={22} />{label}</NavLink>

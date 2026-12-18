@@ -24,7 +24,9 @@ function useIdle(ms: number, enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
     let t = setTimeout(() => setIdle(true), ms);
-    const wake = () => { setIdle(false); clearTimeout(t); t = setTimeout(() => setIdle(true), ms); };
+    let lx = -1, ly = -1;
+    // Safari fires pointermove at a resting cursor whenever content scrolls beneath it (the lyrics do); only real movement counts.
+    const wake = (e: Event) => { if (e.type === 'pointermove') { const { clientX: x, clientY: y } = e as PointerEvent; if (x === lx && y === ly) return; lx = x; ly = y; } setIdle(false); clearTimeout(t); t = setTimeout(() => setIdle(true), ms); };
     const events = ['pointermove', 'pointerdown', 'keydown', 'focusin', 'touchstart'] as const;
     events.forEach((e) => window.addEventListener(e, wake, { passive: true }));
     return () => { clearTimeout(t); events.forEach((e) => window.removeEventListener(e, wake)); setIdle(false); };
@@ -117,7 +119,7 @@ function Overlay({ t }: { t: Track }) {
 
   // Distraction-free also asks the browser for real full-screen (best effort); leaving full-screen with Esc leaves the mode too.
   useEffect(() => {
-    if (focus && !document.fullscreenElement) document.documentElement.requestFullscreen?.().then(() => { askedFs.current = true; }, () => {});
+    if (focus && !document.fullscreenElement) document.documentElement.requestFullscreen?.().then(() => { askedFs.current = true; if (!useUi.getState().focus) { askedFs.current = false; void document.exitFullscreen(); } }, () => {});   // focus mode may have ended while the browser was still deciding
     if (!focus && askedFs.current && document.fullscreenElement) { askedFs.current = false; void document.exitFullscreen(); }
   }, [focus]);
   useEffect(() => {

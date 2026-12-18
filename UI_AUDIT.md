@@ -28,3 +28,6 @@ Screenshots: `docs/screenshots/before/` (home, search, album, artist, local, cre
 
 ## Redesign plan
 See the chat summary. Stages follow the brief: 1 Foundation (tokens, themes, Lucide, shell, top bar, skeleton/empty/error components) -> 2 Discovery (Home, Search, cards, album/artist) -> 3 Playback (player, expanded, queue, lyrics) -> 4 Collection (library, playlists, settings) -> 5 Responsive polish -> 6 QA (all three browsers, Lighthouse, axe, QA_REPORT.md).
+
+## Status after stage 6
+Findings from the original audit and where they ended up: shell/navigation (stage 1), discovery pages (stage 2), player bar, queue, full-screen player and the empty lyrics half (stage 3), library/playlists/settings/track menu (stage 4), bottom sheets, safe areas, short landscape (stage 5), copy/weight/eyebrow cleanup (unslop pass), cross-browser and performance (stage 6). Open items are listed in `QA_REPORT.md` ("Not verified") and the README.

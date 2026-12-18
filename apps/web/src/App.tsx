@@ -1,24 +1,25 @@
 import { MotionConfig } from 'framer-motion';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { Shell } from './components/Shell';
-import Credits from './pages/Credits';
-import { AlbumPage, ArtistPage, NotFoundPage, PlaylistPage } from './pages/Detail';
 import Home from './pages/Home';
-import Search from './pages/Search';
-import AuthPage from './pages/Auth';
-import Library from './pages/Library';
-import SpotifyCallback from './pages/SpotifyCallback';
-import UserPlaylistPage from './pages/UserPlaylist';
-import Settings from './pages/Settings';
-import Report from './pages/Report';
-import LocalPage from './pages/Local';
+
+/** Route-level code splitting: each page loads when first visited. Home stays in the main bundle (it is the landing page). */
+const page = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, key: K) => async () => ({ Component: (await load())[key] });
+const dflt = (load: () => Promise<{ default: React.ComponentType }>) => async () => ({ Component: (await load()).default });
+const detail = () => import('./pages/Detail');
 
 const router = createBrowserRouter([{ element: <Shell />, children: [
-  { path: '/', element: <Home /> }, { path: '/search', element: <Search /> }, { path: '/credits', element: <Credits /> }, { path: '/local', element: <LocalPage /> }, { path: '/report', element: <Report /> },
-  { path: '/album/:id', element: <AlbumPage /> }, { path: '/artist/:id', element: <ArtistPage /> }, { path: '/playlist/:id', element: <PlaylistPage /> },
-  { path: '/login', element: <AuthPage /> }, { path: '/library', element: <Library /> }, { path: '/settings', element: <Settings /> }, { path: '/me/playlist/:id', element: <UserPlaylistPage /> }, { path: '/spotify/callback', element: <SpotifyCallback /> },
-  { path: '*', element: <NotFoundPage /> },
+  { path: '/', element: <Home /> },
+  { path: '/search', lazy: dflt(() => import('./pages/Search')) }, { path: '/credits', lazy: dflt(() => import('./pages/Credits')) }, { path: '/local', lazy: dflt(() => import('./pages/Local')) }, { path: '/report', lazy: dflt(() => import('./pages/Report')) },
+  { path: '/album/:id', lazy: page(detail, 'AlbumPage') }, { path: '/artist/:id', lazy: page(detail, 'ArtistPage') }, { path: '/playlist/:id', lazy: page(detail, 'PlaylistPage') },
+  { path: '/login', lazy: dflt(() => import('./pages/Auth')) }, { path: '/library', lazy: dflt(() => import('./pages/Library')) }, { path: '/settings', lazy: dflt(() => import('./pages/Settings')) },
+  { path: '/me/playlist/:id', lazy: dflt(() => import('./pages/UserPlaylist')) }, { path: '/spotify/callback', lazy: dflt(() => import('./pages/SpotifyCallback')) },
+  { path: '*', lazy: page(detail, 'NotFoundPage') },
 ] }]);
+
+/** After first paint, fetch the remaining route chunks in idle time: navigation stays instant and the service worker caches them, so deep links open offline. */
+const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f) : setTimeout(f, 2000));
+idle(() => { void Promise.all([import('./pages/Search'), import('./pages/Detail'), import('./pages/Library'), import('./pages/UserPlaylist'), import('./pages/Settings'), import('./pages/Credits'), import('./pages/Local'), import('./pages/Report'), import('./pages/Auth'), import('./pages/SpotifyCallback'), import('./components/NowPlaying'), import('./lyrics/LyricsPanel')]); });
 
 export default function App() {
   return <MotionConfig reducedMotion="user"><RouterProvider router={router} /></MotionConfig>;

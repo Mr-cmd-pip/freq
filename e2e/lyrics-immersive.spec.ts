@@ -58,7 +58,8 @@ test('immersive lyrics: large synced lyrics beside the controls; L toggles; focu
   await expect(dialog(page).locator('[data-sync]')).toBeHidden();                           // badge and timing controls fade too
   await expect(lyrics.locator('.ly-line[data-s="active"]')).toBeVisible();                  // the lyrics never do
   await page.screenshot({ path: 'e2e/screenshots/lyrics-immersive-focus.png' });
-  await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+  // Esc leaves focus mode first, then closes the player; a browser that went full screen consumes one Esc to leave it, and timing varies by engine.
+  for (let i = 0; i < 4 && await dialog(page).isVisible(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(500); }
   await expect(dialog(page)).toBeHidden();
 });
 

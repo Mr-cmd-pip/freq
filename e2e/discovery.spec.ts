@@ -119,8 +119,8 @@ test('home: featured spotlight plays, chart rows queue the whole chart, genre ti
   await expect(page).toHaveURL(/\/search\?q=jazz/);
 });
 
-test('album page: shuffle, share (copies the link), release date; "More from" lists the artist’s other releases', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('album page: shuffle, share (copies the link), release date; "More from" lists the artist’s other releases', async ({ page, context, browserName }) => {
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);   // other engines can't be granted these in tests
   await page.route('**/api/artists/**', (r) => r.fulfill({ json: { id: 'mock:artist:0', provider: 'mock', name: 'Test Signal', topTracks: [], attribution: { provider: 'mock', label: 'x' },
     albums: [{ id: 'mock:album:1', provider: 'mock', title: 'Neon Orchard', artists: [{ name: 'Test Signal' }] }, { id: 'mock:album:2', provider: 'mock', title: 'Late Edit', artists: [{ name: 'Test Signal' }] }] } }));
   await page.goto('/album/mock:album:1');
@@ -129,7 +129,7 @@ test('album page: shuffle, share (copies the link), release date; "More from" li
   await page.getByRole('button', { name: 'Share' }).evaluate((b) => { (navigator as unknown as { share?: unknown }).share = undefined; return b; });
   await page.getByRole('button', { name: 'Share' }).click();
   await expect(page.getByRole('button', { name: /Link copied/ })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('/album/mock:album:1');
+  if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('/album/mock:album:1');
   await page.getByRole('button', { name: 'Shuffle', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Expand player' }).click();

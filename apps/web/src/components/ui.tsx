@@ -4,9 +4,15 @@ import { asset } from '../api';
 import { LogoMark } from './Logo';
 import { playbackLabel } from '../lib';
 
+/** Jamendo resizes covers on request (`width=`): ask for ~2x the displayed size instead of always 300 px, so a 44 px thumbnail isn't a 300 px download. */
+const sized = (u: string | undefined, size: number | string) => {
+  if (!u || typeof size !== 'number' || !u.includes('usercontent.jamendo.com')) return u;
+  return u.replace(/([?&]width=)\d+/, `$1${Math.min(300, Math.max(100, Math.ceil((size * 2) / 50) * 50))}`);
+};
+
 export function Art({ url, size = 48, className = '' }: { url?: string; size?: number | string; className?: string }) {
   return url
-    ? <img src={asset(url)} alt="" width={size} height={size} loading="lazy" className={`rounded-md object-cover bg-raised ${className}`} style={{ width: size, height: size }} />
+    ? <img src={asset(sized(url, size))} alt="" width={size} height={size} loading="lazy" className={`rounded-md object-cover bg-raised ${className}`} style={{ width: size, height: size }} />
     : <div aria-hidden className={`grid place-items-center rounded-md bg-gradient-to-br from-raised to-surface text-white/20 ${className}`} style={{ width: size, height: size }}>{typeof size === 'number' && size >= 40 && <LogoMark size={Math.round(size * 0.42)} />}</div>;
 }
 
