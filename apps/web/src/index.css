@@ -104,6 +104,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); 
 /* The same calm behaviour when chosen in the appearance panel (`data-calm` on the lyrics wrapper or the backdrop's parent). */
 [data-calm='true'] .ly-line, [data-calm='true'] .ly-w { transition: none !important; transform: none !important; }
 [data-calm='true'] .ly-gap span, [data-calm='true'] .ly-backdrop i { animation: none !important; }
+html[data-playing='false'] .ly-backdrop i, html[data-playing='false'] .ly-gap span { animation-play-state: paused !important; }
 [data-bg-level='0'] .ly-backdrop i { display: none; } [data-bg-level='0'] .ly-backdrop { background: #17151f; }
 [data-bg-level='1'] .ly-backdrop i { opacity: .4; animation: none; }
 [data-align='center'] .ly-line { align-self: center !important; text-align: center; transform-origin: center; }

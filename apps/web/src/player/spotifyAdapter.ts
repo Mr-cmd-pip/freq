@@ -1,3 +1,4 @@
+import { playbackClock } from './clockLoop';
 import type { Track } from '@freq/shared';
 import { api } from '../api';
 import { useSession } from '../session';
@@ -110,7 +111,7 @@ export class SpotifyAdapter implements PlaybackAdapter {
     const ms = Math.max(0, sec * 1000);
     if (!this.started) { this.pendingSeek = ms / 1000; this.pos = ms; return; }
     this.pos = ms; this.at = performance.now();
-    void this.player?.seek(ms);
+    void this.player?.seek(ms); playbackClock.wake();
   }
   setVolume(v: number) { this.vol = v; void this.player?.setVolume(v); }
   get currentTime() { const ms = this.isPaused ? this.pos : this.pos + (performance.now() - this.at); return Math.min(ms, this.dur || ms) / 1000; }

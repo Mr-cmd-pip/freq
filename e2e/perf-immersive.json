@@ -1,0 +1,55 @@
+{
+  "note": "headless Chromium (software compositing); Emulation.setCPUThrottlingRate; demo TTML, immersive full-screen view; not a claim about real devices",
+  "throttle1x": {
+    "frames": 332,
+    "p50": 16.699999999999818,
+    "p95": 33.30000000000018,
+    "max": 50,
+    "dropped": 28,
+    "fps": 55.1815839773955,
+    "script": {
+      "p50": 0,
+      "p95": 0.3999999985098839,
+      "max": 2.2000000029802322,
+      "n": 666
+    },
+    "longTasks": 0,
+    "longTaskMs": 0
+  },
+  "throttle4x": {
+    "frames": 270,
+    "p50": 16.700000000000728,
+    "p95": 33.399999999999636,
+    "max": 33.400000000001455,
+    "dropped": 92,
+    "fps": 44.75311199880659,
+    "script": {
+      "p50": 0.10000000149011612,
+      "p95": 2.0999999940395355,
+      "max": 6.299999997019768,
+      "n": 542
+    },
+    "longTasks": 0,
+    "longTaskMs": 0
+  },
+  "throttle6x": {
+    "frames": 290,
+    "p50": 16.700000000000728,
+    "p95": 33.399999999999636,
+    "max": 33.400000000001455,
+    "dropped": 70,
+    "fps": 48.33494449814993,
+    "script": {
+      "p50": 0.09999999403953552,
+      "p95": 2.600000001490116,
+      "max": 8.300000004470348,
+      "n": 582
+    },
+    "longTasks": 0,
+    "longTaskMs": 0
+  },
+  "pausedIdle": {
+    "lyricsTicks": 0,
+    "longTasks": 0
+  }
+}

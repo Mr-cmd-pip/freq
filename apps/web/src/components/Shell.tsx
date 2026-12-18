@@ -22,6 +22,8 @@ const links = [['/', 'Home', IconHome], ['/search', 'Search', IconSearch], ['/li
 
 export function Shell() {
   useApplyAppearance();
+  const playing = usePlayer((p) => p.status === 'playing');
+  useEffect(() => { document.documentElement.dataset.playing = String(playing); }, [playing]);   // CSS pauses decorative animation when nothing plays
   const [help, setHelp] = useState(false), [palette, setPalette] = useState(false);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette((o) => !o); } };

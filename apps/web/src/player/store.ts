@@ -225,3 +225,5 @@ export const getAdapterTime = () => cur().currentTime;
 if (import.meta.env.DEV || import.meta.env.MODE === 'e2e') {
   (window as unknown as { __freq: unknown }).__freq = { seek: (s: number) => cur().seek(s), time: () => cur().currentTime, store: usePlayer };
 }
+// Anything that changes the player (play, pause, track, seek bookkeeping) restarts the lyric clock loop if it had idled while paused.
+usePlayer.subscribe(() => playbackClock.wake());

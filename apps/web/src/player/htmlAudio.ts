@@ -1,3 +1,4 @@
+import { playbackClock } from './clockLoop';
 import type { Track } from '@freq/shared';
 import { asset } from '../api';
 import type { AdapterEvent, PlaybackAdapter } from './adapter';
@@ -16,7 +17,7 @@ export class HtmlAudioAdapter implements PlaybackAdapter {
   }
   play() { return this.el.play(); }
   pause() { this.el.pause(); }
-  seek(sec: number) { this.el.currentTime = Math.max(0, sec); }
+  seek(sec: number) { this.el.currentTime = Math.max(0, sec); playbackClock.wake(); }
   setVolume(v: number) { this.el.volume = Math.min(1, Math.max(0, v)); }
   get currentTime() { return this.el.currentTime; }
   get duration() { return Number.isFinite(this.el.duration) ? this.el.duration : 0; }

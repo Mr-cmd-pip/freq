@@ -47,7 +47,7 @@ function Synced({ lyrics, offset, onSeek }: { lyrics: Lyrics; offset: number; on
   // clicking a line seeks to the *source* time: playback time + offset = lyric time
   const seekTo = useCallback((lyricT: number) => { onSeek(Math.max(0, lyricT - offsetRef.current)); resume(); }, [onSeek]);
 
-  function resume() { window.clearTimeout(idleTimer.current); manual.current = false; setManualUi(false); }
+  function resume() { window.clearTimeout(idleTimer.current); manual.current = false; setManualUi(false); playbackClock.wake(); }   // the clock loop may have idled while paused
   function userScrolled() {
     manual.current = true; setManualUi(true);
     window.clearTimeout(idleTimer.current);
@@ -60,7 +60,7 @@ function Synced({ lyrics, offset, onSeek }: { lyrics: Lyrics; offset: number; on
       const r = root.current, l = list.current; if (!r || !l) return;
       const els = l.querySelectorAll<HTMLElement>('[data-i]');
       geom.current = { tops: Array.from(els, (e) => e.offsetTop), H: r.clientHeight, max: r.scrollHeight - r.clientHeight };
-      forceSnap.current = true;
+      forceSnap.current = true; playbackClock.wake();   // re-anchor even if playback is paused and the loop had idled
     };
     measure();
     // Offsets go stale when text reflows without the scroller itself resizing (the lyric font arriving late, wrapping changing): watch the list too and re-measure once fonts are ready.
