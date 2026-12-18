@@ -1,0 +1,65 @@
+import { Monitor, Moon, Sun } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { PageHeader } from '../components/PageHeader';
+import { usePlayer } from '../player/store';
+import { SHORTCUTS } from '../player/shortcuts';
+import { useRecent } from '../search/recent';
+import { useSession } from '../session';
+import { useTheme, type ThemePref } from '../theme';
+
+const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  <section aria-label={title} className="border-t border-line py-6 first:border-t-0"><h2 className="mb-3 font-display text-xl font-semibold">{title}</h2>{children}</section>
+);
+const btn = 'rounded-lg border border-field px-4 py-2 text-sm hover:bg-raised disabled:opacity-40';
+const OFFSET = 'freq:ly-offset:';
+const savedOffsets = () => Object.keys(localStorage).filter((k) => k.startsWith(OFFSET));
+
+export default function Settings() {
+  const nav = useNavigate(), user = useSession((s) => s.user), logout = useSession((s) => s.logout), spotify = useSession((s) => s.spotify);
+  const { pref, set } = useTheme(), crossfade = usePlayer((s) => s.crossfade), setCrossfade = usePlayer((s) => s.setCrossfade);
+  const recent = useRecent(), [offsets, setOffsets] = useState(() => savedOffsets().length);
+  const themes: Array<[ThemePref, string, typeof Sun]> = [['dark', 'Dark', Moon], ['light', 'Light', Sun], ['system', 'Match system', Monitor]];
+  return (
+    <div className="max-w-2xl">
+      <PageHeader eyebrow="Preferences" title="Settings" subtitle="Stored in this browser unless noted." />
+      <Section title="Appearance">
+        <div role="radiogroup" aria-label="Theme" className="flex flex-wrap gap-2">
+          {themes.map(([v, label, I]) => (
+            <button key={v} role="radio" aria-checked={pref === v} onClick={() => set(v)} className={`inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-sm ${pref === v ? 'border-accent bg-raised text-accent-ink' : 'border-field hover:bg-raised'}`}><I size={16} aria-hidden />{label}</button>
+          ))}
+        </div>
+        <p className="mt-2 text-sm text-dim">The full-screen player always stays dark.</p>
+      </Section>
+      <Section title="Playback">
+        <label className="flex items-center gap-3 text-sm">Crossfade
+          <input type="range" min={0} max={12} step={1} value={crossfade} onChange={(e) => setCrossfade(Number(e.target.value))} aria-label="Crossfade seconds" className="w-48 accent-[var(--color-accent)]" />
+          <span className="w-10 font-mono text-dim">{crossfade ? `${crossfade}s` : 'off'}</span></label>
+        <p className="mt-2 text-sm text-dim">Applies to full-stream tracks. Spotify playback can’t be crossfaded.</p>
+      </Section>
+      <Section title="Lyrics">
+        <p className="mb-3 text-sm text-dim">Per-track timing adjustments you’ve made in the lyrics view: {offsets}.</p>
+        <button className={btn} disabled={!offsets} onClick={() => { savedOffsets().forEach((k) => localStorage.removeItem(k)); setOffsets(0); }}>Reset all timing adjustments</button>
+      </Section>
+      <Section title="Privacy">
+        <p className="mb-3 text-sm text-dim">Recent searches kept on this device: {recent.items.length}.</p>
+        <button className={btn} disabled={!recent.items.length} onClick={recent.clear}>Clear recent searches</button>
+      </Section>
+      <Section title="Account">
+        {user ? <>
+          <p className="mb-1">{user.displayName}</p>
+          <p className="mb-3 text-sm text-dim">Spotify: {!spotify ? 'not configured on this server' : user.spotifyLinked ? 'connected' : 'not connected'}{spotify && !user.spotifyLinked && <> · <Link to="/library" className="text-accent-ink underline">connect from Your Library</Link></>}</p>
+          <button className={btn} onClick={() => { void logout().then(() => nav('/')); }}>Sign out</button>
+        </> : <p className="text-sm text-dim">You’re not signed in. <Link to="/login" className="text-accent-ink underline">Sign in</Link> to keep likes, playlists and history.</p>}
+      </Section>
+      <Section title="Keyboard shortcuts">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">
+          {SHORTCUTS.map(([k, d]) => <div key={k} className="contents"><dt><kbd className="rounded border border-line px-1.5 font-mono text-xs">{k}</kbd></dt><dd className="text-dim">{d}</dd></div>)}
+        </dl>
+      </Section>
+      <Section title="About">
+        <p className="text-sm text-dim">Audio and metadata come from the sources listed on <Link to="/credits" className="text-accent-ink underline">Credits</Link>. Lyrics have a report link in the player.</p>
+      </Section>
+    </div>
+  );
+}

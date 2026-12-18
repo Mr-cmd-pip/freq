@@ -45,6 +45,8 @@ test('top bar: back/forward follow history; search opens the palette; profile me
   await page.keyboard.press('Enter');
   await expect(page.getByRole('menuitem', { name: 'Sign in' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: 'Settings' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('menuitemradio', { name: 'Dark theme' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menu')).toHaveCount(0);

@@ -1,4 +1,5 @@
 import type { Album, Track } from '@freq/shared';
+import { Check, Heart, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { create } from 'zustand';
@@ -14,24 +15,18 @@ export function LikeButton({ track, current = false }: { track: Track; current?:
   if (track.provider === 'local') return null;   // local files aren't part of the synced library
   return (
     <button onClick={() => (signedIn ? void toggle(track) : nav('/login'))} aria-pressed={liked} aria-label={current ? (liked ? 'Unlike the current track' : 'Like the current track') : liked ? `Remove ${track.title} from liked songs` : `Like ${track.title}`}
-      className={`rounded px-1.5 py-1 hover:text-ink focus:opacity-100 ${liked ? 'text-accent-ink' : 'text-dim [@media(hover:hover)]:opacity-0 group-hover:opacity-100'}`}>{liked ? '♥' : '♡'}</button>
+      className={`rounded px-1.5 py-1 hover:text-ink focus:opacity-100 ${liked ? 'text-accent-ink' : 'text-dim [@media(hover:hover)]:opacity-0 group-hover:opacity-100'}`}><Heart size={18} aria-hidden fill={liked ? 'currentColor' : 'none'} /></button>
   );
 }
 
 export function SaveAlbumButton({ album }: { album: Omit<Album, 'tracks'> }) {
   const nav = useNavigate(), signedIn = useSignedIn(), saved = useLibrary((s) => s.albumIds.has(album.id)), toggle = useLibrary((s) => s.toggleAlbum);
   return (
-    <button onClick={() => (signedIn ? void toggle(album) : nav('/login'))} aria-pressed={saved} className="inline-flex h-11 items-center rounded-lg border border-field px-4 hover:bg-raised">{saved ? '✓ In your library' : '＋ Save album'}</button>
+    <button onClick={() => (signedIn ? void toggle(album) : nav('/login'))} aria-pressed={saved} className="inline-flex h-11 items-center rounded-lg border border-field px-4 hover:bg-raised">{saved ? <><Check size={16} aria-hidden className="mr-1.5" />In your library</> : <><Plus size={16} aria-hidden className="mr-1.5" />Save album</>}</button>
   );
 }
 
 export const usePicker = create<{ track: Track | null; open(t: Track): void; close(): void }>((set) => ({ track: null, open: (track) => set({ track }), close: () => set({ track: null }) }));
-
-export function AddToPlaylistButton({ track }: { track: Track }) {
-  const nav = useNavigate(), signedIn = useSignedIn(), open = usePicker((s) => s.open);
-  if (track.provider === 'local') return null;
-  return <button onClick={() => (signedIn ? open(track) : nav('/login'))} aria-haspopup="dialog" aria-label={`Add ${track.title} to a playlist`} className="rounded px-1.5 py-1 text-dim [@media(hover:hover)]:opacity-0 hover:text-ink focus:opacity-100 group-hover:opacity-100">☰＋</button>;
-}
 
 /** One shared modal for "add to playlist" (mounted once in the shell). */
 export function PlaylistPicker() {

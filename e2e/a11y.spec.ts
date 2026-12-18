@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { addToPlaylist } from './fixtures';
 
 // WCAG 2.x A + AA rules, including colour contrast.
 async function audit(page: Page, name: string) {
@@ -48,7 +49,7 @@ test('signed-in screens: library, playlist page, add-to-playlist dialog', async 
   await page.getByLabel('New playlist name').fill('A11y'); await page.getByRole('button', { name: 'Create', exact: true }).click();
   await page.waitForURL(/\/me\/playlist\//);
   await page.goto('/search'); await page.getByLabel('Search songs, albums or artists').fill('glass');
-  await page.getByRole('button', { name: 'Add Glass Hours to a playlist' }).click();
+  await addToPlaylist(page, 'Glass Hours');
   await expect(page.getByRole('dialog')).toBeVisible();
   await audit(page, 'add-to-playlist dialog');
   await page.getByRole('button', { name: /^A11y/ }).click(); await expect(page.getByRole('dialog')).toBeHidden();

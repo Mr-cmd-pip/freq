@@ -2,12 +2,13 @@ import type { Track } from '@freq/shared';
 import { Link } from 'react-router-dom';
 import { fmt } from '../lib';
 import { currentTrack, usePlayer } from '../player/store';
-import { AddToPlaylistButton, LikeButton } from './LibraryControls';
+import { LikeButton } from './LibraryControls';
+import { TrackMenu } from './TrackMenu';
 import { Art, ArtistLinks, Badge } from './ui';
 
 /** `album`: the page already says whose album it is, so rows drop the repeated album and artist columns. `compact`: narrow columns (chart halves) keep only the title block. */
 export function TrackList({ tracks, showArt = true, context, queue, offset = 0 }: { tracks: Track[]; showArt?: boolean; context?: 'album' | 'compact'; /** play from this longer list (rows are a slice of it starting at `offset`) */ queue?: Track[]; offset?: number }) {
-  const playTracks = usePlayer((s) => s.playTracks), addToQueue = usePlayer((s) => s.addToQueue);
+  const playTracks = usePlayer((s) => s.playTracks);
   const nowId = usePlayer((s) => currentTrack(s)?.id), status = usePlayer((s) => s.status);
   if (!tracks.length) return <p className="py-8 text-dim">No tracks.</p>;
   return (
@@ -28,9 +29,9 @@ export function TrackList({ tracks, showArt = true, context, queue, offset = 0 }
             {!context && <span className="hidden text-sm text-dim sm:block"><ArtistLinks track={t} /></span>}
             {!context && t.album?.id && <Link to={`/album/${t.album.id}`} className="hidden text-sm text-dim hover:underline lg:block">Album</Link>}
             <Badge track={t} />
-            <LikeButton track={t} /><AddToPlaylistButton track={t} />
-            <button onClick={() => addToQueue(t)} aria-label={`Add ${t.title} to queue`} className="rounded px-1.5 py-1 text-dim [@media(hover:hover)]:opacity-0 hover:text-ink focus:opacity-100 group-hover:opacity-100">＋</button>
+            <LikeButton track={t} />
             <span className="hidden w-10 text-right font-mono text-xs tabular-nums text-dim sm:block">{fmt(t.durationMs / 1000)}</span>
+            <TrackMenu track={t} />
           </li>
         );
       })}

@@ -65,3 +65,11 @@ Planned for later stages: ContextMenu (track actions), BottomSheet, Toast.
 
 ## Accessibility rules
 WCAG 2.1 AA checked with axe in dark and light; visible `:focus-visible` ring (`accent-ink`); every icon-only control has an accessible name; touch targets 36 px or more in the new shell.
+
+## Personal collection (stage 4)
+| Piece | File | Notes |
+|---|---|---|
+| TrackMenu | `components/TrackMenu.tsx` | "More options for <track>" on every row: play next, add to queue, like, add to playlist, go to artist / album (items that don't apply are omitted) |
+| Library toolbar | `pages/Library.tsx` | filter (title, artist, album), sort (recent / A–Z), grid or list (remembered in `freq.library.view`); match count announced via a status region |
+| Playlist page | `pages/UserPlaylist.tsx` | 2×2 cover from its own tracks, song count and total minutes, Play, Shuffle, Delete; drag handle plus move up/down and remove buttons as the keyboard alternative |
+| Settings | `pages/Settings.tsx` | theme, crossfade, reset lyric timing adjustments, clear recent searches, account and Spotify status, shortcut list. Only controls that act on stored state |

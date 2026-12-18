@@ -112,3 +112,10 @@ Smoke-check production: `/api/health` → search → play a track → lyrics →
 - **Full-screen player**: *Lyrics*, *Queue*, *Focus mode* and *Full screen* buttons. The queue replaces the lyrics column; a track without lyrics shows that plainly and fills the space with the queue.
 - **Queue**: press **Q** (popover, or the queue view inside the full-screen player). Reorder by dragging or with the move buttons, remove, *Clear up next*, crossfade.
 - **Audio visualizer: not built.** Browsers can only analyze audio the server allows (CORS). Jamendo's audio host sends no CORS headers and Spotify's SDK output is not accessible, so a visualizer would only ever work for local files. Doing that alone isn't worth the risk to playback; revisit if a source allows it.
+
+## Your collection (UI modernization, stage 4)
+- **Your Library**: filter, sort and switch between grid and list; liked songs, albums and history respond to the same filter.
+- **Track menu** (the ⋯ button on every row): play next, add to queue, like, add to playlist, go to artist or album.
+- **Playlists**: cover mosaic, length, Play and Shuffle, drag or button reordering, remove, rename, delete.
+- **Settings** (profile menu): theme, crossfade, lyric timing reset, clear recent searches, account, shortcuts.
+- Not built: playlist cover upload, public/collaborative playlists, unlinking Spotify, clearing server-side play history (the API has no endpoints for them).

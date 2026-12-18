@@ -16,3 +16,9 @@ export const TTML = `<?xml version="1.0"?>
  <p begin="0.5" end="3.0"><span begin="0.5" end="1.2">Sing</span> <span begin="1.2" end="2.0">every</span> <span begin="2.0" end="3.0">word</span></p>
  <p begin="3.5" end="6.0"><span begin="3.5" end="4.5">Right</span> <span begin="4.5" end="6.0">now</span></p>
 </div></body></tt>`;
+
+/** Opens a track row's More menu and picks "Add to playlist…". */
+export async function addToPlaylist(page: import('@playwright/test').Page, title: string) {
+  await page.getByRole('button', { name: `More options for ${title}` }).click();
+  await page.getByRole('menuitem', { name: 'Add to playlist…' }).click();
+}

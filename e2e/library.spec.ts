@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { addToPlaylist } from './fixtures';
 
 declare global { interface Window { __freq: { seek(s: number): void; time(): number }; __sp: { player: { l: Record<string, (x: unknown) => void> }; plays: unknown[]; premium: boolean } } }
 
@@ -24,14 +25,14 @@ test('register -> like -> playlist (create, add, reorder, remove) -> recently pl
   await expect(page.getByRole('button', { name: 'Remove Glass Hours from liked songs' })).toBeVisible();
 
   // Create a playlist from the "add to playlist" picker, then add two more tracks to it
-  await page.getByRole('button', { name: 'Add Glass Hours to a playlist' }).click();
+  await addToPlaylist(page, 'Glass Hours');
   await page.getByLabel('New playlist name').fill('Road trip');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(page.getByText('Added to Road trip')).toBeVisible();
   await expect(page.getByRole('dialog')).toBeHidden();
   for (const t of ['Slow Voltage', 'Night Bus Home']) {
     await page.getByLabel('Search songs, albums or artists').fill(t);
-    await page.getByRole('button', { name: `Add ${t} to a playlist` }).click();
+    await addToPlaylist(page, t);
     await page.getByRole('button', { name: /^Road trip/ }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
   }
@@ -64,7 +65,7 @@ test('register -> like -> playlist (create, add, reorder, remove) -> recently pl
   await page.screenshot({ path: 'e2e/screenshots/library-page.png', fullPage: true });
 
   // Sign out: the library is private again (demo accounts have no password, so there is no "sign back in")
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Account and settings' }).click(); await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await page.goto('/library');
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   expect(errors).toEqual([]);
@@ -79,7 +80,7 @@ test('drag-and-drop reorders a playlist and the order persists', async ({ page }
   await expect(page.getByLabel('Playlist name', { exact: true })).toHaveValue('Drag me');
   for (const t of ['Glass Hours', 'Slow Voltage', 'Night Bus Home']) {
     await page.goto('/search'); await page.getByLabel('Search songs, albums or artists').fill(t);
-    await page.getByRole('button', { name: `Add ${t} to a playlist` }).click();
+    await addToPlaylist(page, t);
     await page.getByRole('button', { name: /^Drag me/ }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
   }
@@ -178,10 +179,10 @@ test('[simulated Spotify] signed-out users see why Spotify tracks can’t play',
 
 test.describe('touch device', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test('like / add-to-playlist / queue buttons are visible without hover; library + login fit the screen', async ({ page }) => {
+  test('like and More buttons are visible without hover; library + login fit the screen', async ({ page }) => {
     await page.goto('/search');
     await page.getByLabel('Search songs, albums or artists').fill('glass');
-    for (const name of ['Like Glass Hours', 'Add Glass Hours to a playlist', 'Add Glass Hours to queue']) await expect(page.getByRole('button', { name })).toBeVisible();
+    for (const name of ['Like Glass Hours', 'More options for Glass Hours']) await expect(page.getByRole('button', { name })).toBeVisible();
     await expect.poll(() => page.getByRole('button', { name: 'Like Glass Hours' }).evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
     await page.screenshot({ path: 'e2e/screenshots/mobile-search.png' });
     await page.goto('/login');

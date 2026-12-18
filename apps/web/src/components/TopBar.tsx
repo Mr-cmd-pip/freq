@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Keyboard, LogOut, Monitor, Moon, Search, Sun, User } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Keyboard, LogOut, Monitor, Moon, Search, Settings as SettingsIcon, Sun, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSession } from '../session';
@@ -27,6 +27,8 @@ export function TopBar({ onHelp, onSearch }: { onHelp: () => void; onSearch: () 
   if (here > maxIdx) setMax(here); // derived during render: forward becomes possible only after we've been further ahead
   const items: MenuItem[] = [
     ...(user ? [{ label: user.displayName, onSelect: () => nav('/library'), icon: <User size={16} aria-hidden />, hint: 'Your library' } as MenuItem, 'separator' as const] : [{ label: 'Sign in', onSelect: () => nav('/login'), icon: <User size={16} aria-hidden /> } as MenuItem, 'separator' as const]),
+    { label: 'Settings', icon: <SettingsIcon size={16} aria-hidden />, onSelect: () => nav('/settings') },
+    'separator',
     { label: 'Dark theme', icon: <Moon size={16} aria-hidden />, checked: pref === 'dark', onSelect: () => set('dark') },
     { label: 'Light theme', icon: <Sun size={16} aria-hidden />, checked: pref === 'light', onSelect: () => set('light') },
     { label: 'Match system', icon: <Monitor size={16} aria-hidden />, checked: pref === 'system', onSelect: () => set('system') },
