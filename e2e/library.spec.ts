@@ -59,7 +59,8 @@ test('register -> like -> playlist (create, add, reorder, remove) -> recently pl
   await page.reload();
   await expect.poll(titles).toEqual(['Glass Hours', 'Night Bus Home']);
   await page.goto('/library');
-  await expect(page.getByRole('region', { name: 'Recently played' }).or(page.getByRole('heading', { name: 'Recently played' }))).toBeVisible();
+  const main = page.locator('#main');   // the sidebar also has a "Recently played" section now
+  await expect(main.getByRole('region', { name: 'Recently played' }).or(main.getByRole('heading', { name: 'Recently played' }))).toBeVisible();
   await expect(page.getByRole('list', { name: 'Tracks' }).getByRole('button', { name: /Play Night Bus Home/ }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Remove Glass Hours from liked songs' })).toBeVisible();
   await page.screenshot({ path: 'e2e/screenshots/library-page.png', fullPage: true });

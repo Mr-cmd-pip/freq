@@ -62,8 +62,10 @@ function Synced({ lyrics, offset, onSeek }: { lyrics: Lyrics; offset: number; on
       forceSnap.current = true;
     };
     measure();
-    const ro = new ResizeObserver(measure); ro.observe(root.current!);
-    return () => ro.disconnect();
+    // Offsets go stale when text reflows without the scroller itself resizing (the lyric font arriving late, wrapping changing): watch the list too and re-measure once fonts are ready.
+    const ro = new ResizeObserver(measure); ro.observe(root.current!); ro.observe(list.current!);
+    let live = true; void document.fonts?.ready.then(() => { if (live) measure(); });
+    return () => { live = false; ro.disconnect(); };
   }, [items]);
 
   useEffect(() => {

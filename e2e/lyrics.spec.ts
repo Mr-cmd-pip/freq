@@ -109,7 +109,11 @@ test.describe('lyrics view (word-synced TTML demo track)', () => {
     await openLyrics(page);
     await at(page, 31, 300);
     expect(await page.locator('.ly-gap span').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('none');
-    await at(page, 41.2, 150);                                                 // only 150ms — a spring would still be moving
+    // Sample the scroll position every frame across the seek. A spring would pass through many positions; a snap goes old -> new (load-independent, unlike a fixed wait).
+    const sampled = page.evaluate(() => new Promise<number[]>((done) => { const out: number[] = [], el = document.querySelector('.ly-scroll')!, t0 = performance.now(); const f = () => { out.push(Math.round(el.scrollTop)); if (performance.now() - t0 < 1500) requestAnimationFrame(f); else done(out); }; f(); }));
+    await at(page, 41.2, 0);
+    const path = [...new Set(await sampled)];
+    expect(path.length, `scroll positions visited: ${path.join(', ')}`).toBeLessThanOrEqual(3);   // start, (optional layout step), end
     const a = (await line(page, 'Let it spill').boundingBox())!, r = (await scroller(page).boundingBox())!;
     expect(Math.abs(a.y - r.y - r.height / 3)).toBeLessThan(60);
   });

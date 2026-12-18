@@ -1,5 +1,6 @@
 import { MotionConfig } from 'framer-motion';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { RouteError } from './components/RouteError';
 import { Shell } from './components/Shell';
 import Home from './pages/Home';
 
@@ -8,14 +9,14 @@ const page = <K extends string>(load: () => Promise<Record<K, React.ComponentTyp
 const dflt = (load: () => Promise<{ default: React.ComponentType }>) => async () => ({ Component: (await load()).default });
 const detail = () => import('./pages/Detail');
 
-const router = createBrowserRouter([{ element: <Shell />, children: [
+const router = createBrowserRouter([{ element: <Shell />, children: [{ errorElement: <RouteError />, children: [
   { path: '/', element: <Home /> },
   { path: '/search', lazy: dflt(() => import('./pages/Search')) }, { path: '/credits', lazy: dflt(() => import('./pages/Credits')) }, { path: '/local', lazy: dflt(() => import('./pages/Local')) }, { path: '/report', lazy: dflt(() => import('./pages/Report')) },
   { path: '/album/:id', lazy: page(detail, 'AlbumPage') }, { path: '/artist/:id', lazy: page(detail, 'ArtistPage') }, { path: '/playlist/:id', lazy: page(detail, 'PlaylistPage') },
   { path: '/login', lazy: dflt(() => import('./pages/Auth')) }, { path: '/library', lazy: dflt(() => import('./pages/Library')) }, { path: '/settings', lazy: dflt(() => import('./pages/Settings')) },
   { path: '/me/playlist/:id', lazy: dflt(() => import('./pages/UserPlaylist')) }, { path: '/spotify/callback', lazy: dflt(() => import('./pages/SpotifyCallback')) },
   { path: '*', lazy: page(detail, 'NotFoundPage') },
-] }]);
+] }] }]);
 
 /** After first paint, fetch the remaining route chunks in idle time: navigation stays instant and the service worker caches them, so deep links open offline. */
 const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f) : setTimeout(f, 2000));
