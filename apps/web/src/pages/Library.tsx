@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { api, type SpotifyLibrary } from '../api';
 import { AlbumCard } from '../components/AlbumCard';
 import { TrackList } from '../components/TrackList';
-import { ErrorBanner, Spinner } from '../components/ui';
+import { ErrorBanner, Spinner, SpotifyLogo } from '../components/ui';
 import { useLibrary } from '../library';
 import { usePlayer } from '../player/store';
 import { useSession } from '../session';
@@ -15,14 +15,14 @@ function SpotifySection() {
   const user = useSession((s) => s.user)!, cfg = useSession((s) => s.spotify), premiumDenied = useSession((s) => s.premiumDenied);
   const [lib, setLib] = useState<SpotifyLibrary | null>(null), [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const load = async () => { setBusy(true); setErr(null); try { setLib(await api.spotifyLibrary()); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); } };
-  if (!cfg) return <section aria-label="Spotify"><H>Spotify</H><p className="text-sm text-dim">Spotify isn’t configured on this server (set SPOTIFY_CLIENT_ID).</p></section>;
+  if (!cfg) return <section aria-label="Spotify"><H><SpotifyLogo height={26} /></H><p className="text-sm text-dim">Spotify isn’t configured on this server (set SPOTIFY_CLIENT_ID).</p></section>;
   if (!user.spotifyLinked) return (
-    <section aria-label="Spotify"><H>Spotify</H>
+    <section aria-label="Spotify"><H><SpotifyLogo height={26} /></H>
       <p className="mb-3 text-sm text-dim">Connect Spotify to search its catalog, browse your saved music and play full tracks (Premium required).</p>
       <button onClick={() => void startSpotifyLogin(cfg)} className="rounded-full border border-line px-5 py-2 hover:bg-raised">Connect Spotify</button></section>
   );
   return (
-    <section aria-label="Spotify"><H>Spotify</H>
+    <section aria-label="Spotify"><H><SpotifyLogo height={26} /></H>
       {premiumDenied && <ErrorBanner message="Spotify says this account isn’t Premium, so full playback isn’t available. Browsing still works." />}
       <div className="mb-3 flex gap-2">
         <button onClick={() => void load()} disabled={busy} className="rounded-full bg-raised px-5 py-2 disabled:opacity-50">{busy ? 'Loading…' : lib ? 'Refresh' : 'Load my Spotify library'}</button>

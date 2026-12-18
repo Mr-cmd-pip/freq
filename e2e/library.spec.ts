@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 declare global { interface Window { __freq: { seek(s: number): void; time(): number }; __sp: { player: { l: Record<string, (x: unknown) => void> }; plays: unknown[]; premium: boolean } } }
@@ -207,4 +208,22 @@ test('[simulated Spotify] a merged Spotify+preview track still plays (as the pre
   await expect(player(page).getByRole('button', { name: 'Pause' })).toBeVisible();
   await expect(player(page).getByText(/Connect Spotify|Not playable/)).toBeHidden();
   await expect.poll(() => page.evaluate(() => window.__freq.time())).toBeGreaterThan(0.8);
+});
+
+test('[simulated Spotify] Spotify tracks carry the official mark and a link back to Spotify; Credits shows the full logo', async ({ page }) => {
+  await simulateSpotify(page, { premium: true });
+  await page.route('**/api/providers', (r) => r.fulfill({ json: { offlineDemo: false, providers: [{ provider: 'spotify', label: 'Spotify', url: 'https://open.spotify.com' }] } }));
+  await page.goto('/search');
+  await page.getByLabel('Search songs or artists').fill('sim');
+  const link = page.getByRole('link', { name: 'Open Sim Song 1 on Spotify' });
+  await expect(link).toHaveAttribute('href', 'https://open.spotify.com');
+  await expect(link.locator('img')).toHaveAttribute('src', '/spotify/icon-white.svg');
+  expect(await link.locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth > 0)).toBe(true);   // the asset really loads
+  expect(await link.locator('img').evaluate((i) => i.getBoundingClientRect().width)).toBeGreaterThanOrEqual(21);   // Spotify's minimum icon size
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await page.screenshot({ path: 'e2e/screenshots/spotify-attribution.png' });
+  await page.goto('/credits');
+  const logo = page.getByRole('link', { name: 'Spotify' }).locator('img');
+  await expect(logo).toHaveAttribute('src', '/spotify/logo-full-white.svg');
+  expect(await logo.evaluate((i) => i.getBoundingClientRect().width)).toBeGreaterThanOrEqual(70);       // minimum full-logo width
 });

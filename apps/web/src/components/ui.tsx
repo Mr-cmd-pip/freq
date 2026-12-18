@@ -20,8 +20,14 @@ export function ErrorBanner({ errors, message }: { errors?: ProviderError[]; mes
   );
 }
 
+/** Official Spotify marks (unmodified, from Spotify's design assets). Icon minimum size per guidelines: 21px; full logo: 70px wide. */
+export const SpotifyIcon = ({ size = 21, className = '', decorative = false }: { size?: number; className?: string; decorative?: boolean }) => <img src="/spotify/icon-white.svg" alt={decorative ? '' : 'Spotify'} width={size} height={size} className={className} />;
+export const SpotifyLogo = ({ height = 24, className = '' }: { height?: number; className?: string }) => <img src="/spotify/logo-full-white.svg" alt="Spotify" height={height} style={{ height, width: 'auto' }} className={className} />;
+
 export const Badge = ({ track }: { track: Track }) => {
   const k = track.playback.kind;
+  // Spotify content carries the Spotify mark and links back to the item on Spotify (design guidelines).
+  if (track.provider === 'spotify') return <a href={track.attribution.url ?? 'https://open.spotify.com'} target="_blank" rel="noreferrer" aria-label={`Open ${track.title} on Spotify`} title={k === 'none' && track.playback.kind === 'none' ? track.playback.reason : 'Open on Spotify'} className="shrink-0"><SpotifyIcon className={k === 'none' ? 'opacity-40' : ''} /></a>;
   const tone = k === 'full' ? 'text-accent border-accent/50' : k === 'none' ? 'text-red-300 border-red-400/40' : 'text-dim border-line';
   return <span title={track.playback.kind === 'none' ? track.playback.reason : undefined} className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] ${tone}`}>{playbackLabel(track.playback)}</span>;
 };

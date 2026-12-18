@@ -4,7 +4,7 @@ import { api } from '../api';
 import { AlbumCard } from '../components/AlbumCard';
 import { SaveAlbumButton } from '../components/LibraryControls';
 import { TrackList } from '../components/TrackList';
-import { Art, ArtistLinks, ErrorBanner, Spinner } from '../components/ui';
+import { Art, ArtistLinks, ErrorBanner, Spinner, SpotifyIcon } from '../components/ui';
 import { useAsync } from '../hooks';
 import { usePlayer } from '../player/store';
 
@@ -18,7 +18,7 @@ function Header({ art, title, sub, tracks, round, extra }: { art?: string; title
     </header>
   );
 }
-const Attrib = ({ a }: { a: { label: string; url?: string; license?: string } }) => <p className="mt-8 text-xs text-dim">Metadata from {a.url ? <a className="underline" href={a.url}>{a.label}</a> : a.label}{a.license ? ` · ${a.license}` : ''}</p>;
+const Attrib = ({ a }: { a: { label: string; url?: string; license?: string } }) => <p className="mt-8 flex items-center gap-2 text-xs text-dim">{a.label === 'Spotify' && <SpotifyIcon />}Metadata from {a.url ? <a className="underline" href={a.url}>{a.label}</a> : a.label}{a.license ? ` · ${a.license}` : ''}</p>;
 
 export function AlbumPage() {
   const { id = '' } = useParams();

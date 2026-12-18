@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useSession } from '../session';
+import { SpotifyIcon } from '../components/ui';
 import { startSpotifyLogin } from '../spotifyLogin';
 
 /** Accounts are Spotify accounts (no passwords stored anywhere). Offline-demo servers also offer a throwaway demo listener. */
@@ -14,7 +15,7 @@ export default function AuthPage() {
       <h1 className="mb-6 text-3xl font-bold tracking-tight">Sign in</h1>
       {err && <p role="alert" className="mb-4 rounded-lg border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm text-red-200">{err}</p>}
       {spotify && <>
-        <button onClick={() => void startSpotifyLogin(spotify)} className="w-full rounded-full bg-accent py-2 font-semibold text-bg">Continue with Spotify</button>
+        <button onClick={() => void startSpotifyLogin(spotify)} className="flex w-full items-center justify-center gap-2 rounded-full bg-raised py-2 font-semibold hover:bg-line"><SpotifyIcon decorative /><span>Continue with Spotify</span></button>
         <p className="mt-2 text-xs text-dim">Freq has no passwords: you sign in with Spotify (Authorization Code with PKCE). Your library lives in Freq; playing full tracks needs Spotify Premium.</p>
       </>}
       {demo && <form className="mt-8 space-y-3" onSubmit={async (e) => {
