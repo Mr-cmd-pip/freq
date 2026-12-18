@@ -30,7 +30,15 @@ Changes made in this stage in response (**not yet deployed, so not re-measured**
 - Route-level code splitting and lazy full-screen player/lyrics code: main bundle 213 KB → 183 KB gzip (`vite build`). Remaining chunks are prefetched in idle time and cached by the service worker, so offline deep links still work (covered by the PWA test).
 - Covers are requested at ~2× their displayed size (a 44 px thumbnail asks for `width=100`: 3.5 KB instead of 21.7 KB, checked with `curl`).
 
-Re-run Lighthouse after deploying to see the real effect. Accessibility 100 and best-practices 100 on every page measured.
+**After deploying these changes (deployment `d2260c3d`, same method, one run each; Lighthouse varies run to run):**
+
+| Page | Performance (before → after) | LCP | TBT |
+|---|---|---|---|
+| Home, desktop | 73 → 100 | 4.3 s → 0.6 s | 0 ms |
+| Home, mobile | 78 → 85 | 3.1 s → 3.4 s | 470 ms → 20 ms |
+| Search, mobile | 64 → 90 | 5.9 s → 3.4 s | 20 ms → 30 ms |
+
+Accessibility stays 100, best practices 100, SEO 92. Home on mobile is still under the 90 target (LCP 3.4 s, limited by Jamendo's image server and the API round trip). Reports: `docs/lighthouse/after/`. Accessibility 100 and best-practices 100 on every page measured.
 
 ## Cross-browser findings
 - **Safari/WebKit pointer events:** WebKit fires `pointermove` at a resting cursor when content scrolls underneath it (the lyrics do). That kept the focus-mode "idle" timer from ever firing. Fixed in `useIdle` by ignoring moves with unchanged coordinates. This is a real user-facing bug, found by the WebKit run.
@@ -44,6 +52,5 @@ Re-run Lighthouse after deploying to see the real effect. Accessibility 100 and 
 - **Safe-area insets** on a real notched iPhone (CSS only; the test browsers have no notch).
 - **Real devices:** everything above is desktop browser engines with emulated viewports; no physical phone or tablet.
 - **Screen readers** (VoiceOver/NVDA): only automated axe checks and ARIA role/keyboard assertions ran.
-- **Lighthouse after the performance changes** (needs a deploy).
 - **Audio visualizer:** intentionally not built (Jamendo/Spotify audio can't be analyzed in the browser, see README).
-- Report/DMCA contact: set locally via the gitignored `apps/web/.env.production.local` (`VITE_REPORT_EMAIL`); live only after the next deploy.
+- Report/DMCA contact: set via the gitignored `apps/web/.env.production.local` (`VITE_REPORT_EMAIL`) and live as of deployment `d2260c3d` (checked that the live Report code contains it, not the rendered page).
