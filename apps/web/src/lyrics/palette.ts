@@ -1,5 +1,13 @@
 /** Up to 3 dominant, vivid-but-dark-friendly colors from artwork. Falls back to a hue derived from `seed` if the image can't be read (CORS). */
+const CK = 'freq.palettes', CAP = 100;
+const readCache = (): Record<string, string[]> => { try { return JSON.parse(localStorage.getItem(CK) ?? '{}'); } catch { return {}; } };
+/** Palettes are three colour strings per cover URL, kept on this device (never the image), capped at 100 entries. Callers gate Spotify before reaching here. */
+function remember(url: string, colors: string[]) {
+  try { const c = readCache(), keys = Object.keys(c); if (keys.length >= CAP) delete c[keys[0]!]; c[url] = colors; localStorage.setItem(CK, JSON.stringify(c)); } catch { /* storage full or blocked: just recompute next time */ }
+}
 export async function dominantColors(url: string | undefined, seed: string): Promise<string[]> {
+  const hit = url ? readCache()[url] : undefined;
+  if (hit?.length === 3) return hit;
   try {
     if (!url) throw new Error('no art');
     const img = new Image();
@@ -20,7 +28,8 @@ export async function dominantColors(url: string | undefined, seed: string): Pro
     }
     const top = [...buckets.values()].sort((a, b) => b.w - a.w).slice(0, 3);
     if (!top.length) throw new Error('flat image');
-    return top.map((b) => `hsl(${Math.round(b.h / b.w)} ${Math.round(Math.max(45, Math.min(85, (b.s / b.w) * 100)))}% ${Math.round(Math.max(32, Math.min(55, (b.l / b.w) * 100)))}%)`);
+    const out = top.map((b) => `hsl(${Math.round(b.h / b.w)} ${Math.round(Math.max(45, Math.min(85, (b.s / b.w) * 100)))}% ${Math.round(Math.max(32, Math.min(55, (b.l / b.w) * 100)))}%)`);
+    remember(url, out); return out;
   } catch {
     let h = 0; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) % 360;
     return [`hsl(${h} 60% 42%)`, `hsl(${(h + 50) % 360} 55% 38%)`, `hsl(${(h + 300) % 360} 50% 34%)`];
