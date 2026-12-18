@@ -1,7 +1,7 @@
 import type { Playback, Track } from './types';
 
 const DURATION_TOLERANCE_MS = 3000;
-const RANK: Record<Playback['kind'], number> = { full: 3, spotify: 2, preview: 1, none: 0 };
+const RANK: Record<Playback['kind'], number> = { full: 3, spotify: 2, none: 0 };
 
 /** Lowercase, strip accents, "(feat. x)", "- remastered 2011" style suffixes and punctuation. */
 export function normalize(s: string): string {
@@ -44,7 +44,7 @@ export function dedupeTracks(tracks: Track[]): Track[] {
 }
 
 /**
- * The copy of a merged track that can actually be heard right now. Dedupe ranks Spotify above previews, but a Spotify copy is
+ * The copy of a merged track that can actually be heard right now. Dedupe ranks full streams, then Spotify, but a Spotify copy is
  * useless without a linked Premium account, so fall back to the first alternate `reasonOf` accepts. Returns null if none work.
  */
 export function usableCopy(t: Track, reasonOf: (t: Track) => string | null): Track | null {

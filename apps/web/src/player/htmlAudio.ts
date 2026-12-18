@@ -2,15 +2,15 @@ import type { Track } from '@freq/shared';
 import { asset } from '../api';
 import type { AdapterEvent, PlaybackAdapter } from './adapter';
 
-/** Full streams (Jamendo, demo) and 30s previews (iTunes) via <audio>. */
+/** Full streams (Jamendo, demo) via <audio>. */
 export class HtmlAudioAdapter implements PlaybackAdapter {
   readonly id = 'html5' as const;
   readonly el = new Audio();
   constructor() { this.el.preload = 'auto'; this.el.crossOrigin = null; }
 
-  canPlay(t: Track) { return t.playback.kind === 'full' || t.playback.kind === 'preview'; }
+  canPlay(t: Track) { return t.playback.kind === 'full'; }
   async load(t: Track) {
-    if (t.playback.kind !== 'full' && t.playback.kind !== 'preview') throw new Error('Track has no audio source');
+    if (t.playback.kind !== 'full') throw new Error('Track has no audio source');
     this.el.src = asset(t.playback.url)!;
     this.el.load();
   }

@@ -4,16 +4,16 @@
 freq/
 ├─ packages/shared/   types, dedupe + lyrics: LRC / Enhanced-LRC / TTML parsers, word-timing estimator, timeline (gap insertion, current-line lookup)
 ├─ apps/api/          Hono API (a Cloudflare Pages Function) + D1 cache. All third-party calls and all secrets live here.
-│  └─ src/providers/  itunes · jamendo · musicbrainz(+CAA enrichment) · mock   (spotify: Stage 3)
+│  └─ src/providers/  jamendo · musicbrainz(+CAA enrichment) · mock   (spotify: Stage 3)
 ├─ apps/web/          React + Vite + Tailwind v4 + Zustand + Framer Motion
 │  └─ src/player/     PlaybackAdapter → HtmlAudioAdapter (Spotify adapter: Stage 3), store/engine, rAF clock, Media Session, shortcuts
 ├─ e2e/               Playwright (runs against the offline demo catalog)
-└─ fixtures/          real iTunes / LRCLIB responses used by provider tests
+└─ fixtures/          real LRCLIB responses used by provider tests
 ```
 
 **Request path.** Browser → `/api/*` (Vite proxy in dev; same-origin Pages Function in prod) → `Catalog` → providers (each with its own `Http` lane: bounded concurrency, exponential backoff, `Retry-After`) → D1 cache (Drizzle) with TTLs.
 
-**Catalog.** `CatalogProvider` = searchTracks / getTrack / getAlbum / getArtist / getNewReleases / getPlaylist. Providers normalize to `Track` (durations always **ms**) with a `playback` descriptor: `full | preview | spotify | none(reason)`. Search fans out with `allSettled`: one provider failing never hides the others, and failures are returned as `errors[]` and shown in the UI. Results are merged by ISRC, then normalized title + primary artist + duration ±3 s; the best-playable copy wins and the others stay in `alternates`.
+**Catalog.** `CatalogProvider` = searchTracks / getTrack / getAlbum / getArtist / getNewReleases / getPlaylist. Providers normalize to `Track` (durations always **ms**) with a `playback` descriptor: `full | spotify | none(reason)`. Search fans out with `allSettled`: one provider failing never hides the others, and failures are returned as `errors[]` and shown in the UI. Results are merged by ISRC, then normalized title + primary artist + duration ±3 s; the best-playable copy wins and the others stay in `alternates`.
 
 **Playback.** `PlaybackAdapter` interface; two HTML5 adapters allow crossfade (equal-power ramp). One `PlaybackClock` (rAF + `performance.now()` interpolation over `audio.currentTime`, snap on seek, hold on stall) is exposed as `playbackClock` for the lyrics view. A track with `none` (or `spotify` without a Premium session) is shown as *Not playable* with the reason — never silently skipped when you click it.
 

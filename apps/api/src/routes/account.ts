@@ -12,8 +12,8 @@ const bad = (msg: string) => ({ error: msg });
 function snap(v: unknown): { id: string; json: string } | null {
   const o = v as Record<string, unknown> | null;
   if (!o || typeof o !== 'object' || typeof o.id !== 'string' || !o.id || o.id.length > 200 || typeof o.title !== 'string') return null;
-  // Keep one playable non-Spotify alternate: a saved Spotify copy must still play for someone without Premium. (Its preview URL may be stale; the player re-fetches by id on error.)
-  const alt = (Array.isArray(o.alternates) ? (o.alternates as Array<Record<string, any>>) : []).find((a) => a?.provider !== 'spotify' && ['full', 'preview'].includes(a?.playback?.kind)); // eslint-disable-line @typescript-eslint/no-explicit-any
+  // Keep one playable non-Spotify alternate: a saved Spotify copy must still play for someone without Premium. 
+  const alt = (Array.isArray(o.alternates) ? (o.alternates as Array<Record<string, any>>) : []).find((a) => a?.provider !== 'spotify' && a?.playback?.kind === 'full'); // eslint-disable-line @typescript-eslint/no-explicit-any
   const json = JSON.stringify({ ...o, alternates: alt ? [{ ...alt, alternates: undefined }] : undefined });
   return json.length <= 20_000 ? { id: o.id, json } : null;
 }

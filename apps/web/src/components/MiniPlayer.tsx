@@ -60,7 +60,7 @@ export function MiniPlayer() {
           <Art url={t.artworkUrl} size={48} />
           <div className="min-w-0 flex-1 md:flex-none md:w-56">
             <p className="truncate text-sm font-medium">{t.title}</p>
-            <p className="truncate text-xs text-dim"><ArtistLinks track={t} />{t.playback.kind === 'preview' && ' · 30s preview'}</p>
+            <p className="truncate text-xs text-dim"><ArtistLinks track={t} /></p>
           </div>
           <div className="flex flex-col items-center gap-1 md:flex-1">
             <div className="flex items-center">

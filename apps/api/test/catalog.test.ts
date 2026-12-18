@@ -8,10 +8,10 @@ import { MockProvider } from '../src/providers/mock';
 import { loadConfig } from '../src/config';
 import { freshDb, inject } from './helpers';
 
-const t = (id: string, provider: Track['provider'], kind: 'full' | 'preview', isrc = 'ISRC1'): Track => ({
+const t = (id: string, provider: Track['provider'], kind: 'full' | 'none', isrc = 'ISRC1'): Track => ({
   id, provider, title: 'Same Song', artists: [{ name: 'Band' }], durationMs: 200_000, isrc,
-  playback: kind === 'full' ? { kind, url: 'f' } : { kind, url: 'p' }, attribution: { provider, label: provider } });
-const fake = (id: 'itunes' | 'jamendo', fn: () => Promise<Track[]>): CatalogProvider =>
+  playback: kind === 'full' ? { kind, url: 'f' } : { kind, reason: 'p' }, attribution: { provider, label: provider } });
+const fake = (id: 'mock' | 'jamendo', fn: () => Promise<Track[]>): CatalogProvider =>
   ({ id, attribution: { provider: id, label: id }, searchTracks: fn } as unknown as CatalogProvider);
 
 describe('Catalog', () => {
@@ -19,26 +19,26 @@ describe('Catalog', () => {
   beforeEach(async () => { db = await freshDb(); });
   const cache = () => createCache(db);
   it('dedupes across providers and prefers the full-length copy', async () => {
-    const c = new Catalog([fake('itunes', async () => [t('itunes:1', 'itunes', 'preview')]), fake('jamendo', async () => [t('jamendo:2', 'jamendo', 'full')])], cache());
+    const c = new Catalog([fake('mock', async () => [t('mock:1', 'mock', 'none')]), fake('jamendo', async () => [t('jamendo:2', 'jamendo', 'full')])], cache());
     const { items } = await c.search('same');
     expect(items).toHaveLength(1);
-    expect(items[0]).toMatchObject({ id: 'jamendo:2', alternates: [{ id: 'itunes:1' }] });
+    expect(items[0]).toMatchObject({ id: 'jamendo:2', alternates: [{ id: 'mock:1' }] });
   });
   it('a failing provider is reported, not swallowed, and does not hide the others', async () => {
-    const c = new Catalog([fake('itunes', async () => { throw new HttpError(429, 'x'); }), fake('jamendo', async () => [t('jamendo:2', 'jamendo', 'full')])], cache());
+    const c = new Catalog([fake('mock', async () => { throw new HttpError(429, 'x'); }), fake('jamendo', async () => [t('jamendo:2', 'jamendo', 'full')])], cache());
     const r = await c.search('same');
     expect(r.items).toHaveLength(1);
-    expect(r.errors).toEqual([{ provider: 'itunes', status: 429, message: expect.stringMatching(/rate-limiting/) }]);
+    expect(r.errors).toEqual([{ provider: 'mock', status: 429, message: expect.stringMatching(/rate-limiting/) }]);
   });
   it('caches successful searches (second call does not hit the provider)', async () => {
     let n = 0;
-    const c = new Catalog([fake('itunes', async () => { n++; return []; })], cache());
+    const c = new Catalog([fake('mock', async () => { n++; return []; })], cache());
     await c.search('q'); await c.search('Q');
     expect(n).toBe(1);
   });
   it('does not cache failures', async () => {
     let n = 0;
-    const c = new Catalog([fake('itunes', async () => { n++; throw new Error('boom'); })], cache());
+    const c = new Catalog([fake('mock', async () => { n++; throw new Error('boom'); })], cache());
     await c.search('q'); await c.search('q');
     expect(n).toBe(2);
   });

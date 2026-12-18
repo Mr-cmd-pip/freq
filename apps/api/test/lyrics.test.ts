@@ -7,7 +7,7 @@ import { loadConfig } from '../src/config';
 import { MockProvider } from '../src/providers/mock';
 import { fakeHttp, fixture, freshDb, inject } from './helpers';
 
-const q = { id: 'itunes:1', title: 'Get Lucky', artist: 'Daft Punk', album: 'Random Access Memories', durationMs: 369_000 };
+const q = { id: 'jamendo:1', title: 'Get Lucky', artist: 'Daft Punk', album: 'Random Access Memories', durationMs: 369_000 };
 let db: Db, ns = 0;
 beforeEach(async () => { db = await freshDb(); });
 /** Each svc() gets its own cache namespace in the shared per-test DB (they used to each get a fresh in-memory DB). */

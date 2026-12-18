@@ -32,7 +32,7 @@ function reasonFor(t: Track): string | null {
   }
   return null;
 }
-/** Not playable only if no copy of the recording is (a merged Spotify+preview track still plays as a preview without Spotify). */
+/** Not playable only if no copy of the recording is (a merged Spotify+full-stream track still plays the full stream without Spotify). */
 export const unplayableReason = (t: Track): string | null => (usableCopy(t, reasonFor) ? null : reasonFor(t));
 
 interface PlayerState {

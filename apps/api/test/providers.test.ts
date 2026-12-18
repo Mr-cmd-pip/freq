@@ -1,18 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ITunesProvider } from '../src/providers/itunes';
 import { ccName, JamendoProvider } from '../src/providers/jamendo';
 import { MusicBrainz } from '../src/providers/musicbrainz';
-import { fakeHttp, fixture } from './helpers';
-
-describe('ITunesProvider (real fixture)', () => {
-  it('keeps ms durations, upgrades artwork, preview playback', async () => {
-    const { http } = fakeHttp({ '/search?': fixture('itunes.json') });
-    const [t] = await new ITunesProvider(http).searchTracks('daft punk');
-    expect(t).toMatchObject({ title: 'One More Time', playback: { kind: 'preview' } });
-    expect(t!.durationMs).toBeGreaterThan(300_000);
-    expect(t!.artworkUrl).toMatch(/600x600bb/);
-  });
-});
+import { fakeHttp } from './helpers';
 
 // NOTE: Jamendo fixtures are hand-written from the documented response shape (no key / not verified live).
 describe('JamendoProvider', () => {

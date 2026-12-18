@@ -29,7 +29,7 @@ Local: `.dev.vars` (gitignored). Production: Cloudflare Pages variables/secrets.
 
 | Variable | Needed for | Where to get it |
 |---|---|---|
-| *(none)* | iTunes, MusicBrainz, demo catalog | — |
+| *(none)* | MusicBrainz, demo catalog (plus Jamendo if `JAMENDO_CLIENT_ID` is set) | — |
 | `OFFLINE_DEMO` | `true` = demo catalog + demo sign-in (never in production) | — |
 | `JAMENDO_CLIENT_ID` | Full-length Creative Commons tracks | https://devportal.jamendo.com (free; non-commercial use) |
 | `MB_CONTACT` | MusicBrainz User-Agent contact (URL or email) | yours |
@@ -41,7 +41,7 @@ Local: `.dev.vars` (gitignored). Production: Cloudflare Pages variables/secrets.
 
 ## Sources & licensing
 
-Freq streams only audio its sources allow: 30 s previews (iTunes), Creative Commons full tracks (Jamendo, shown with the CC license). It never scrapes or rips audio from YouTube, Spotify or anyone else. Attribution is on the Credits page and on detail pages.
+Freq streams only audio its sources allow: Creative Commons full tracks (Jamendo, shown with the CC license). It never scrapes or rips audio from YouTube, Spotify or anyone else. Attribution is on the Credits page and on detail pages.
 
 ## Lyrics
 
@@ -80,7 +80,7 @@ npm run deploy                                       # builds the web app and up
 
 Then: add `https://<project>.pages.dev/spotify/callback` (or your domain) as a Redirect URI in the Spotify dashboard and set `SPOTIFY_REDIRECT_URI` to it (`wrangler.toml` `[vars]` or the dashboard). Do **not** set `OFFLINE_DEMO` in production.
 
-Smoke-check production: `/api/health` → search → play a preview → lyrics → sign in with Spotify → like → reload (still liked) → install the app / go offline.
+Smoke-check production: `/api/health` → search → play a track → lyrics → sign in with Spotify → like → reload (still liked) → install the app / go offline.
 
 **Workers Free limits that matter** (checked against Cloudflare's docs): 10 ms CPU per request and 50 subrequests per request. Search fans out to several providers and the lyrics chain makes a few calls, so heavy requests may need the paid plan ($5/mo): if you see Cloudflare error 1102 ("exceeded resource limits"), that's why. Local `wrangler` does not enforce these limits, so they are only visible in production.
 
@@ -92,5 +92,5 @@ Smoke-check production: `/api/health` → search → play a preview → lyrics �
 - **Per-isolate memory:** the Spotify access-token cache is per Workers isolate; a lost refresh-token rotation race is handled by re-reading the stored token and retrying once.
 - Sessions are bearer tokens in `localStorage` (XSS-readable); use HttpOnly cookies + CSRF if the app grows.
 - Spotify playback needs Premium and a user gesture; the player's "track ended" is inferred (the SDK has no such event). iOS Safari may block it.
-- The lyrics, iTunes previews and artwork belong to their owners; each is shown with its source, and `/report` (or `REPORT_URL`) is the takedown contact — **set it before launch**.
+- The lyrics and artwork belong to their owners; each is shown with its source, and `/report` (or `REPORT_URL`) is the takedown contact — **set it before launch**.
 

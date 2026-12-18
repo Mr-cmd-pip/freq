@@ -199,8 +199,8 @@ test.describe('touch device', () => {
   });
 });
 
-test('[simulated Spotify] a merged Spotify+preview track still plays (as the preview) when Spotify can’t be used', async ({ page }) => {
-  const merged = { ...sp(1), alternates: [{ id: 'mock:1', provider: 'mock', title: 'Sim Song 1', durationMs: 72_000, artists: [{ name: 'Sim Band' }], playback: { kind: 'preview', url: '/api/mock/audio/1.wav' }, attribution: { provider: 'mock', label: 'Demo' } }] };
+test('[simulated Spotify] a merged Spotify+full-stream track still plays (the full stream) when Spotify can’t be used', async ({ page }) => {
+  const merged = { ...sp(1), alternates: [{ id: 'mock:1', provider: 'mock', title: 'Sim Song 1', durationMs: 72_000, artists: [{ name: 'Sim Band' }], playback: { kind: 'full', url: '/api/mock/audio/1.wav' }, attribution: { provider: 'mock', label: 'Demo' } }] };
   await page.route('**/api/search**', (r) => r.fulfill({ json: { items: [merged], errors: [] } }));
   await page.goto('/search');                       // signed out: Spotify copy is unusable
   await page.getByLabel('Search songs or artists').fill('sim');

@@ -38,8 +38,8 @@ test('album page plays the whole album and advances to the next track', async ({
 });
 
 test('a not-playable track shows an explicit state and does not start audio', async ({ page }) => {
-  await page.route('**/api/search*', (r) => r.fulfill({ json: { errors: [{ provider: 'itunes', status: 429, message: 'itunes is rate-limiting us — try again shortly' }], items: [{
-    id: 'x:1', provider: 'itunes', title: 'Locked Song', artists: [{ name: 'Nobody' }], durationMs: 1000, playback: { kind: 'none', reason: 'No license for this track' }, attribution: { provider: 'itunes', label: 'iTunes' } }] } }));
+  await page.route('**/api/search*', (r) => r.fulfill({ json: { errors: [{ provider: 'jamendo', status: 429, message: 'jamendo is rate-limiting us — try again shortly' }], items: [{
+    id: 'x:1', provider: 'jamendo', title: 'Locked Song', artists: [{ name: 'Nobody' }], durationMs: 1000, playback: { kind: 'none', reason: 'No license for this track' }, attribution: { provider: 'jamendo', label: 'Jamendo' } }] } }));
   await page.goto('/search?q=locked');
   await expect(page.getByRole('alert')).toContainText('rate-limiting');     // provider errors are surfaced
   await page.getByRole('button', { name: /^Play Locked Song/ }).click();

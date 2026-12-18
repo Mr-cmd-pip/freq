@@ -1,15 +1,14 @@
-export type ProviderId = 'mock' | 'itunes' | 'jamendo' | 'spotify' | 'musicbrainz';
+export type ProviderId = 'mock' | 'jamendo' | 'spotify' | 'musicbrainz';
 
-/** How (and whether) a track can be heard. `preview` = ~30s clip; `full` = licensed full stream. */
+/** How (and whether) a track can be heard. `full` = licensed full stream; `spotify` = played by the Web Playback SDK. */
 export type Playback =
   | { kind: 'full'; url: string }
-  | { kind: 'preview'; url: string }
   | { kind: 'spotify'; uri: string }
   | { kind: 'none'; reason: string };
 
 export interface Attribution {
   provider: ProviderId;
-  /** Human label, e.g. "iTunes". */
+  /** Human label, e.g. "Jamendo". */
   label: string;
   url?: string;
   /** e.g. "CC BY-NC-SA 3.0" for Jamendo */
@@ -27,7 +26,7 @@ export interface Track {
   title: string;
   artists: ArtistRef[];
   album?: AlbumRef;
-  /** Always milliseconds (providers normalize; some upstreams report seconds). */
+  /** Always milliseconds (providers normalize). */
   durationMs: number;
   isrc?: string;
   artworkUrl?: string;

@@ -6,7 +6,6 @@ import type { Config } from './config';
 import { createCache, type Db } from './db';
 import { Http, HttpError } from './http';
 import { synthWav } from './mockAudio';
-import { ITunesProvider } from './providers/itunes';
 import { JamendoProvider } from './providers/jamendo';
 import { artSvg, MOCK_TRACKS, MockProvider } from './providers/mock';
 import { MusicBrainz } from './providers/musicbrainz';
@@ -19,7 +18,7 @@ import { SpotifyAuth } from './spotifyAuth';
 
 export function buildProviders(cfg: Config): CatalogProvider[] {
   if (cfg.offlineDemo) return [new MockProvider()];
-  const ps: CatalogProvider[] = [new ITunesProvider(new Http({ userAgent: 'Freq/0.1' }))];
+  const ps: CatalogProvider[] = [];
   if (cfg.jamendoClientId) ps.push(new JamendoProvider(cfg.jamendoClientId, new Http({ userAgent: 'Freq/0.1' })));
   return ps;
 }
