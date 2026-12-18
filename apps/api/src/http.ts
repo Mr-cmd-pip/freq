@@ -10,6 +10,8 @@ export interface HttpOptions {
   fetch?: FetchFn;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
+  /** 0..1, for backoff jitter (tests pass a constant). */
+  random?: () => number;
   userAgent?: string;
   maxRetries?: number;
   baseDelayMs?: number;
@@ -39,6 +41,7 @@ export class Http {
       fetch: opts.fetch ?? ((u, i) => fetch(u, i)),
       sleep: opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))),
       now: opts.now ?? Date.now,
+      random: opts.random ?? Math.random,
       userAgent: opts.userAgent,
       maxRetries: opts.maxRetries ?? 3,
       baseDelayMs: opts.baseDelayMs ?? 400,
@@ -91,7 +94,8 @@ export class Http {
       } finally { this.release(lease); }
       if (attempt < this.o.maxRetries) {
         const e = lastErr as HttpError;
-        await this.o.sleep(e.retryAfterMs ?? this.o.baseDelayMs * 2 ** attempt);
+        // Retry-After is honoured exactly; our own backoff is exponential with ±25% jitter so concurrent callers don't retry in lockstep.
+        await this.o.sleep(e.retryAfterMs ?? Math.round(this.o.baseDelayMs * 2 ** attempt * (0.75 + 0.5 * this.o.random())));
       }
     }
     throw lastErr;

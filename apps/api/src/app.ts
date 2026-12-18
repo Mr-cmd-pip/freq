@@ -6,6 +6,7 @@ import type { Config } from './config';
 import { createCache, type Db } from './db';
 import { Http, HttpError } from './http';
 import { synthWav } from './mockAudio';
+import { AudiusProvider } from './providers/audius';
 import { JamendoProvider } from './providers/jamendo';
 import { artSvg, MOCK_TRACKS, MockProvider } from './providers/mock';
 import { MusicBrainz } from './providers/musicbrainz';
@@ -20,6 +21,7 @@ export function buildProviders(cfg: Config): CatalogProvider[] {
   if (cfg.offlineDemo) return [new MockProvider()];
   const ps: CatalogProvider[] = [];
   if (cfg.jamendoClientId) ps.push(new JamendoProvider(cfg.jamendoClientId, new Http({ userAgent: 'Freq/0.1' })));
+  if (cfg.audiusEnabled) ps.push(new AudiusProvider());
   return ps;
 }
 
@@ -54,13 +56,13 @@ export function buildApp(cfg: Config, db: Db, providers = buildProviders(cfg), d
   });
 
   app.get('/api/health', (c) => c.json({ ok: true }));
-  app.get('/api/providers', async (c) => c.json({ offlineDemo: cfg.offlineDemo, providers: (await catalogFor(c.req.raw)).providers.map((p) => p.attribution) }));
+  app.get('/api/providers', async (c) => c.json({ offlineDemo: cfg.offlineDemo, providers: (await catalogFor(c.req.raw)).providers.map((p) => p.attribution), status: (await catalogFor(c.req.raw)).status() }));
   app.get('/api/search', async (c) => {
     const q = c.req.query('q')?.trim();
     if (!q) return c.json({ error: 'q is required' }, 400);
     const kind = c.req.query('type');
-    if (kind === 'album' || kind === 'artist') return c.json(await (await catalogFor(c.req.raw)).searchKind(q.slice(0, 200), kind, { providers: c.req.query('providers')?.split(',').filter(Boolean) as ProviderId[] }));
-    return c.json(await (await catalogFor(c.req.raw)).search(q.slice(0, 200), { providers: c.req.query('providers')?.split(',').filter(Boolean) as ProviderId[], playableOnly: c.req.query('playable') === '1' }));
+    if (kind === 'album' || kind === 'artist') return c.json(await (await catalogFor(c.req.raw)).searchKind(q.slice(0, 200), kind, { signal: c.req.raw.signal, providers: c.req.query('providers')?.split(',').filter(Boolean) as ProviderId[] }));
+    return c.json(await (await catalogFor(c.req.raw)).search(q.slice(0, 200), { signal: c.req.raw.signal, providers: c.req.query('providers')?.split(',').filter(Boolean) as ProviderId[], playableOnly: c.req.query('playable') === '1' }));
   });
   app.get('/api/tracks/:id', async (c) => c.json(await (await catalogFor(c.req.raw)).track(c.req.param('id'), c.req.query('fresh') === '1')));
   app.get('/api/albums/:id', async (c) => c.json(await (await catalogFor(c.req.raw)).album(c.req.param('id'))));

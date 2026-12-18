@@ -28,7 +28,7 @@ describe('Catalog', () => {
     const c = new Catalog([fake('mock', async () => { throw new HttpError(429, 'x'); }), fake('jamendo', async () => [t('jamendo:2', 'jamendo', 'full')])], cache());
     const r = await c.search('same');
     expect(r.items).toHaveLength(1);
-    expect(r.errors).toEqual([{ provider: 'mock', status: 429, message: expect.stringMatching(/rate-limiting/) }]);
+    expect(r.errors).toEqual([{ provider: 'mock', status: 429, code: 'rate_limited', stale: false, message: expect.stringMatching(/rate-limiting/) }]);
   });
   it('caches successful searches (second call does not hit the provider)', async () => {
     let n = 0;
@@ -68,7 +68,7 @@ describe('API (offline demo catalog)', () => {
     expect(albums.items.map((a: { title: string }) => a.title)).toEqual(['Neon Orchard']);
     const artists = (await inject(app, '/api/search?q=lantern&type=artist')).json();
     expect(artists.items).toMatchObject([{ id: 'mock:artist:1', name: 'Paper Lanterns', provider: 'mock' }]);
-    expect((await inject(app, '/api/search?q=zzz&type=artist')).json()).toEqual({ items: [], errors: [] });
+    expect((await inject(app, '/api/search?q=zzz&type=artist')).json()).toMatchObject({ items: [], errors: [] });
     const home = (await inject(app, '/api/home')).json();
     expect(home.popular.tracks).toHaveLength(5);
     expect(home.artists.artists.length).toBeGreaterThan(1);
@@ -77,7 +77,7 @@ describe('API (offline demo catalog)', () => {
     const bare = { id: 'jamendo', attribution: { provider: 'jamendo', label: 'x' }, searchTracks: async () => [], getTrack: async () => null, getAlbum: async () => null, getArtist: async () => null, getPlaylist: async () => null,
       getNewReleases: async () => ({ title: 'New', albums: [] }), getPopularTracks: async () => { throw new HttpError(500, 'boom'); } } as unknown as CatalogProvider;
     const c = new Catalog([bare], createCache(await freshDb()));
-    expect(await c.searchKind('x', 'album')).toEqual({ items: [], errors: [] });
+    expect(await c.searchKind('x', 'album')).toMatchObject({ items: [], errors: [] });
     const h = await c.home();
     expect(h.shelves).toHaveLength(1); expect(h.popular).toBeUndefined(); expect(h.errors).toEqual([]);
   });
