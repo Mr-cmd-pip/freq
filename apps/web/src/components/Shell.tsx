@@ -33,13 +33,13 @@ export function Shell() {
     <div className={`flex h-full ${online ? '' : 'pt-8'}`}>
       <Sidebar />
       {!online && <p role="status" className="fixed inset-x-0 top-0 z-50 bg-amber-500 py-1 text-center text-sm font-medium text-black">You’re offline — the app opens, but music, search and lyrics need a connection.</p>}
-      <main id="main" className="min-w-0 flex-1 overflow-y-auto px-4 pb-40 md:px-8"><TopBar onHelp={() => setHelp(true)} onSearch={() => setPalette(true)} /><Outlet /></main>
+      <main id="main" className="min-w-0 flex-1 overflow-y-auto px-4 pb-[calc(10rem+env(safe-area-inset-bottom))] md:px-8 md:pb-40"><TopBar onHelp={() => setHelp(true)} onSearch={() => setPalette(true)} /><Outlet /></main>
       <LyricsPanel />
       <PlaylistPicker /><LibraryToast />
       <SearchCommand open={palette} onClose={() => setPalette(false)} />
       <MiniPlayer />
       <NowPlaying />
-      <nav aria-label="Main (mobile)" className="fixed inset-x-0 bottom-0 z-30 flex h-14 border-t border-line bg-surface md:hidden">
+      <nav aria-label="Main (mobile)" className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
         {links.map(([to, label, Icon]) => (
           <NavLink key={to} to={to} end className={({ isActive }) => `flex flex-1 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'text-accent-ink' : 'text-dim'}`}><Icon size={22} />{label}</NavLink>
         ))}

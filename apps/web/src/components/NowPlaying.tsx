@@ -42,7 +42,7 @@ function ThinProgress() {
 function Cover({ t, small = false }: { t: Track; small?: boolean }) {
   const [a, b] = useArtworkColors(t.artworkUrl, t.id);
   return (
-    <motion.div layoutId="np-art" className={`aspect-square shrink-0 overflow-hidden rounded-xl shadow-2xl shadow-black/50 ${small ? 'w-[min(20vw,30vh)] min-w-40' : 'w-[min(78vw,44vh)] lg:w-[min(36vw,62vh)]'}`}>
+    <motion.div layoutId="np-art" className={`aspect-square shrink-0 overflow-hidden rounded-xl shadow-2xl shadow-black/50 ${small ? 'w-[min(20vw,30vh)] min-w-40' : 'w-[min(78vw,44vh)] lg:w-[min(36vw,62vh)] short:w-[min(34vw,70vh)]'}`}>
       {t.artworkUrl
         ? <Art url={t.artworkUrl} size="100%" className="!rounded-none" />
         : <div aria-hidden className="grid h-full w-full place-items-center text-white/80" style={{ background: `linear-gradient(135deg, ${a}, ${b})` }}><LogoMark size={small ? 56 : 96} /></div>}
@@ -146,12 +146,12 @@ function Overlay({ t }: { t: Track }) {
         </header>
 
         {split ? (
-          <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] gap-3 pb-2 lg:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-14 lg:gap-y-5 lg:py-4">
-            <div className="lg:col-start-1 lg:row-start-1">
+          <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] gap-3 pb-2 lg:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)] short:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] short:grid-rows-[auto_auto_1fr] lg:gap-x-14 short:gap-x-14 lg:gap-y-5 short:gap-y-5 lg:py-4 short:py-4">
+            <div className="lg:col-start-1 short:col-start-1 lg:row-start-1 short:row-start-1">
               <div className="mb-6 hidden lg:block"><Cover t={t} small /></div>
               <TitleBlock t={t} notice={notice} compact />
             </div>
-            <div className="relative min-h-0 lg:col-start-2 lg:row-span-3 lg:row-start-1">
+            <div className="relative min-h-0 lg:col-start-2 short:col-start-2 lg:row-span-3 short:row-span-3 lg:row-start-1 short:row-start-1">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div key={queueView ? 'queue' : noLyrics ? 'none' : 'lyrics'} className="absolute inset-0" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={tween('base')}>
                   {queueView
@@ -162,10 +162,10 @@ function Overlay({ t }: { t: Track }) {
                 </motion.div>
               </AnimatePresence>
             </div>
-            <div className={`lg:col-start-1 lg:row-start-2 ${fade}`}><Controls volume={false} /></div>
+            <div className={`lg:col-start-1 short:col-start-1 lg:row-start-2 short:row-start-2 ${fade}`}><Controls volume={false} /></div>
           </div>
         ) : (
-          <div className="flex flex-1 flex-col items-center justify-center gap-8 py-4 lg:flex-row lg:gap-16">
+          <div className="flex flex-1 flex-col items-center justify-center gap-8 py-4 lg:flex-row short:flex-row lg:gap-16 short:gap-16">
             <Cover t={t} />
             <section className="w-full max-w-md lg:max-w-lg">
               <TitleBlock t={t} notice={notice} />

@@ -73,3 +73,9 @@ WCAG 2.1 AA checked with axe in dark and light; visible `:focus-visible` ring (`
 | Library toolbar | `pages/Library.tsx` | filter (title, artist, album), sort (recent / A–Z), grid or list (remembered in `freq.library.view`); match count announced via a status region |
 | Playlist page | `pages/UserPlaylist.tsx` | 2×2 cover from its own tracks, song count and total minutes, Play, Shuffle, Delete; drag handle plus move up/down and remove buttons as the keyboard alternative |
 | Settings | `pages/Settings.tsx` | theme, crossfade, reset lyric timing adjustments, clear recent searches, account and Spotify status, shortcut list. Only controls that act on stored state |
+
+## Responsive polish (stage 5)
+- **Menus** (`Menu.tsx`): below 640 px they are a bottom sheet (scrim, grab handle, 44 px items, safe-area padding); above it they open downward, or upward when there isn't room.
+- **Safe areas**: the bottom tab bar, player bar, queue popover and page padding add `env(safe-area-inset-bottom)` (`viewport-fit=cover` was already set).
+- **`short:` variant** (`max-height: 520px`): phones in landscape get the two-column full-screen player layout (cover/lyrics/queue views) instead of a stacked one.
+- **Reduced motion**: Framer Motion is wrapped in `MotionConfig reducedMotion="user"`, and the lyrics backdrop drift stops; covered by a test.

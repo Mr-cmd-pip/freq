@@ -20,6 +20,8 @@
   --scrim: #16161a73;
   --warn-bg: #fff3d1; --warn-line: #d9a21b; --warn-ink: #5c3a00;
 }
+@custom-variant short (@media (max-height: 520px));
+
 @theme inline {
   --color-bg: var(--bg); --color-surface: var(--surface); --color-raised: var(--raised);
   --color-ink: var(--ink); --color-dim: var(--dim); --color-faint: var(--faint);

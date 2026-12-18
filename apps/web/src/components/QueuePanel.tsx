@@ -18,7 +18,7 @@ export function QueuePanel({ variant, onClose }: { variant: 'popover' | 'inline'
   }, [onClose]);
   const move = (i: number, d: number) => { const q = [...queue], [x] = q.splice(i, 1); q.splice(i + d, 0, x!); reorder(q); };
   const shell = variant === 'popover'
-    ? 'fixed bottom-36 right-2 z-40 flex max-h-[60vh] w-[min(24rem,calc(100vw-1rem))] flex-col rounded-xl border border-line bg-surface shadow-2xl md:bottom-24'
+    ? 'fixed bottom-[calc(9rem+env(safe-area-inset-bottom))] right-2 z-40 flex max-h-[60vh] w-[min(24rem,calc(100vw-1rem))] flex-col rounded-xl border border-line bg-surface shadow-2xl md:bottom-24'
     : 'flex h-full min-h-0 w-full flex-col';
   const Tag = variant === 'popover' ? 'aside' : 'section';
   return (

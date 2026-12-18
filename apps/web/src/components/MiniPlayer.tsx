@@ -35,7 +35,7 @@ export function MiniPlayer() {
   if (!t) return null;
   return (
     <>
-      <footer aria-label="Player" style={{ '--sb': `${collapsed ? 72 : 248}px` } as React.CSSProperties} className="fixed inset-x-0 bottom-14 z-30 border-t border-line bg-surface md:bottom-0 md:left-[var(--sb)] md:transition-[left] md:duration-250">
+      <footer aria-label="Player" style={{ '--sb': `${collapsed ? 72 : 248}px` } as React.CSSProperties} className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-surface md:bottom-0 md:left-[var(--sb)] md:transition-[left] md:duration-250">
         <i aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${ca}, ${cb}, transparent)` }} />
         {notice && <p role="status" className="bg-warn-bg px-4 py-1 text-center text-xs text-warn-ink">{notice}</p>}
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)] md:gap-4">
