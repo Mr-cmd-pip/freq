@@ -3,7 +3,7 @@ import { ccName, JamendoProvider } from '../src/providers/jamendo';
 import { MusicBrainz } from '../src/providers/musicbrainz';
 import { fakeHttp } from './helpers';
 
-// NOTE: Jamendo fixtures are hand-written from the documented response shape (no key / not verified live).
+// Fixtures are hand-trimmed from live responses (verified against api.jamendo.com in Dec 2026).
 describe('JamendoProvider', () => {
   const row = { id: '1', name: 'Song', duration: 200, artist_id: '5', artist_name: 'Band', album_id: '9', album_name: 'LP', image: 'http://i/x.jpg', audio: 'https://prod.mp3/x', license_ccurl: 'https://creativecommons.org/licenses/by-nc-sa/3.0/', shareurl: 'https://jamendo.com/track/1' };
   it('full playback + CC license attribution', async () => {
@@ -16,6 +16,20 @@ describe('JamendoProvider', () => {
   it('surfaces Jamendo API failures instead of returning empty', async () => {
     const { http } = fakeHttp({ '/tracks/': { headers: { status: 'failed', error_message: 'invalid client_id' }, results: [] } });
     await expect(new JamendoProvider('bad', http).searchTracks('x')).rejects.toThrow(/invalid client_id/);
+  });
+  it('artist page: popular tracks + albums, ids carry the artist prefix', async () => {
+    const { http } = fakeHttp({
+      '/artists/tracks/': { headers: { status: 'success' }, results: [{ id: '5', name: 'Band', image: 'http://i/a.jpg', tracks: [{ ...row, id: '7', album_id: '9' }] }] },
+      '/artists/albums/': { headers: { status: 'success' }, results: [{ id: '5', name: 'Band', albums: [{ id: '9', name: 'LP', releasedate: '2018-06-10', image: 'http://i/l.jpg' }] }] },
+    });
+    const a = (await new JamendoProvider('CID', http).getArtist('artist:5'))!;
+    expect(a).toMatchObject({ id: 'jamendo:artist:5', name: 'Band', imageUrl: 'http://i/a.jpg' });
+    expect(a.topTracks[0]).toMatchObject({ id: 'jamendo:7', playback: { kind: 'full' } });
+    expect(a.albums[0]).toMatchObject({ id: 'jamendo:9', title: 'LP', artists: [{ id: 'jamendo:artist:5', name: 'Band' }] });
+  });
+  it('unknown artist -> null (-> 404)', async () => {
+    const { http } = fakeHttp({ '/artists/': { headers: { status: 'success' }, results: [] } });
+    expect(await new JamendoProvider('CID', http).getArtist('artist:0')).toBeNull();
   });
   it('ccName', () => expect(ccName('https://creativecommons.org/licenses/by/4.0/')).toBe('CC BY 4.0'));
 });

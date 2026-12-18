@@ -15,7 +15,7 @@ export function LyricsPanel() {
   }, [open, setOpen]);
   if (!open) return null;
   return (
-    <aside aria-label="Lyrics panel" className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-bg lg:relative lg:z-auto lg:w-[28rem] lg:shrink-0 lg:border-l lg:border-line lg:pb-24">
+    <aside data-theme="dark" aria-label="Lyrics panel" className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-bg lg:relative lg:z-auto lg:w-[28rem] lg:shrink-0 lg:border-l lg:border-line lg:pb-24">
       {track && <ArtBackdrop url={track.artworkUrl} seed={track.id} />}
       <header className="relative z-10 flex items-start gap-3 px-5 pb-2 pt-4">
         <div className="min-w-0 flex-1">

@@ -26,7 +26,7 @@ export default function AuthPage() {
       }}>
         <h2 className="font-semibold">Try the demo</h2>
         <label className="block text-sm">Display name (optional)<input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="nickname" className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2" /></label>
-        <button disabled={busy} className="w-full rounded-full border border-line py-2 hover:bg-raised disabled:opacity-50">{busy ? '…' : 'Start as a demo listener'}</button>
+        <button disabled={busy} className="w-full rounded-full border border-field py-2 hover:bg-raised disabled:opacity-50">{busy ? '…' : 'Start as a demo listener'}</button>
         <p className="text-xs text-dim">Demo mode only: this server is running the offline demo catalog.</p>
       </form>}
       {ready && !spotify && !demo && <p className="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-dim">Sign-in isn’t available: this server has no Spotify app configured (SPOTIFY_CLIENT_ID and SESSION_SECRET).</p>}

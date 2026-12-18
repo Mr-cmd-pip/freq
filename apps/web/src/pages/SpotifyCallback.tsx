@@ -19,6 +19,6 @@ export default function SpotifyCallback() {
     })().then((m) => { if (m) setErr(m); });
   }, [ready, redirectUri, nav, setSession]);
   return err
-    ? <div role="alert" className="mx-auto max-w-sm py-10"><p className="mb-4 text-red-200">{err}</p><Link className="text-accent underline" to="/library">Back to your library</Link></div>
+    ? <div role="alert" className="mx-auto max-w-sm py-10"><p className="mb-4 text-red-200">{err}</p><Link className="text-accent-ink underline" to="/library">Back to your library</Link></div>
     : <p role="status" className="py-10 text-center text-dim">Connecting Spotify…</p>;
 }

@@ -37,7 +37,7 @@ export default function Search() {
   const state = q ? { ...res, loading: res.key !== key } : { items: [] as Track[], errors: [] as ProviderError[], error: undefined, loading: false };
 
   const shown = useMemo(() => state.items.filter((t) => quality === 'all' || (quality === 'playable' ? t.playback.kind !== 'none' : t.playback.kind === 'full' || t.playback.kind === 'spotify')), [state.items, quality]);
-  const chip = (on: boolean) => `rounded-full border px-3 py-1 text-sm ${on ? 'border-accent bg-accent/15 text-accent' : 'border-line text-dim hover:text-ink'}`;
+  const chip = (on: boolean) => `rounded-full border px-3 py-1 text-sm ${on ? 'border-accent bg-accent/15 text-accent-ink' : 'border-field text-dim hover:text-ink'}`;
   return (
     <div>
       <PageHeader eyebrow="Catalog" title="Search" />
@@ -48,7 +48,7 @@ export default function Search() {
         <span className="mx-2 h-4 w-px bg-line" aria-hidden />
         {providers.map((p) => { const on = sources.includes(p.provider); return <button key={p.provider} aria-pressed={on} onClick={() => setSources((s) => (on ? s.filter((x) => x !== p.provider) : [...s, p.provider]))} className={chip(on)}>{p.label}</button>; })}
       </div>
-      {noSources && <p role="status" className="mb-4 rounded-lg border border-dashed border-line px-4 py-3 text-sm text-dim">No music sources are connected right now. <Link className="text-accent underline" to="/login">Sign in with Spotify</Link> to search its catalog, or <Link className="text-accent underline" to="/local">play your own files</Link>.</p>}
+      {noSources && <p role="status" className="mb-4 rounded-lg border border-dashed border-line px-4 py-3 text-sm text-dim">No music sources are connected right now. <Link className="text-accent-ink underline" to="/login">Sign in with Spotify</Link> to search its catalog, or <Link className="text-accent-ink underline" to="/local">play your own files</Link>.</p>}
       <ErrorBanner message={state.error} errors={state.errors} />
       {state.loading && <p role="status" className="text-dim">Searching…</p>}
       {!state.loading && q && !state.error && !noSources && <p className="mb-2 text-sm text-dim" role="status">{shown.length} result{shown.length === 1 ? '' : 's'}</p>}

@@ -15,13 +15,13 @@ export function TrackList({ tracks, showArt = true, context }: { tracks: Track[]
       {tracks.map((t, i) => {
         const isNow = nowId === t.id, off = t.playback.kind === 'none';
         return (
-          <li key={t.id} className="group flex items-center gap-1 sm:gap-3 rounded-lg px-2 py-2 hover:bg-white/[.04] focus-within:bg-white/[.04]">
+          <li key={t.id} className="group flex items-center gap-1 sm:gap-3 rounded-lg px-2 py-2 hover:bg-hover focus-within:bg-hover">
             <button onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); playTracks(tracks, i); }}
               className="flex min-w-0 flex-1 items-center gap-3 text-left">
               <span className="sr-only">Play </span>
               {showArt ? <Art url={t.artworkUrl} size={44} /> : <span aria-hidden className="w-6 text-center font-mono text-xs tabular-nums text-dim">{i + 1}</span>}
               <span className="min-w-0">
-                <span className={`block truncate ${isNow ? 'text-accent' : off ? 'text-dim' : ''}`}>{t.title}{isNow && status === 'playing' && <span className="sr-only"> (playing)</span>}</span>
+                <span className={`block truncate ${isNow ? 'text-accent-ink' : off ? 'text-dim' : ''}`}>{t.title}{isNow && status === 'playing' && <span className="sr-only"> (playing)</span>}</span>
                 <span className="block truncate text-sm text-dim">{t.artists.map((a) => a.name).join(', ')}{t.album && context !== 'album' ? ` · ${t.album.title}` : ''}</span>
               </span>
             </button>

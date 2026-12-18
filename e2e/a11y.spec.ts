@@ -53,7 +53,7 @@ test('signed-in screens: library, playlist page, add-to-playlist dialog', async 
   await page.getByRole('button', { name: /^A11y/ }).click(); await expect(page.getByRole('dialog')).toBeHidden();
   await page.goto('/library'); await expect(page.getByRole('heading', { name: 'Your library' })).toBeVisible();
   await audit(page, 'library');
-  await page.getByRole('link', { name: /A11y/ }).click();
+  await page.locator('#main').getByRole('link', { name: /A11y/ }).click();
   await expect(page.getByRole('list', { name: 'Playlist tracks' }).getByRole('listitem')).toHaveCount(1);
   await audit(page, 'playlist page');
 });

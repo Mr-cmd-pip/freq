@@ -30,18 +30,18 @@ export function Seek() {
 }
 
 export const Btn = ({ label, on, onClick, children, active }: { label: string; on?: boolean; onClick: () => void; children: React.ReactNode; active?: boolean }) => (
-  <button onClick={onClick} aria-label={label} aria-pressed={on} className={`grid h-9 w-9 place-items-center rounded-full text-lg hover:bg-raised ${active ? 'text-accent' : 'text-ink'}`}>{children}</button>
+  <button onClick={onClick} aria-label={label} aria-pressed={on} className={`grid h-9 w-9 place-items-center rounded-full text-lg hover:bg-raised ${active ? 'text-accent-ink' : 'text-ink'}`}>{children}</button>
 );
 
 /** Transport controls shown inside the full-screen lyrics view on small screens (the mini-player is hidden beneath it). */
 export function MobileControls() {
   const s = usePlayer();
   return (
-    <div className="relative z-10 border-t border-white/10 px-5 pb-5 pt-3 lg:hidden">
+    <div className="relative z-10 border-t border-line px-5 pb-5 pt-3 lg:hidden">
       <Seek />
       <div className="mt-1 flex items-center justify-center gap-2">
         <Btn label="Previous track" onClick={s.prev}><IconPrev /></Btn>
-        <button onClick={s.togglePlay} aria-label={s.status === 'playing' ? 'Pause playback' : 'Resume playback'} className="grid h-12 w-12 place-items-center rounded-full bg-white text-black">{s.status === 'playing' ? <IconPause /> : <IconPlay />}</button>
+        <button onClick={s.togglePlay} aria-label={s.status === 'playing' ? 'Pause playback' : 'Resume playback'} className="grid h-12 w-12 place-items-center rounded-full bg-ink text-bg">{s.status === 'playing' ? <IconPause /> : <IconPlay />}</button>
         <Btn label="Next track" onClick={() => s.next()}><IconNext /></Btn>
       </div>
     </div>
@@ -59,7 +59,7 @@ export function MiniPlayer() {
     <>
       <footer aria-label="Player" className="fixed inset-x-0 bottom-14 z-30 border-t border-line bg-surface/95 backdrop-blur md:bottom-0 md:left-60">
         <i aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${ca}, ${cb}, transparent)` }} />
-        {s.notice && <p role="status" className="bg-amber-500/10 px-4 py-1 text-center text-xs text-amber-200">{s.notice}</p>}
+        {s.notice && <p role="status" className="bg-warn-bg px-4 py-1 text-center text-xs text-warn-ink">{s.notice}</p>}
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-3 py-2">
           {expanded ? <div className="h-12 w-12 shrink-0" /> : <motion.button layoutId="np-art" onClick={() => setExpanded(true)} aria-label="Expand player" className="shrink-0 rounded-md"><Art url={t.artworkUrl} size={48} /></motion.button>}
           <div className="min-w-0 flex-1 md:flex-none md:w-56">
@@ -105,7 +105,7 @@ function QueuePanel({ onClose }: { onClose: () => void }) {
         {queue.map((q, i) => (
           <Reorder.Item key={q.qid} value={q} className="flex cursor-grab items-center gap-2 rounded-md px-2 py-1.5 hover:bg-raised active:cursor-grabbing">
             <span aria-hidden className="text-dim">⋮⋮</span>
-            <button onClick={() => playQueueIndex(i)} className={`min-w-0 flex-1 truncate text-left text-sm ${i === index ? 'text-accent' : ''}`} aria-current={i === index}>{q.track.title}<span className="text-dim"> — {q.track.artists[0]?.name}</span></button>
+            <button onClick={() => playQueueIndex(i)} className={`min-w-0 flex-1 truncate text-left text-sm ${i === index ? 'text-accent-ink' : ''}`} aria-current={i === index}>{q.track.title}<span className="text-dim"> — {q.track.artists[0]?.name}</span></button>
             <button onClick={() => removeFromQueue(q.qid)} aria-label={`Remove ${q.track.title}`} className="px-1 text-dim hover:text-ink">✕</button>
           </Reorder.Item>
         ))}

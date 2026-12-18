@@ -14,7 +14,7 @@ export function Art({ url, size = 48, className = '' }: { url?: string; size?: n
 export function ErrorBanner({ errors, message }: { errors?: ProviderError[]; message?: string }) {
   if (!errors?.length && !message) return null;
   return (
-    <div role="alert" className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+    <div role="alert" className="mb-4 rounded-lg border border-warn-line bg-warn-bg px-4 py-3 text-sm text-warn-ink">
       {message && <p>{message}</p>}
       {errors?.map((e) => <p key={e.provider}><strong className="capitalize">{e.provider}</strong>{e.status ? ` (${e.status})` : ''}: {e.message}</p>)}
     </div>
@@ -30,7 +30,7 @@ export const Badge = ({ track }: { track: Track }) => {
   // Spotify content carries the Spotify mark and links back to the item on Spotify (design guidelines).
   if (track.provider === 'spotify') return <a href={track.attribution.url ?? 'https://open.spotify.com'} target="_blank" rel="noreferrer" aria-label={`Open ${track.title} on Spotify`} title={k === 'none' && track.playback.kind === 'none' ? track.playback.reason : 'Open on Spotify'} className="shrink-0"><SpotifyIcon className={k === 'none' ? 'opacity-40' : ''} /></a>;
   if (track.provider === 'local') return <span className="shrink-0 rounded border border-line px-1.5 py-0.5 text-[11px] text-dim">Local</span>;
-  const tone = k === 'full' ? 'text-accent border-accent/50' : k === 'none' ? 'text-red-300 border-red-400/40' : 'text-dim border-line';
+  const tone = k === 'full' ? 'text-accent-ink border-accent/50' : k === 'none' ? 'text-red-300 border-red-400/40' : 'text-dim border-line';
   return <span title={track.playback.kind === 'none' ? track.playback.reason : undefined} className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] ${tone}`}>{playbackLabel(track.playback)}</span>;
 };
 

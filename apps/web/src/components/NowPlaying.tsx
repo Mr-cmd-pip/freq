@@ -118,7 +118,7 @@ function Overlay({ t }: { t: Track }) {
   // visibility is transitioned too, so hidden controls also leave the tab order and the accessibility tree
   const fade = `transition-[opacity,visibility] duration-500 ${hidden ? 'invisible opacity-0' : ''}`;
   return (
-    <motion.div ref={root} role="dialog" aria-modal="true" aria-label="Now playing" data-focus={focus} data-idle={hidden}
+    <motion.div ref={root} data-theme="dark" role="dialog" aria-modal="true" aria-label="Now playing" data-focus={focus} data-idle={hidden}
       className={`fixed inset-0 z-50 overflow-y-auto bg-bg text-white ${hidden ? 'cursor-none' : ''}`}
       initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 40 }} transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}>
       <ArtBackdrop url={t.artworkUrl} seed={t.id} />

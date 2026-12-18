@@ -12,9 +12,9 @@ export function LogoMark({ size = 28, className = '' }: { size?: number; classNa
 /** Symbol + uppercase wordmark. The accessible name is just "Freq". */
 export function Logo({ className = '' }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 text-accent ${className}`}>
+    <span className={`inline-flex items-center gap-2.5 text-accent-ink ${className}`}>
       <LogoMark size={22} />
-      <span className="font-display text-xl font-extrabold uppercase leading-none tracking-[0.14em] text-ink"><span className="sr-only">Freq</span><span aria-hidden>FREQ<span className="text-accent">.</span></span></span>
+      <span className="font-display text-xl font-extrabold uppercase leading-none tracking-[0.14em] text-ink"><span className="sr-only">Freq</span><span aria-hidden>FREQ<span className="text-accent-ink">.</span></span></span>
     </span>
   );
 }

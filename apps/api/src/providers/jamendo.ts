@@ -1,4 +1,4 @@
-import type { Album, AlbumShelf, Attribution, Track } from '@freq/shared';
+import type { Album, AlbumShelf, Artist, Attribution, Track } from '@freq/shared';
 import { BaseProvider } from './base';
 import { Http } from '../http';
 
@@ -44,12 +44,27 @@ export class JamendoProvider extends BaseProvider {
     const [a] = await this.list('albums/tracks', { id, audioformat: 'mp32' });
     if (!a) return null;
     const tracks = (a.tracks as any[]).map((t) => this.track({ ...t, album_id: a.id, album_name: a.name, artist_id: a.artist_id, artist_name: a.artist_name, image: a.image, license_ccurl: t.license_ccurl }));
-    return { id: `jamendo:${a.id}`, provider: 'jamendo', title: a.name, artists: [{ name: a.artist_name }], artworkUrl: a.image, releaseDate: a.releasedate, tracks, attribution: this.attribution };
+    return { id: `jamendo:${a.id}`, provider: 'jamendo', title: a.name, artists: [{ id: `jamendo:artist:${a.artist_id}`, name: a.artist_name }], artworkUrl: a.image, releaseDate: a.releasedate, tracks, attribution: this.attribution };
+  }
+  async getArtist(id: string): Promise<Artist | null> {
+    const aid = id.replace(/^artist:/, '');
+    const [[withTracks], [withAlbums]] = await Promise.all([
+      this.list('artists/tracks', { id: aid, audioformat: 'mp32', order: 'popularity_total', limit: 1 }),
+      this.list('artists/albums', { id: aid, limit: 1 }),
+    ]);
+    const a = withTracks ?? withAlbums;
+    if (!a) return null;
+    const artist = [{ id: `jamendo:artist:${a.id}`, name: a.name }];
+    return {
+      id: `jamendo:artist:${a.id}`, provider: 'jamendo', name: a.name, imageUrl: a.image || undefined, attribution: this.attribution,
+      topTracks: ((withTracks?.tracks ?? []) as any[]).slice(0, 10).map((t) => this.track({ ...t, artist_id: a.id, artist_name: a.name })),
+      albums: ((withAlbums?.albums ?? []) as any[]).map((x) => ({ id: `jamendo:${x.id}`, provider: 'jamendo' as const, title: x.name, artists: artist, artworkUrl: x.image, releaseDate: x.releasedate, attribution: this.attribution })),
+    };
   }
   /** Genuinely new: ordered by release date. */
   async getNewReleases(): Promise<AlbumShelf> {
     const albums = await this.list('albums', { order: 'releasedate_desc', limit: 20 });
     return { title: 'New on Jamendo', note: 'Free, full-length Creative Commons releases.',
-      albums: albums.map((a) => ({ id: `jamendo:${a.id}`, provider: 'jamendo' as const, title: a.name, artists: [{ name: a.artist_name }], artworkUrl: a.image, releaseDate: a.releasedate, attribution: this.attribution })) };
+      albums: albums.map((a) => ({ id: `jamendo:${a.id}`, provider: 'jamendo' as const, title: a.name, artists: [{ id: `jamendo:artist:${a.artist_id}`, name: a.artist_name }], artworkUrl: a.image, releaseDate: a.releasedate, attribution: this.attribution })) };
   }
 }

@@ -38,7 +38,7 @@ test('register -> like -> playlist (create, add, reorder, remove) -> recently pl
 
   // Playlist page: order, reorder with the keyboard-accessible buttons, remove
   await page.goto('/library');
-  await page.getByRole('link', { name: /Road trip/ }).click();
+  await page.locator('#main').getByRole('link', { name: /Road trip/ }).click();
   const titles = () => page.getByRole('list', { name: 'Playlist tracks' }).getByRole('button', { name: /^Play / }).allInnerTexts().then((a) => a.map((s) => s.replace(/^Play\s*/, '').trim().split('\n')[0]));
   await expect.poll(titles).toEqual(['Glass Hours', 'Slow Voltage', 'Night Bus Home']);
   await page.getByRole('button', { name: 'Move Night Bus Home up' }).click();
@@ -83,7 +83,7 @@ test('drag-and-drop reorders a playlist and the order persists', async ({ page }
     await page.getByRole('button', { name: /^Drag me/ }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
   }
-  await page.goto('/library'); await page.getByRole('link', { name: /Drag me/ }).click();
+  await page.goto('/library'); await page.locator('#main').getByRole('link', { name: /Drag me/ }).click();
   const list = page.getByRole('list', { name: 'Playlist tracks' }), rows = list.getByRole('listitem');
   const titles = () => list.getByRole('button', { name: /^Play / }).allInnerTexts().then((a) => a.map((s) => s.replace(/^Play\s*/, '').trim().split('\n')[0]));
   await expect.poll(titles).toEqual(['Glass Hours', 'Slow Voltage', 'Night Bus Home']);

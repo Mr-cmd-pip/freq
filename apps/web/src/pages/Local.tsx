@@ -14,7 +14,7 @@ export default function LocalPage() {
       <div onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); void take(e.dataTransfer.files); }}
         className={`mb-6 rounded-xl border border-dashed p-8 text-center ${over ? 'border-accent bg-accent/10' : 'border-line bg-surface'}`}>
         <p className="mb-3 text-dim">Drop audio files here, with lyric files named the same (<span className="font-mono text-sm">Song.mp3</span> + <span className="font-mono text-sm">Song.lrc</span>)</p>
-        <button onClick={() => input.current?.click()} disabled={busy} className="rounded-full bg-accent px-5 py-2 font-semibold text-bg disabled:opacity-60">{busy ? 'Reading files…' : 'Choose files'}</button>
+        <button onClick={() => input.current?.click()} disabled={busy} className="rounded-full bg-accent px-5 py-2 font-semibold text-on-accent disabled:opacity-60">{busy ? 'Reading files…' : 'Choose files'}</button>
         <input ref={input} type="file" multiple accept={ACCEPT} tabIndex={-1} aria-label="Choose audio and lyrics files" className="sr-only" onChange={(e) => { void take(e.target.files); e.target.value = ''; }} />
       </div>
       {!!notices.length && (

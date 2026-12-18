@@ -6,7 +6,9 @@ import { SaveAlbumButton } from '../components/LibraryControls';
 import { TrackList } from '../components/TrackList';
 import { PageHeader } from '../components/PageHeader';
 import { useArtworkColors } from '../components/ArtBackdrop';
-import { Art, ArtistLinks, ErrorBanner, Spinner, SpotifyIcon } from '../components/ui';
+import { ErrorState } from '../components/EmptyState';
+import { PageSkeleton } from '../components/Skeleton';
+import { Art, ArtistLinks, SpotifyIcon } from '../components/ui';
 import { useAsync } from '../hooks';
 import { usePlayer } from '../player/store';
 
@@ -14,7 +16,7 @@ function Header({ art, title, eyebrow, sub, tracks, round, extra }: { art?: stri
   const play = usePlayer((s) => s.playTracks), [c1, c2] = useArtworkColors(art, title);
   return (
     <>
-      <div aria-hidden className="pointer-events-none absolute -inset-x-4 -top-6 -z-10 h-96 md:-inset-x-8" style={{ background: `radial-gradient(ellipse 80% 100% at 20% 0%, color-mix(in srgb, ${c1} 32%, transparent), transparent 70%), radial-gradient(ellipse 60% 80% at 90% 0%, color-mix(in srgb, ${c2} 20%, transparent), transparent 70%)` }} />
+      <div aria-hidden className="pointer-events-none absolute -inset-x-4 -top-14 -z-10 h-[26rem] md:-inset-x-8" style={{ background: `radial-gradient(ellipse 80% 100% at 20% 0%, color-mix(in srgb, ${c1} 32%, transparent), transparent 70%), radial-gradient(ellipse 60% 80% at 90% 0%, color-mix(in srgb, ${c2} 20%, transparent), transparent 70%)` }} />
       <header className="mb-8 flex flex-col items-start gap-6 sm:flex-row sm:items-end">
         <Art url={art} size={224} className={`shadow-2xl shadow-black/40 ${round ? '!rounded-full' : '!rounded-xl'}`} />
         <div className="min-w-0">
@@ -22,7 +24,7 @@ function Header({ art, title, eyebrow, sub, tracks, round, extra }: { art?: stri
           <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">{title}</h1>
           <p className="mt-2 text-dim">{sub}</p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <button disabled={!tracks.length} onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); play(tracks, 0); }} className="inline-flex h-11 items-center rounded-full bg-accent px-7 font-semibold text-bg disabled:opacity-40">Play</button>
+            <button disabled={!tracks.length} onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); play(tracks, 0); }} className="inline-flex h-11 items-center rounded-full bg-accent px-7 font-semibold text-on-accent disabled:opacity-40">Play</button>
             {extra}
           </div>
         </div>
@@ -35,16 +37,16 @@ const Attrib = ({ a }: { a: { label: string; url?: string; license?: string } })
 
 export function AlbumPage() {
   const { id = '' } = useParams();
-  const { data, error, loading } = useAsync(() => api.album(id), `album:${id}`);
-  if (loading) return <Spinner />;
-  if (!data) return <ErrorBanner message={error} />;
+  const { data, error, loading, retry } = useAsync(() => api.album(id), `album:${id}`);
+  if (loading) return <PageSkeleton label="Loading" hero />;
+  if (!data) return <ErrorState title={error && /not found/i.test(error) ? 'Not found' : 'Couldn’t load this page'} message={error} onRetry={retry} />;
   return <div className="relative isolate"><Header eyebrow="Album" art={data.artworkUrl} title={data.title} tracks={data.tracks} extra={<SaveAlbumButton album={{ ...data, tracks: undefined } as never} />} sub={<><ArtistLinks track={data} />{data.releaseDate ? ` · ${data.releaseDate.slice(0, 4)}` : ''} · {stats(data.tracks)}</>} /><TrackList tracks={data.tracks} showArt={false} context="album" /><Attrib a={data.attribution} /></div>;
 }
 export function ArtistPage() {
   const { id = '' } = useParams();
-  const { data, error, loading } = useAsync(() => api.artist(id), `artist:${id}`);
-  if (loading) return <Spinner />;
-  if (!data) return <ErrorBanner message={error} />;
+  const { data, error, loading, retry } = useAsync(() => api.artist(id), `artist:${id}`);
+  if (loading) return <PageSkeleton label="Loading" hero />;
+  if (!data) return <ErrorState title={error && /not found/i.test(error) ? 'Not found' : 'Couldn’t load this page'} message={error} onRetry={retry} />;
   return (
     <div className="relative isolate"><Header round eyebrow="Artist" art={data.imageUrl ?? data.topTracks[0]?.artworkUrl} title={data.name} tracks={data.topTracks} sub={data.topTracks.length ? stats(data.topTracks) + ' in popular tracks' : 'No tracks'} />
       <h2 className="mb-2 text-xl font-semibold">Popular</h2><TrackList tracks={data.topTracks} />
@@ -54,9 +56,9 @@ export function ArtistPage() {
 }
 export function PlaylistPage() {
   const { id = '' } = useParams();
-  const { data, error, loading } = useAsync(() => api.playlist(id), `pl:${id}`);
-  if (loading) return <Spinner />;
-  if (!data) return <ErrorBanner message={error} />;
+  const { data, error, loading, retry } = useAsync(() => api.playlist(id), `pl:${id}`);
+  if (loading) return <PageSkeleton label="Loading" hero />;
+  if (!data) return <ErrorState title={error && /not found/i.test(error) ? 'Not found' : 'Couldn’t load this page'} message={error} onRetry={retry} />;
   return <div className="relative isolate"><Header eyebrow="Playlist" art={data.artworkUrl} title={data.title} tracks={data.tracks} sub={data.description ?? stats(data.tracks)} /><TrackList tracks={data.tracks} /><Attrib a={data.attribution} /></div>;
 }
-export const NotFoundPage = () => <PageHeader eyebrow="404" title="Nothing here" subtitle={<>That page doesn’t exist. <Link className="text-accent underline" to="/">Go home</Link></>} />;
+export const NotFoundPage = () => <PageHeader eyebrow="404" title="Nothing here" subtitle={<>That page doesn’t exist. <Link className="text-accent-ink underline" to="/">Go home</Link></>} />;

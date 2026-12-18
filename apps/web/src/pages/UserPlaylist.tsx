@@ -19,7 +19,7 @@ function Row({ it, i, n, onDragStart, onDragEnd, move, remove, play, isNow }: { 
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <button onClick={(e) => { if (e.detail > 0) e.currentTarget.blur(); play(); }} className="flex min-w-0 items-center gap-3 text-left">
           <span className="sr-only">Play </span><Art url={t.artworkUrl} size={40} />
-          <span className={`truncate ${isNow ? 'text-accent' : ''}`}>{t.title}</span>
+          <span className={`truncate ${isNow ? 'text-accent-ink' : ''}`}>{t.title}</span>
         </button>
         <span className="hidden min-w-0 truncate text-sm text-dim sm:block"><ArtistLinks track={t} /></span>
       </div>
@@ -64,8 +64,8 @@ export default function UserPlaylistPage() {
           onBlur={async (e) => { const n = e.target.value.trim(); if (!n || n === pl.name) { e.target.value = pl.name; return; } try { await api.renamePlaylist(pl.id, n); setPl({ ...pl, name: n }); useLibrary.setState((s) => ({ playlists: s.playlists.map((p) => (p.id === pl.id ? { ...p, name: n } : p)) })); } catch (x) { setErr((x as Error).message); e.target.value = pl.name; } }} />
         <p className="mt-1 text-dim">Playlist · {items.length} {items.length === 1 ? 'track' : 'tracks'}</p>
         <div className="mt-3 flex gap-2">
-          <button disabled={!items.length} onClick={() => playTracks(tracks, 0)} className="rounded-full bg-accent px-6 py-2 font-semibold text-bg disabled:opacity-40">Play</button>
-          <button onClick={async () => { if (!confirm(`Delete “${pl.name}”? This can’t be undone.`)) return; try { await api.deletePlaylist(pl.id); useLibrary.setState((s) => ({ playlists: s.playlists.filter((p) => p.id !== pl.id) })); nav('/library'); } catch (x) { setErr((x as Error).message); } }} className="rounded-full border border-line px-5 py-2 text-dim hover:text-red-300">Delete</button>
+          <button disabled={!items.length} onClick={() => playTracks(tracks, 0)} className="rounded-full bg-accent px-6 py-2 font-semibold text-on-accent disabled:opacity-40">Play</button>
+          <button onClick={async () => { if (!confirm(`Delete “${pl.name}”? This can’t be undone.`)) return; try { await api.deletePlaylist(pl.id); useLibrary.setState((s) => ({ playlists: s.playlists.filter((p) => p.id !== pl.id) })); nav('/library'); } catch (x) { setErr((x as Error).message); } }} className="rounded-full border border-field px-5 py-2 text-dim hover:text-red-300">Delete</button>
         </div>
       </header>
       <ErrorBanner message={err ?? undefined} />
