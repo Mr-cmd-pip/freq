@@ -14,3 +14,6 @@ migrations_dir = "migrations"
 # Non-secret settings. Secrets (SESSION_SECRET) go in with `wrangler pages secret put`. Local dev values: .dev.vars
 [vars]
 AUDIUS_ENABLED = "true"
+# Public values (a PKCE Client ID is not a secret). Must exactly match a Redirect URI in the Spotify dashboard.
+SPOTIFY_CLIENT_ID = "731548dc8c25438898157328385ab627"
+SPOTIFY_REDIRECT_URI = "https://freq-2h2.pages.dev/spotify/callback"
