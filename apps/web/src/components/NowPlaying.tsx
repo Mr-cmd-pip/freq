@@ -102,7 +102,8 @@ function Overlay({ t }: { t: Track }) {
     const prev = document.activeElement as HTMLElement | null;
     closeBtn.current?.focus();
     // the mini-player's expand button is swapped out while we're open, so look it up again on the way out
-    return () => { (prev?.isConnected ? prev : document.querySelector<HTMLElement>('[aria-label="Expand player"]'))?.focus(); };
+    // (in the production build the clicked button is already gone when we mount, so activeElement is <body>: that is not a place to return to)
+    return () => { (prev && prev !== document.body && prev.isConnected ? prev : document.querySelector<HTMLElement>('[aria-label="Expand player"]'))?.focus(); };
   }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

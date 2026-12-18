@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { createCache, type Db } from '../src/db';
+import { createCache, type Cache, type Db } from '../src/db';
 import { LrclibClient, MusixmatchClient } from '../src/lyrics/clients';
 import { LyricsService } from '../src/lyrics/service';
 import { buildApp } from '../src/app';
@@ -11,7 +11,7 @@ const q = { id: 'jamendo:1', title: 'Get Lucky', artist: 'Daft Punk', album: 'Ra
 let db: Db, ns = 0;
 beforeEach(async () => { db = await freshDb(); });
 /** Each svc() gets its own cache namespace in the shared per-test DB (they used to each get a fresh in-memory DB). */
-const isolatedCache = () => { const base = createCache(db), p = `${++ns}:`; return { wrap: ((k: string, ...r: [never, never, never?]) => (base.wrap as (...a: unknown[]) => unknown)(p + k, ...r)) as typeof base.wrap }; };
+const isolatedCache = (): Cache => { const base = createCache(db), p = `${++ns}:`; return { wrap: ((k: string, ...r: [never, never, never?]) => (base.wrap as (...a: unknown[]) => unknown)(p + k, ...r)) as Cache['wrap'], wrapStale: ((k: string, ...r: [never, never, never]) => (base.wrapStale as (...a: unknown[]) => unknown)(p + k, ...r)) as Cache['wrapStale'] }; };
 const svc = (routes: Record<string, unknown>, mm?: Record<string, unknown>) => {
   const l = fakeHttp(routes), m = mm ? fakeHttp(mm) : undefined;
   return { s: new LyricsService(isolatedCache(), new LrclibClient(l.http), m ? new MusixmatchClient('KEY', m.http) : undefined), l, m };
