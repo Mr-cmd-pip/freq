@@ -4,8 +4,8 @@ Concept references (kept local, gitignored): `docs/concepts/` (Immersive, Studio
 
 | Phase | Status | Notes |
 |---|---|---|
-| 1 Production baseline | **Done locally, see below** | Baseline suites, flake root-causes, error boundary, Lighthouse |
-| 2 Catalog and providers | **Report written; waiting on your decisions** (`PROVIDER_REPORT.md`) | Code-only reliability work can start without approval |
+| 1 Production baseline | **Done** (closed in Phase 2: production-build suites 88/88 on three engines) | Baseline suites, flake root-causes, error boundary, Lighthouse |
+| 2 Catalog and providers | **Done locally, not deployed.** See `PHASE2_REPORT.md` / `PROVIDER_REPORT.md` | Needs your decisions: Audius terms, Spotify policy items |
 | 3 Freq Immersive | Not started | Needs an audit of what the licensed demo track supports |
 | 4 Freq Studio | Not started | Local only; no uploads |
 | 5 Freq Local and guest | Partly exists (local files page, guest history) | |
@@ -37,3 +37,10 @@ The low first-pass numbers did not reproduce, so I attribute them to machine loa
 
 ## Screenshots reviewed
 Search (top result card, filter chips, single-line rows) and the sidebar "Played on this device" list both look right. One thing to note: the search chips offer "Freq demo catalog" only because the offline demo build was screenshotted.
+
+## Phase 1 close-out (added in Phase 2)
+- Production-build e2e (`E2E_PROD=1`): Chromium, Firefox, WebKit 88/88 each; PWA 3/3. The dev-server "module script failed" error did not occur in any production run.
+- The 11 production-only WebKit failures were the service worker bypassing Playwright route mocks (test artifact; non-PWA projects now block service workers).
+- Real bug found and fixed: focus did not return to the expand button when the full player closed (production build only).
+- The WebKit library test's earlier flake was my own ambiguous locator (fixed in Phase 1); the lyrics reduced-motion flake was real stale line geometry (fixed in Phase 1).
+- Lighthouse best-practices 96 on search: one Jamendo cover returning HTTP 500 plus a missing-source-map audit.

@@ -6,8 +6,12 @@ OFFLINE_DEMO=false
 
 # Jamendo full-length Creative Commons tracks. Free client id: https://devportal.jamendo.com
 JAMENDO_CLIENT_ID=
-# MusicBrainz asks for contact info in the User-Agent (a URL or email you control). Not sent anywhere else.
+# MusicBrainz asks for contact info in the User-Agent (a URL or email you control). Not sent anywhere else. Defaults to the public site URL.
 MB_CONTACT=
+# Audius (independent artists, full streams). OFF by default: using its API means accepting its API Terms (see PROVIDER_REPORT.md).
+# Only the exact value 'true' enables it. Its results are never cached.
+AUDIUS_ENABLED=
+# There are intentionally no Deezer / iTunes settings: those providers are not implemented (see PROVIDER_REPORT.md).
 # Optional Musixmatch fallback (plain text only on the free tier)
 MUSIXMATCH_API_KEY=
 # Where the "Report lyrics / DMCA" link goes. Default is the in-app /report page; set to your own form or mailto.

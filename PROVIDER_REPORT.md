@@ -1,29 +1,84 @@
-# Catalog provider comparison (2026-12-18)
+# Catalog provider report
 
-Purpose: decide what to enable *before* touching integrations. "Probed" means I made one read-only request today from this machine with a generic user agent. Everything else is from memory of each provider's public documentation and **must be re-read from the provider's current terms before enabling**; I have not verified any licence or terms text in this round.
+**Verification date: 2026-12-18.** Method: each provider's official pages were fetched and read that day; quotes below are from those pages. Where a page could not be read (login-gated, client-rendered, or a PDF that would not extract) it says so: *not stated* means "I read the page and it is absent", *unread* means "I could not read it". A successful API response is **not** treated as permission to use the content. None of this is legal advice; the owner is the party accepting these terms.
 
-| Provider | In Freq today | Probe today | Auth | Rate limit (to confirm) | What it gives | Playback it could offer | Main constraint |
-|---|---|---|---|---|---|---|---|
-| **Jamendo** | Yes, production, key set | `/api/providers` on the live site lists it; search and charts work | Client ID (have it) | Free tier is limited per day; not hit so far | Independent CC-licensed catalog, full-length streams, covers, genres | **Full-length** | Small catalog, little mainstream music. Licence is per track (Creative Commons variants): Freq already shows it |
-| **Spotify** | Yes, signed-in users only, PKCE, no secret | Not probed (needs a user session) | User OAuth | Per-app quota; Personal tier | Full catalog metadata, user library | **Premium only**, via the Web Playback SDK | Playback needs the user's Premium; dev-mode app is limited to allow-listed users |
-| **Audius** | Removed earlier at your request | HTTP 200; discovery host list returned | Public reads work; an API key is the documented way for apps (verify) | Not documented in a way I verified | Independent artists, full streams, artwork | Full-length (track terms vary per artist) | You asked for it to be removed; re-adding needs your OK |
-| **Deezer** | Removed earlier at your request | HTTP 200; **returns ISRC**, duration, rank, 30 s preview URL | None for search | About 50 requests / 5 s | Large mainstream catalog metadata, ISRC, artwork | **Preview only (30 s)** | Preview use and caching are restricted by their terms; you asked to remove 30 s previews, so use as **metadata + ISRC only** at most |
-| **iTunes Search API** | No | HTTP 200; CORS `*`; artist, album, ISRC-adjacent ids, artwork, 30 s preview | None | Roughly 20 requests/min per IP is the documented figure (verify) | Large mainstream metadata, high-res artwork | Preview only | Attribution and linking rules; previews contradict your "no 30 s previews" decision, so **metadata + artwork only**, "Listen on Apple Music" link at most |
-| **MusicBrainz** | Yes, used for enrichment (disabled in demo mode) | **HTTP 503 "server is busy"**, `Retry-After: 1` | None; a contact in the User-Agent is required | 1 request/s per client | Canonical recording/release ids, **ISRCs**, release groups, cover vs original relations | None (metadata) | Strict 1 req/s; the 503 shows it can shed load. Needs the cache and back-off to be reliable |
-| **Cover Art Archive** | No (artwork comes from providers) | HTTP 404 for an MBID I guessed (a bad id, not an outage; its CORS header is `*`) | None | Not documented as limited | Release / release-group front covers by MBID | None | Coverage only for releases that have uploaded art; resolve MBIDs through MusicBrainz first |
-| **LRCLIB** (lyrics) | Yes | HTTP 200 | None | Not documented | Synced and plain lyrics, community-contributed | None | Community licensing is uneven; Freq already shows the source and a report link |
+## Decisions at a glance
 
-## What this means
+| Provider | Status in Freq | Why |
+|---|---|---|
+| **Jamendo** | **Enabled** (production). Playback: full-length | Free for non-commercial apps; attribution and per-track backlink required; see below |
+| **Spotify** | **Enabled** for signed-in users. Playback: Premium via Web Playback SDK | Several current-policy conflicts to resolve, see "Spotify audit" |
+| **MusicBrainz** | **Enabled** (metadata, ISRC/recording matching) | 1 req/s, identifiable User-Agent, non-commercial use free |
+| **Cover Art Archive** | **Enabled** (artwork fallback only) | No stated rate limit; images are "use at your own risk" |
+| **Audius** | **Built, OFF** (`AUDIUS_ENABLED=true` to enable) | Using the API means agreeing to Audius's API Terms (arbitration clause, obligations to pass terms to users): the owner must accept; content may only be session-cached, so Freq never stores it |
+| **Deezer** | **Not implemented** | Terms require an approved developer account; ban local copies of Content; no on-demand-style use; metadata-only use not stated as permitted |
+| **iTunes Search** | **Not implemented** | Artwork/preview are "Promo Content" tied to store badges and promotion; no ISRC field exists; no stated third-party-app permission |
+| **LRCLIB** (lyrics) | Enabled (unchanged) | Not re-audited in this round |
 
-- **Full-length playable** can only come from Jamendo (and Audius if re-enabled), plus Spotify Premium for signed-in users. No other option here gives legal full tracks.
-- Deezer, iTunes and MusicBrainz are useful for **matching and display, not playback**: ISRC, exact title/artist, original vs cover, better artwork, "available on Spotify" links.
-- Honest status labels the UI should keep distinct: Full-length (Jamendo/Audius), Spotify Premium, Metadata only (no legal audio here), Unavailable (provider failed or no match).
+## Per-provider detail
 
-## Code-side work that needs no new account or key
-These I can do now: provider health tracking and a status endpoint; per-provider timeouts, cancellation and `Retry-After` handling; MusicBrainz back-off using the 503/`Retry-After` seen today; duplicate detection by ISRC plus normalized title/artist; cover/remix/live detection from title keywords; artwork fallback chain; provider filters in the UI.
+### Jamendo — enabled
+- Docs: https://developer.jamendo.com/v3.0 · terms: https://devportal.jamendo.com/api_terms_of_use (page says "last modified on September 17, 2013", so it may lag practice; the docs mention features from 2021).
+- **Auth:** `client_id` on every call (our key is a Pages variable; never in the frontend). Read methods need nothing else.
+- **Rate limit:** non-commercial plan "Up to 35,000" API requests per month; apps over 500,000 hits must contact Jamendo; error code 6 = rate limit exceeded; code 11 = suspended application. No per-second figure. *(Their published test id `709fa152` answered "Suspended Application" when I tried it, so it is not a usable smoke-test key.)*
+- **Permitted:** terms 3.3: "The API may be used freely for non-commercial uses. For any other type of use … please contact our sales team". Commercial includes "any revenue arising from affiliation programs or advertising". Streaming `audio` URLs in an app is the documented purpose; each track is "published … under a Creative Commons license" and must be used "in conformity to … the license".
+- **Prohibited / limits:** "Applications must not be specifically designed to cache the content nor offering an offline access to the content. Caching system may only be used to the extent reasonably necessary…"; must reflect catalog changes "as soon as reasonably possible"; no "jamendo" in the app name/branding; must not replicate Jamendo's experience.
+- **Attribution (4.1):** credit the members as creators, credit Jamendo as provider, "and provide a direct backlink from each Content in the Application to the relevant Content's page". **Freq change this round:** every track's ⋯ menu now has "Open on Jamendo" (using the track's own `shareurl`); previously only album pages showed the credit.
+- **Caching in Freq:** search/metadata cached 30 min in D1; saved copies may stand in for a failing Jamendo for at most 6 h; audio is never stored. Reasonable reading of "reasonably necessary"; **the owner should confirm** that is acceptable.
+- **Production readiness:** yes, for non-commercial use. Any ads/monetisation would need a licence from Jamendo.
 
-## Decisions I need from you (nothing below has been started)
-1. **Audius:** re-enable for full-length indie music? (No account is needed for public reads as far as I probed; I would first read the current terms and check whether an API key is required.)
-2. **Deezer and/or iTunes as metadata-only** (ISRC, artwork, canonical names, no audio, no previews): yes/no, and which one. Neither needs an account for search; both have terms I would re-read first.
-3. **MusicBrainz + Cover Art Archive** for matching and artwork: already partly used; OK to deepen it within 1 request/s?
-4. Anything that needs a **new key or registration** (an Audius app key if required, a Musixmatch key, etc.) stays off until you say so.
+### Spotify — enabled, with open policy questions (see audit)
+- Docs: https://developer.spotify.com/terms (Last Updated: December 8, 2026) · https://developer.spotify.com/policy (**Effective 7 January, 2027**, i.e. not yet in force today) · https://developer.spotify.com/documentation/design · https://developer.spotify.com/documentation/web-playback-sdk
+- **Auth:** user OAuth (PKCE, no secret). New apps are on the "Personal" tier: owner (needs Premium) plus up to five added users; "Business" tier needs a registered business and approval.
+- **Playback:** Web Playback SDK needs Premium; "must not be used in commercial projects without Spotify's prior written approval".
+- **Attribution:** logo on Spotify content; metadata "must always link back"; cover art and metadata must be unmodified. Freq already shows the mark and link.
+
+### MusicBrainz — enabled
+- Docs: https://musicbrainz.org/doc/MusicBrainz_API · https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting · https://musicbrainz.org/doc/About/Data_License
+- **Auth:** none; a meaningful `User-Agent` with contact info is required (`Application name/<version> ( contact-url )`). Freq sends `Freq/0.1 ( <MB_CONTACT> )`; default contact is the public site URL, no personal data.
+- **Rate limit:** "never make more than ONE call per second"; throttled requests get HTTP 503; Retry-After is *not stated* (Freq honours it anyway when present).
+- **Licence:** core data CC0; supplementary data (tags/genres/ratings/annotations) CC BY-NC-SA 3.0. Freq stores only ids, titles, dates, credits (core data). **Genres are NC-SA: not used.** Non-commercial API use is free; commercial needs a MetaBrainz plan.
+- **ISRC:** `/ws/2/isrc/<isrc>?inc=…`; verified live that `release-groups` is *not* a valid inc there (HTTP 400) and that an ISRC can resolve to a recording with no release (the Get Lucky radio edit). Freq handles both.
+- **Observed:** MusicBrainz answered 503 "busy" to some of my ordinary requests today. Freq treats it as transient: one retry, a circuit breaker, cached successes, and enrichment is best-effort (never fails a request).
+
+### Cover Art Archive — enabled for artwork fallback
+- Docs: https://musicbrainz.org/doc/Cover_Art_Archive/API
+- **Endpoints used:** `/release/{mbid}/front-500` then `/release-group/{mbid}/front-500` via HEAD; 307 → archive.org. **404** = no such release or no front image; **400** = bad id; **503** = rate limit exceeded; "There are currently no rate limiting rules in place".
+- **Rights:** "Use the images at your own risk"; "Be respectful of the rights of the artists and labels". Hotlinking is *not stated*. Freq only uses CAA art when the primary provider has none, labels it (`artworkSource`), and credits it on the Credits page.
+- **Outcomes kept apart:** found / missing / invalid / rate-limited / outage; only found (30 days) and missing (7 days) are cached.
+
+### Audius — built, disabled
+- Docs: https://docs.audius.co (the REST reference rendered empty to my fetch, so endpoint behaviour was verified by live read-only calls instead). Terms read in full from the saved PDF: **API Terms, last updated 2 July, 2025** (https://audius.co/documents/ApiTerms.pdf); Audius Terms of Use PDF *unread*.
+- **Auth:** none was needed for search or stream in my live calls (HTTP 200 and 302). Whether Audius requires an app registration/key for production use is **not stated** in anything I could read.
+- **Terms that matter:** "By accessing and using the API, you consent to be bound by these API Terms" (includes mandatory arbitration, and you "agree to provide the users of your App … with the Audius Privacy Policy and these API Terms"); no copying/sublicensing the API; "you may only use session-based caching … any cached content or consumer data must become inaccessible … upon termination of the respective session"; no ML training. Attribution/branding: *not stated*. Commercial/ad use: *not stated*.
+- **What Freq does if enabled:** never writes Audius results to the cache; streams through Audius's own `/v1/tracks/{id}/stream` redirect (nothing stored or proxied); tracks that are stream-gated, deleted, unavailable or not streamable are shown as unplayable with the reason; per-track licence (often "All rights reserved") and permalink are shown and linked; Credits links the Terms/API Terms/Privacy Policy. Live read-only check: search returned tracks; the stream URL answered with a 302 redirect.
+- **To enable:** the owner reads the API Terms and accepts them, then sets `AUDIUS_ENABLED=true`. I did not enable it.
+
+### Deezer — not implemented
+- Docs: https://developers.deezer.com/termsofuse ("Last updated: 27 October 2026"), https://developers.deezer.com/guidelines. The API reference pages are login-gated and unreadable, so quota/error behaviour is *unread*.
+- **Why not:** access "is reserved to Developers who have been expressly selected and approved by DEEZER" via an application (an account registration I may not do); "The Developer is not authorised … to make any local copy of any Content" (Content includes metadata); Content may not be combined "with visual or audiovisual images"; use "private, personal and non-commercial"; no on-demand streaming service; audio access "only authorised through the Deezer Widget". Metadata/ISRC-only use is **not stated as permitted**. A working unauthenticated response (it returns ISRCs) is not permission.
+- **To revisit:** the owner registers a Deezer developer application and gets written confirmation that metadata/ISRC matching is allowed.
+
+### iTunes Search API — not implemented
+- Docs: https://performance-partners.apple.com/search-api (live) and the archived developer guide (footer 2017/2018).
+- **Auth:** none stated. **Rate limit:** "approximately 20 calls per minute (subject to change)". **Fields:** no ISRC field is documented (my earlier probe confirms: it returned none).
+- **Why not:** artwork is "Promo Content" allowed only "on pages that promote the content" and "proximate to a 'Download on iTunes' … badge"; previews are not wanted; Apple's media-services terms say "personal, noncommercial purposes" and bar "automated process … to scrape, copy, or perform measurement, analysis, or monitoring"; whether those reach API consumers is *not stated*. Artwork as a general fallback in a player is not what the promo clause describes.
+
+## Spotify audit (current developer policy, read 2026-12-18)
+Findings against Freq as built. **Nothing below was changed except item 4's storage rule; decisions on 1–3 belong to the owner.**
+
+1. **Third-party lyrics next to Spotify playback.** Policy III.5: "Do not create any product or service which is integrated with streams or any other content from another service, including but not limited to song lyrics." Freq shows LRCLIB lyrics for Spotify tracks. **Likely conflict**; the clean fix is to hide lyrics (and the "synced lyrics" promise) whenever the current track is a Spotify track. Not done: needs your call.
+2. **Mixing services in one player/queue.** Design guidelines: "Spotify content should never be seated next to content from similar services"; Policy III.7 forbids segueing, mixing or overlapping Spotify audio with other audio. Freq already **never crossfades across engines or on Spotify** (verified in `player/store.ts`), but a Jamendo and a Spotify track can sit in one queue/search list. Likely tension with the design rule; **your call** (separate Spotify results, or label/segment them).
+3. **Crossfade / effects / visualisation.** Crossfade: not applied to Spotify (OK). Audio effects: not applied. Visualiser: none (and impossible for Spotify audio). Artwork "must be kept in its original form … no overlays and blurring": the Home banner blurs and tints the featured album's cover. It features the first album of the first shelf, which is Jamendo's, but I did not verify that a Spotify album can never be featured (a signed-in user's Spotify shelf is added after Jamendo's). Search's top-result card also tints around a cover, without altering it. **Open: confirm or exclude Spotify covers from both.**
+4. **Analytics and stored Spotify content.** Policy III.13 bars analysing Spotify content for "usage statistics, user metrics"; Terms IV.3.1: no "persistent copies … databases of Spotify Content". **Changed:** Spotify plays are no longer written to server-side history (device history already skipped them). *Not yet addressed:* Spotify tracks a user likes or adds to a Freq playlist are stored as JSON in D1 (library rows). That is the user's own playlist data but is persistent Spotify metadata; **your call** whether to store only the Spotify id. **Freq Insights/Replay (later phases) must exclude Spotify plays**, and must not use the name "Wrapped" (a Spotify trademark, Policy VI.3).
+5. **Caching.** Spotify catalog responses are never cached by Freq (verified). Terms: "temporary caching of: metadata and cover art" only "as strictly necessary".
+6. **Attribution.** Mark and link-back are in place; keep them.
+7. **Tier limits.** Personal tier = owner + up to five users. Public signups would need Business tier (registered business, approval).
+
+## Recommended production configuration
+```
+JAMENDO_CLIENT_ID=<your key>        # on (secret/variable in Pages)
+MB_CONTACT=https://<your site>      # MusicBrainz contact URL or email you control
+AUDIUS_ENABLED=                     # leave unset until you have accepted the Audius API Terms
+# there is deliberately no DEEZER_* / ITUNES_* setting
+```

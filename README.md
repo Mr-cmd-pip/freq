@@ -29,10 +29,11 @@ Local: `.dev.vars` (gitignored). Production: Cloudflare Pages variables/secrets.
 
 | Variable | Needed for | Where to get it |
 |---|---|---|
-| *(none)* | MusicBrainz, demo catalog (plus Jamendo if `JAMENDO_CLIENT_ID` is set) | — |
+| *(none)* | MusicBrainz + Cover Art Archive (metadata/artwork only), demo catalog (plus Jamendo if `JAMENDO_CLIENT_ID` is set) | — |
 | `OFFLINE_DEMO` | `true` = demo catalog + demo sign-in (never in production) | — |
 | `JAMENDO_CLIENT_ID` | Full-length Creative Commons tracks | https://devportal.jamendo.com (free; non-commercial use) |
 | `MB_CONTACT` | MusicBrainz User-Agent contact (URL or email) | yours |
+| `AUDIUS_ENABLED` | `true` = also search Audius (independent artists, full streams). **Off by default**: enabling means accepting Audius's API Terms; results are never cached | [PROVIDER_REPORT.md](PROVIDER_REPORT.md) |
 | `MUSIXMATCH_API_KEY` | optional lyrics fallback (plain text) | https://developer.musixmatch.com |
 | `SPOTIFY_CLIENT_ID` | Spotify login, library, Web Playback SDK (PKCE — no client secret) | https://developer.spotify.com/dashboard |
 | `SPOTIFY_REDIRECT_URI` | must match the dashboard exactly | dev default `http://127.0.0.1:5173/spotify/callback` |
@@ -119,3 +120,9 @@ Smoke-check production: `/api/health` → search → play a track → lyrics →
 - **Playlists**: cover mosaic, length, Play and Shuffle, drag or button reordering, remove, rename, delete.
 - **Settings** (profile menu): theme, crossfade, lyric timing reset, clear recent searches, account, shortcuts.
 - Not built: playlist cover upload, public/collaborative playlists, unlinking Spotify, clearing server-side play history (the API has no endpoints for them).
+
+
+## Catalog reliability (Phase 2)
+Every provider call goes through `ProviderGuard` (`apps/api/src/reliability.ts`): an 8 s timeout, in-flight de-duplication, a circuit breaker (4 consecutive provider-side failures open it for 30 s, or for a longer `Retry-After`; then one probe), and health bookkeeping exposed on `/api/providers` and in search results. A slow or failing provider is reported as a structured error (`code`, `status`, `retryAfterMs`, `stale`) while the others answer. Saved results may stand in for a failing provider for at most 6 h and are flagged. State is per Worker isolate: best-effort protection, not a global limit.
+Recordings are merged only when ISRCs match, or title, version tags (live/remix/acoustic/instrumental/cover/…), primary artist and duration (±3 s) all match. MusicBrainz is used at one request per second, with strict recording matching; Cover Art Archive results are verified (found / missing / invalid / rate-limited / outage) before an image is used. Which providers are allowed, and why, is in [PROVIDER_REPORT.md](PROVIDER_REPORT.md).
+Read-only live smoke tests: `npm run test:live` (not part of `npm test`; set `JAMENDO_CLIENT_ID` to include Jamendo).

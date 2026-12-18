@@ -41,3 +41,6 @@ Before screenshots: `docs/screenshots/refine-before/`. After: `docs/screenshots/
 - Lighthouse after this round (needs a deploy; no deploy has been done).
 - Real devices, screen readers, real Jamendo audio.
 - The search "after" screenshot and the sidebar/guest views on a real Jamendo catalog (tests use the demo catalog).
+
+## Update (2026-12-19)
+Round 1 was deployed as `b26ec9d3` and pushed as `51aece3`. Later verification found two corrections to the numbers above: the Firefox full run was 82/82, and the WebKit full run's two failures were a locator made ambiguous by this round's own sidebar section and a load-induced timeout, not unexplained flakiness. See `PRODUCT_ROADMAP.md` (Phase 1) and `PHASE2_REPORT.md`.
