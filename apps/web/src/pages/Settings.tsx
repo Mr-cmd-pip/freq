@@ -8,6 +8,7 @@ import { usePlayer } from '../player/store';
 import { SHORTCUTS } from '../player/shortcuts';
 import { useDevicePlays } from '../player/devicePlays';
 import { useRecent } from '../search/recent';
+import { reportingOn, setReporting } from '../errorReport';
 import { useSession } from '../session';
 import { useTheme, type ThemePref } from '../theme';
 
@@ -51,6 +52,10 @@ export default function Settings() {
         <button className={btn} disabled={!recent.items.length} onClick={recent.clear}>Clear recent searches</button>
         <p className="mb-3 mt-6 text-sm text-dim">Tracks remembered on this device for the sidebar: {device.items.length}. They never leave this browser.</p>
         <button className={btn} disabled={!device.items.length} onClick={device.clear}>Clear device listening history</button>
+        <label className="mt-6 flex items-center gap-2 text-sm"><input type="checkbox" defaultChecked={reportingOn()} onChange={(e) => setReporting(e.target.checked)} />Send anonymous crash reports</label>
+        <p className="mt-1 text-sm text-dim">When Freq crashes, it can send the error message, the page path (no search text) and the app version to Freq’s own server, which writes one log line. No account, cookie, IP address or listening data is included, and no third-party service is used.</p>
+        <p className="mb-3 mt-6 text-sm text-dim">Remove everything Freq keeps in this browser: library, listening history, local lyric files, settings{user ? ', and sign you out' : ''}. Your account on the server isn’t deleted.</p>
+        <button className={btn} onClick={async () => { if (!confirm('Erase everything Freq stores on this device? This can’t be undone.')) return; if (user) await logout(); Object.keys(localStorage).filter((k) => /^freq/i.test(k)).forEach((k) => localStorage.removeItem(k)); sessionStorage.clear(); await new Promise<void>((r) => { const q = indexedDB.deleteDatabase('freq-insights'); q.onsuccess = q.onerror = q.onblocked = () => r(); }); location.assign('/'); }}>Erase everything on this device</button>
       </Section>
       <Section title="Where your data lives">
         <table className="w-full text-left text-sm">

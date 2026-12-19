@@ -16,6 +16,8 @@ import { LyricsService } from './lyrics/service';
 import { registerAccountRoutes } from './routes/account';
 import { registerSpotifyRoutes } from './routes/spotify';
 import { SpotifyAuth } from './spotifyAuth';
+import { apiHeaders, describeError, maxBody, rateLimit, registerMonitoring } from './security';
+import { sql } from 'drizzle-orm';
 
 export function buildProviders(cfg: Config): CatalogProvider[] {
   if (cfg.offlineDemo) return [new MockProvider()];
@@ -35,6 +37,15 @@ export function buildApp(cfg: Config, db: Db, providers = buildProviders(cfg), d
   const spotifyHttp = deps.spotifyHttp ?? new Http({ userAgent: 'Freq/0.1' });
   const spotifyAuth = new SpotifyAuth(cfg, db, spotifyHttp);
 
+  // Hardening (Phase 9): headers on every API response, a body-size cap, and per-isolate rate limits (see security.ts for what "per-isolate" means).
+  app.use('/api/*', apiHeaders);
+  app.use('/api/*', maxBody(64_000));
+  app.use('/api/auth/*', rateLimit('auth', 20));
+  app.use('/api/spotify/*', rateLimit('spotify', 120));
+  app.use('/api/me/*', rateLimit('account', 240));
+  app.use('/api/search', rateLimit('search', 90));
+  app.use('/api/lyrics', rateLimit('lyrics', 90));
+  registerMonitoring(app as never);
   registerAccountRoutes(app, db, cfg, Date.now, (u) => (u.spotifyId && cfg.spotifyContent ? new SpotifyProvider(() => spotifyAuth.accessTokenFor(u.id), spotifyHttp) : null));
   registerSpotifyRoutes(app, db, cfg, spotifyAuth, spotifyHttp);
 
@@ -51,11 +62,17 @@ export function buildApp(cfg: Config, db: Db, providers = buildProviders(cfg), d
       if (e.retryAfterMs) c.header('Retry-After', String(Math.ceil(e.retryAfterMs / 1000)));
       return c.json({ error: e.message }, status);
     }
-    console.error(e);
+    console.error(describeError(e));   // one redacted line, never the raw error object
     return c.json({ error: 'Internal error' }, 500);
   });
 
-  app.get('/api/health', (c) => c.json({ ok: true }));
+  /** `?deep=1` also checks the database. Never reports configuration or secrets. */
+  app.get('/api/health', async (c) => {
+    if (c.req.query('deep') !== '1') return c.json({ ok: true });
+    const t0 = Date.now(); let dbOk = true;
+    try { await db.run(sql`select 1`); } catch { dbOk = false; }
+    return c.json({ ok: dbOk, db: dbOk ? 'ok' : 'error', dbMs: Date.now() - t0 }, dbOk ? 200 : 503);
+  });
   app.get('/api/providers', async (c) => c.json({ offlineDemo: cfg.offlineDemo, providers: (await catalogFor(c.req.raw)).providers.map((p) => p.attribution), status: (await catalogFor(c.req.raw)).status() }));
   app.get('/api/search', async (c) => {
     const q = c.req.query('q')?.trim();
