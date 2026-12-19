@@ -95,6 +95,7 @@ test('signed in: sidebar lists the user’s playlists and Liked Songs / Recently
   await page.goto('/library');
   await page.getByLabel('New playlist name').fill('Night drive');
   await page.getByRole('button', { name: 'Create' }).click();
+  await expect(page).toHaveURL(/\/me\/playlist\//);          // the create has finished before we leave
   const nav = page.getByRole('navigation', { name: 'Main', exact: true });
   await page.goto('/');
   await expect(nav.getByRole('region', { name: 'Playlists' }).getByRole('link', { name: 'Night drive' })).toBeVisible();

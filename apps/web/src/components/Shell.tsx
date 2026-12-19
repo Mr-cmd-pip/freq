@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useApplyAppearance } from '../lyrics/appearance';
+import { GuestMigration } from './GuestMigration';
 import { PanelBoundary } from './PanelBoundary';
 import { NavLink, Outlet } from 'react-router-dom';
 import { currentTrack, usePlayer } from '../player/store';
@@ -48,7 +49,7 @@ export function Shell() {
       {!online && <p role="status" className="fixed inset-x-0 top-0 z-50 bg-amber-500 py-1 text-center text-sm font-medium text-black">You’re offline — the app opens, but music, search and lyrics need a connection.</p>}
       <main id="main" className="relative min-w-0 flex-1 overflow-y-auto px-4 pb-[calc(10rem+env(safe-area-inset-bottom))] md:px-8 md:pb-40"><TopBar onHelp={() => setHelp(true)} onSearch={() => setPalette(true)} /><Outlet /></main>
       {hasTrack && <PanelBoundary label="Lyrics"><Suspense fallback={null}><LyricsPanel /></Suspense></PanelBoundary>}
-      <PlaylistPicker /><LibraryToast />
+      <PlaylistPicker /><GuestMigration /><LibraryToast />
       <SearchCommand open={palette} onClose={() => setPalette(false)} />
       <MiniPlayer />
       {hasTrack && <PanelBoundary label="The full-screen player"><Suspense fallback={null}><NowPlaying /></Suspense></PanelBoundary>}

@@ -1,28 +1,25 @@
 import type { Album, Track } from '@freq/shared';
 import { Check, Heart, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { create } from 'zustand';
 import { useLibrary } from '../library';
-import { useSession } from '../session';
 
-const useSignedIn = () => useSession((s) => !!s.user);
 
 /** Heart toggle. Signed-out users are sent to sign in rather than silently ignored. */
 /** `current`: the button in the player bar, labelled apart from the same track's row button so each name stays unique. */
 export function LikeButton({ track, current = false }: { track: Track; current?: boolean }) {
-  const nav = useNavigate(), signedIn = useSignedIn(), liked = useLibrary((s) => s.likeIds.has(track.id)), toggle = useLibrary((s) => s.toggleLike);
+  const liked = useLibrary((s) => s.likeIds.has(track.id)), toggle = useLibrary((s) => s.toggleLike);
   if (track.provider === 'local') return null;   // local files aren't part of the synced library
   return (
-    <button onClick={() => (signedIn ? void toggle(track) : nav('/login'))} aria-pressed={liked} aria-label={current ? (liked ? 'Unlike the current track' : 'Like the current track') : liked ? `Remove ${track.title} from liked songs` : `Like ${track.title}`}
+    <button onClick={() => void toggle(track)} aria-pressed={liked} aria-label={current ? (liked ? 'Unlike the current track' : 'Like the current track') : liked ? `Remove ${track.title} from liked songs` : `Like ${track.title}`}
       className={`rounded px-1.5 py-1 hover:text-ink focus:opacity-100 ${liked ? 'text-accent-ink' : 'text-dim [@media(hover:hover)]:opacity-0 group-hover:opacity-100'}`}><Heart size={18} aria-hidden fill={liked ? 'currentColor' : 'none'} /></button>
   );
 }
 
 export function SaveAlbumButton({ album }: { album: Omit<Album, 'tracks'> }) {
-  const nav = useNavigate(), signedIn = useSignedIn(), saved = useLibrary((s) => s.albumIds.has(album.id)), toggle = useLibrary((s) => s.toggleAlbum);
+  const saved = useLibrary((s) => s.albumIds.has(album.id)), toggle = useLibrary((s) => s.toggleAlbum);
   return (
-    <button onClick={() => (signedIn ? void toggle(album) : nav('/login'))} aria-pressed={saved} className="inline-flex h-11 items-center rounded-lg border border-field px-4 hover:bg-raised">{saved ? <><Check size={16} aria-hidden className="mr-1.5" />In your library</> : <><Plus size={16} aria-hidden className="mr-1.5" />Save album</>}</button>
+    <button onClick={() => void toggle(album)} aria-pressed={saved} className="inline-flex h-11 items-center rounded-lg border border-field px-4 hover:bg-raised">{saved ? <><Check size={16} aria-hidden className="mr-1.5" />In your library</> : <><Plus size={16} aria-hidden className="mr-1.5" />Save album</>}</button>
   );
 }
 

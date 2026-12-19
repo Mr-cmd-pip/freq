@@ -1,3 +1,4 @@
+import { guest } from './guest/store';
 import { getToken } from './token';
 import type { Lyrics, Album, AlbumShelf, Artist, ArtistCard, ArtistShelf, Playlist, ProviderError, Result, Track, TrackShelf, Attribution } from '@freq/shared';
 
@@ -67,3 +68,8 @@ export const api = {
   spotifyLibrary: () => get<SpotifyLibrary>('/api/spotify/library'),
   spotifyPlay: (deviceId: string, uri: string, positionMs: number) => req<unknown>('POST', '/api/spotify/play', { deviceId, uri, positionMs }),
 };
+
+/** Library calls go to the account (server) when signed in, and to this device (guest store) when not. */
+const mine = ['likes', 'like', 'unlike', 'savedAlbums', 'saveAlbum', 'unsaveAlbum', 'history', 'addHistory', 'playlists', 'createPlaylist', 'userPlaylist', 'renamePlaylist', 'deletePlaylist', 'addToPlaylist', 'reorderPlaylist', 'removeFromPlaylist'] as const;
+export const serverApi = { ...api } as typeof api;
+for (const k of mine) (api as Record<string, unknown>)[k] = (...a: unknown[]) => ((getToken() ? serverApi : guest) as unknown as Record<string, (...x: unknown[]) => unknown>)[k]!(...a);

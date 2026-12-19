@@ -3,7 +3,6 @@ import { Disc3, ExternalLink, Heart, ListEnd, ListPlus, ListStart, MoreHorizonta
 import { useNavigate } from 'react-router-dom';
 import { useLibrary } from '../library';
 import { usePlayer } from '../player/store';
-import { useSession } from '../session';
 import { usePicker } from './LibraryControls';
 import { Menu, type MenuItem } from './Menu';
 
@@ -12,7 +11,7 @@ const safeUrl = (u?: string) => (u && /^https?:\/\//i.test(u) ? u : undefined);
 
 /** Per-track "More" menu: queue actions, like, add to playlist, go to artist / album. Every item does something for this track or is left out. */
 export function TrackMenu({ track, onRemove }: { track: Track; onRemove?: { label: string; run: () => void } }) {
-  const nav = useNavigate(), add = usePlayer((s) => s.addToQueue), signedIn = !!useSession((s) => s.user);
+  const nav = useNavigate(), add = usePlayer((s) => s.addToQueue);
   const liked = useLibrary((s) => s.likeIds.has(track.id)), toggleLike = useLibrary((s) => s.toggleLike), openPicker = usePicker((s) => s.open);
   const src = safeUrl(track.attribution.url), local = track.provider === 'local', artist = track.artists.find((a) => a.id), off = track.playback.kind === 'none';
   const items: MenuItem[] = [
@@ -21,8 +20,8 @@ export function TrackMenu({ track, onRemove }: { track: Track; onRemove?: { labe
       { label: 'Add to queue', icon: <ListEnd size={16} aria-hidden />, onSelect: () => add(track) } as MenuItem,
     ]),
     ...(local ? [] : [
-      { label: liked ? 'Remove from liked songs' : 'Add to liked songs', icon: <Heart size={16} aria-hidden />, onSelect: () => (signedIn ? void toggleLike(track) : nav('/login')) } as MenuItem,
-      { label: 'Add to playlist…', icon: <ListPlus size={16} aria-hidden />, onSelect: () => (signedIn ? openPicker(track) : nav('/login')) } as MenuItem,
+      { label: liked ? 'Remove from liked songs' : 'Add to liked songs', icon: <Heart size={16} aria-hidden />, onSelect: () => void toggleLike(track) } as MenuItem,
+      { label: 'Add to playlist…', icon: <ListPlus size={16} aria-hidden />, onSelect: () => openPicker(track) } as MenuItem,
     ]),
     ...(artist || track.album?.id ? ['separator' as const] : []),
     ...(artist ? [{ label: `Go to ${artist.name}`, icon: <User size={16} aria-hidden />, onSelect: () => nav(`/artist/${artist.id}`) } as MenuItem] : []),

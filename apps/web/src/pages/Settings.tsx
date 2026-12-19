@@ -48,12 +48,28 @@ export default function Settings() {
         <p className="mb-3 mt-6 text-sm text-dim">Tracks remembered on this device for the sidebar: {device.items.length}. They never leave this browser.</p>
         <button className={btn} disabled={!device.items.length} onClick={device.clear}>Clear device listening history</button>
       </Section>
+      <Section title="Where your data lives">
+        <table className="w-full text-left text-sm">
+          <caption className="sr-only">What Freq stores, and where</caption>
+          <thead className="text-dim"><tr><th scope="col" className="py-1 pr-4 font-normal">Data</th><th scope="col" className="py-1 font-normal">Where it is kept</th></tr></thead>
+          <tbody className="divide-y divide-line">
+            {([
+              ['Liked songs, saved albums, playlists, recently played', user ? 'In your Freq account (Freq’s server). Spotify items are saved only as ids.' : 'Only in this browser, on this device. Not sent anywhere.'],
+              ['Music files you add under Local files', 'Never stored. They play from your disk each visit. Tags and cover art are read inside your browser.'],
+              ['Lyrics files you attach to local music', 'Their text is remembered on this device (matched by file name, size and date). Never uploaded.'],
+              ['Playback and appearance preferences', 'On this device: volume, shuffle, repeat, crossfade, theme, lyrics style, lyric timing adjustments.'],
+              ['Sign-in', 'Spotify sign-in only (PKCE, no secret in your browser). Freq never sees your Spotify password.'],
+            ] as const).map(([k, v]) => <tr key={k}><th scope="row" className="py-2 pr-4 align-top font-normal">{k}</th><td className="py-2 text-dim">{v}</td></tr>)}
+          </tbody>
+        </table>
+        <p className="mt-3 text-sm text-dim">Export, import or delete what’s on this device from <Link to="/library#data" className="text-accent-ink underline">Your Library</Link>.</p>
+      </Section>
       <Section title="Account">
         {user ? <>
           <p className="mb-1">{user.displayName}</p>
           <p className="mb-3 text-sm text-dim">Spotify: {!spotify ? 'not configured on this server' : user.spotifyLinked ? 'connected' : 'not connected'}{spotify && !user.spotifyLinked && <> · <Link to="/library" className="text-accent-ink underline">connect from Your Library</Link></>}</p>
           <button className={btn} onClick={() => { void logout().then(() => nav('/')); }}>Sign out</button>
-        </> : <p className="text-sm text-dim">You’re not signed in. <Link to="/login" className="text-accent-ink underline">Sign in</Link> to keep likes, playlists and history.</p>}
+        </> : <p className="text-sm text-dim">You’re not signed in. <Link to="/login" className="text-accent-ink underline">Sign in</Link> to keep your library in an account instead of this device; you’ll be able to review and move what’s here.</p>}
       </Section>
       <Section title="Keyboard shortcuts">
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">

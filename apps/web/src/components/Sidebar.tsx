@@ -49,8 +49,8 @@ export function Sidebar() {
       {collapsed && <button onClick={() => nav('/')} aria-label="Freq — home" className="mx-auto mb-2 grid size-9 place-items-center text-accent-ink"><LogoMark size={22} /></button>}
       <div className="flex min-h-0 flex-1 flex-col gap-0.5 px-2 pb-2">
         {main.map((it) => <NavItem key={it.label} it={it} collapsed={collapsed} />)}
-        {user && <><div aria-hidden className="mx-3 my-2 h-px bg-line" />{mine.map((it) => <NavItem key={it.label} it={it} collapsed={collapsed} />)}</>}
-        {user && loaded && !collapsed && (
+        {<><div aria-hidden className="mx-3 my-2 h-px bg-line" />{mine.map((it) => <NavItem key={it.label} it={it} collapsed={collapsed} />)}</>}
+        {loaded && !collapsed && (
           <section aria-label="Playlists" className="mt-3">
             <div className="flex items-center justify-between px-3">
               <button onClick={togglePlaylists} aria-expanded={playlistsOpen} className="flex items-center gap-1 text-xs text-dim hover:text-ink">

@@ -118,7 +118,7 @@ export const usePlayer = create<PlayerState>()(persist((set, get) => {
       set({ durationSec: to.duration });
       if (q.track.provider !== 'demo') useDevicePlays.getState().add(q.track);   // the synthetic demo is not a listening history entry
       // Local files never leave the device. Spotify plays are not recorded either: its developer terms bar storing Spotify content and building usage statistics from it.
-      if (useSession.getState().user && q.track.provider !== 'local' && q.track.provider !== 'spotify' && q.track.provider !== 'demo') useLibrary.getState().recordPlay(q.track);
+      if (q.track.provider !== 'local' && q.track.provider !== 'spotify' && q.track.provider !== 'demo') useLibrary.getState().recordPlay(q.track);
     } catch (e) {
       if ((e as Error).name === 'AbortError') return; // superseded by a newer load
       set({ status: 'paused', notice: (e as Error).name === 'NotAllowedError' ? 'Press play to start (browser blocked autoplay).' : `Couldn't start playback: ${(e as Error).message}` });

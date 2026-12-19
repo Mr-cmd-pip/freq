@@ -1,9 +1,10 @@
 import { LayoutGrid, List, Play, Search as SearchIcon, X } from 'lucide-react';
 import { Empty } from '../components/EmptyState';
+import { LibraryData } from '../components/LibraryData';
 import { PageHeader } from '../components/PageHeader';
 import { useLibView } from '../shellStore';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api, type SpotifyLibrary } from '../api';
 import { AlbumCard, PlaylistCard } from '../components/cards';
 import { TrackList } from '../components/TrackList';
@@ -59,7 +60,6 @@ export default function Library() {
   const likes = useMemo(() => by(lib.likes.filter((t) => !needle || has(needle, t.title, t.album?.title, t.artists.map((x) => x.name).join(' '))), sort, (t) => t.title), [lib.likes, needle, sort]);
   const recent = useMemo(() => lib.history.filter((t) => !needle || has(needle, t.title, t.artists.map((x) => x.name).join(' '))), [lib.history, needle]);
   if (!ready) return <Spinner />;
-  if (!user) return <Navigate to="/login" replace />;
   if (!lib.loaded) return <Spinner />;
   const total = lib.playlists.length + lib.albums.length + lib.likes.length + lib.history.length;
   const shown = playlists.length + albums.length + likes.length + recent.length;
@@ -108,7 +108,8 @@ export default function Library() {
       <H id="recent">Recently played</H>
       {recent.length ? <TrackList tracks={recent} /> : none('recent tracks', 'Tracks you play will show up here.')}
 
-      <SpotifySection />
+      {user && <SpotifySection />}
+      <LibraryData />
     </div>
   );
 }

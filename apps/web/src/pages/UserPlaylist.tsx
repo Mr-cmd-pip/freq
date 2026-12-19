@@ -1,6 +1,7 @@
 import { Reorder, useDragControls } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { toM3U8, toPlaylistJson } from '@freq/shared';
+import { useNavigate, useParams } from 'react-router-dom';
 import type { Track } from '@freq/shared';
 import { api, type UserPlaylist } from '../api';
 import { GripVertical, ChevronDown, ChevronUp, Play, Shuffle, Trash2, X } from 'lucide-react';
@@ -11,6 +12,7 @@ import { fmt } from '../lib';
 import { useLibrary } from '../library';
 import { currentTrack, usePlayer } from '../player/store';
 import { useSession } from '../session';
+import { download, exportable, safeName } from '../guest/transfer';
 
 type Item = UserPlaylist['items'][number];
 
@@ -39,21 +41,20 @@ function Row({ it, i, n, onDragStart, onDragEnd, move, remove, play, isNow }: { 
 
 export default function UserPlaylistPage() {
   const { id = '' } = useParams(), pid = Number(id), nav = useNavigate();
-  const user = useSession((s) => s.user), ready = useSession((s) => s.ready);
+  const ready = useSession((s) => s.ready);
   const [pl, setPl] = useState<{ id: number; name: string } | null>(null), [items, setItems] = useState<Item[]>([]), [err, setErr] = useState<string | null>(null), [loading, setLoading] = useState(true);
   const latest = useRef(items), dragBefore = useRef(items); // latest = order on screen; dragBefore = order when the current drag began
   useEffect(() => { latest.current = items; }, [items]);
   const nowId = usePlayer((s) => currentTrack(s)?.id), playTracks = usePlayer((s) => s.playTracks);
 
   useEffect(() => {
-    if (!user) return;
+    if (!ready) return;
     let live = true;
     api.userPlaylist(pid).then((p) => { if (live) { setPl({ id: p.id, name: p.name }); setItems(p.items); setLoading(false); } }, (e: Error) => { if (live) { setErr(e.message); setLoading(false); } });
     return () => { live = false; };
-  }, [pid, user]);
+  }, [pid, ready]);
 
   if (!ready) return <Spinner />;
-  if (!user) return <Navigate to="/login" replace />;
   if (loading) return <Spinner />;
   if (!pl) return <ErrorBanner message={err ?? 'Playlist not found.'} />;
 
@@ -75,6 +76,8 @@ export default function UserPlaylistPage() {
           <p className="mt-1 text-dim">{items.length} {items.length === 1 ? 'song' : 'songs'} · {Math.max(1, Math.round(items.reduce((n, x) => n + x.track.durationMs, 0) / 60000))} min</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button disabled={!items.length} onClick={() => playTracks(tracks, 0)} className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-5 font-semibold text-on-accent disabled:opacity-40"><Play size={16} aria-hidden fill="currentColor" />Play</button>
+            <button disabled={!items.length} onClick={() => { const { ok, left } = exportable(tracks); download(`${safeName(pl.name)}.m3u8`, 'audio/x-mpegurl', toM3U8(pl.name, ok)); if (left) setErr(`${left} Spotify or local track${left > 1 ? 's were' : ' was'} left out of the file.`); }} className="inline-flex h-11 items-center gap-2 rounded-lg border border-field px-4 hover:bg-raised disabled:opacity-40">Export M3U8</button>
+            <button disabled={!items.length} onClick={() => { const { ok, left } = exportable(tracks); download(`${safeName(pl.name)}.json`, 'application/json', toPlaylistJson(pl.name, ok)); if (left) setErr(`${left} Spotify or local track${left > 1 ? 's were' : ' was'} left out of the file.`); }} className="inline-flex h-11 items-center gap-2 rounded-lg border border-field px-4 hover:bg-raised disabled:opacity-40">Export JSON</button>
             <button disabled={!items.length} onClick={shuffle} className="inline-flex h-11 items-center gap-2 rounded-lg border border-field px-4 hover:bg-raised disabled:opacity-40"><Shuffle size={16} aria-hidden />Shuffle</button>
           <button onClick={async () => { if (!confirm(`Delete “${pl.name}”? This can’t be undone.`)) return; try { await api.deletePlaylist(pl.id); useLibrary.setState((s) => ({ playlists: s.playlists.filter((p) => p.id !== pl.id) })); nav('/library'); } catch (x) { setErr((x as Error).message); } }} className="inline-flex items-center gap-2 rounded-lg border border-field px-4 py-2 text-dim hover:text-ink"><Trash2 size={16} aria-hidden />Delete</button>
           </div>

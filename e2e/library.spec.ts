@@ -13,7 +13,7 @@ async function signUp(page: Page) {
 }
 const player = (page: Page) => page.getByRole('contentinfo', { name: 'Player' });
 
-test('register -> like -> playlist (create, add, reorder, remove) -> recently played -> survives reload; sign-out locks it', async ({ page }) => {
+test('register -> like -> playlist (create, add, reorder, remove) -> recently played -> survives reload; sign-out hands the page back to the device library', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await signUp(page);
@@ -65,10 +65,11 @@ test('register -> like -> playlist (create, add, reorder, remove) -> recently pl
   await expect(page.getByRole('button', { name: 'Remove Glass Hours from liked songs' })).toBeVisible();
   await page.screenshot({ path: 'e2e/screenshots/library-page.png', fullPage: true });
 
-  // Sign out: the library is private again (demo accounts have no password, so there is no "sign back in")
+  // Sign out: the account's library is gone from the screen; what shows now is this device's own (demo accounts have no password, so there is no "sign back in")
   await page.getByRole('button', { name: 'Account and settings' }).click(); await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await page.goto('/library');
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByTestId('storage-note')).toContainText('only in this browser');
+  await expect(page.locator('#main').getByText('Glass Hours')).toHaveCount(0);       // nothing from the account leaks to the signed-out view
   expect(errors).toEqual([]);
 });
 
@@ -103,15 +104,16 @@ test('drag-and-drop reorders a playlist and the order persists', async ({ page }
   await expect.poll(titles).toEqual(['Night Bus Home', 'Glass Hours', 'Slow Voltage']);   // saved server-side
 });
 
-test('library pages are private: signed-out visitors are sent to sign in', async ({ page }) => {
-  await page.goto('/library');
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
-  await page.goto('/me/playlist/1');
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+test('guests keep a library on this device: like, playlist, reload, data note', async ({ page }) => {
   await page.goto('/search');
   await page.getByLabel('Search songs, albums or artists').fill('glass');
-  await page.getByRole('button', { name: 'Like Glass Hours' }).click();     // signed out: sends you to sign in rather than failing silently
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await page.getByRole('button', { name: 'Like Glass Hours' }).click();
+  await expect(page.getByRole('button', { name: 'Remove Glass Hours from liked songs' })).toBeVisible();
+  await page.reload();
+  await page.goto('/library');
+  await expect(page.getByRole('heading', { name: 'Liked songs' })).toBeVisible();
+  await expect(page.locator('#main').getByText('Glass Hours').first()).toBeVisible();
+  await expect(page.getByTestId('storage-note')).toContainText('only in this browser');
 });
 
 // ───────────────────────── SIMULATED SPOTIFY ─────────────────────────
