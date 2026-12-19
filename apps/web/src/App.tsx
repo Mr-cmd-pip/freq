@@ -12,6 +12,7 @@ const detail = () => import('./pages/Detail');
 const router = createBrowserRouter([{ element: <Shell />, children: [{ errorElement: <RouteError />, children: [
   { path: '/', element: <Home /> },
   { path: '/studio', lazy: dflt(() => import('./pages/Studio')) },
+  { path: '/replay', lazy: dflt(() => import('./pages/Replay')) },
   { path: '/insights', lazy: dflt(() => import('./pages/Insights')) },
   { path: '/experience', lazy: dflt(() => import('./pages/Experience')) },
   { path: '/search', lazy: dflt(() => import('./pages/Search')) }, { path: '/credits', lazy: dflt(() => import('./pages/Credits')) }, { path: '/local', lazy: dflt(() => import('./pages/Local')) }, { path: '/report', lazy: dflt(() => import('./pages/Report')) },

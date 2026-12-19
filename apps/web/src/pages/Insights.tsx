@@ -109,6 +109,8 @@ export default function Insights() {
         ))}
       </div>
 
+      <p className="mt-10 text-sm text-dim">Looking for a recap of a month or a year? <Link to="/replay" className="text-accent-ink underline">Open Freq Replay</Link>.</p>
+
       <H>Rules and your data</H>
       <ul className="max-w-2xl list-disc space-y-1 pl-5 text-sm text-dim">
         <li>A <strong className="font-medium text-ink">play</strong> is at least {RULES.playMs / 1000} seconds of listening, or half of a shorter track. Between {RULES.discardBelowMs / 1000} seconds and that is a <strong className="font-medium text-ink">skip</strong> (counted as a skip, not as listening time). Under {RULES.discardBelowMs / 1000} seconds isn’t recorded.</li>

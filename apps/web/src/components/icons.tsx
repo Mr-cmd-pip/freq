@@ -1,5 +1,5 @@
 /** Single icon family: Lucide, with the project's defaults (decorative, 20px). Buttons carry their own aria-labels. */
-import { ChartNoAxesColumn, ChevronDown, Folder, House, Info, ListMusic, LibraryBig, MicVocal, Pause, Play, Repeat, Repeat1, Search, Shuffle, SkipBack, SkipForward, SlidersHorizontal } from 'lucide-react';
+import { AudioWaveform, ChartNoAxesColumn, ChevronDown, Folder, House, Info, ListMusic, LibraryBig, MicVocal, Pause, Play, Repeat, Repeat1, Search, Shuffle, SkipBack, SkipForward, SlidersHorizontal } from 'lucide-react';
 import type { LucideProps } from 'lucide-react';
 
 const d = (C: React.ComponentType<LucideProps>, fill = false) => (p: LucideProps) => <C size={20} strokeWidth={1.75} aria-hidden {...(fill ? { fill: 'currentColor' } : {})} {...p} />;
@@ -9,6 +9,7 @@ export const IconLibrary = d(LibraryBig);
 export const IconFolder = d(Folder);
 export const IconInfo = d(Info);
 export const IconStudio = d(SlidersHorizontal);
+export const IconReplay = d(AudioWaveform);
 export const IconInsights = d(ChartNoAxesColumn);
 export const IconShuffle = d(Shuffle);
 export const IconPrev = d(SkipBack, true);

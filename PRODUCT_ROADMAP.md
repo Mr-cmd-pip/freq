@@ -10,8 +10,8 @@ Concept references (kept local, gitignored): `docs/concepts/` (Immersive, Studio
 | 4 Freq Studio | **Done and deployed.** See `STUDIO.md` | `/studio`: import, tap-sync, word edit, undo/redo, validation, preview, export; 261 unit tests, 3 e2e on Chromium/Firefox/WebKit |
 | 5 Freq Local and guest | **Done and deployed** (`6568420`). See `PHASE5_REPORT.md` | Device-stored guest library, embedded tags/cover, remembered lyric files, M3U8/JSON import+export, guest export/delete, reviewable guest→account move, "where data lives" table. 276 unit tests |
 | 6 Freq Insights | **Done and deployed** (`3409b0b`). See `PHASE6_REPORT.md` | Device-only IndexedDB event store, shared counting rules, `/insights` dashboard, export/clear/pause. 287 unit tests |
-| 7 Quality of life | **Built and verified locally (not pushed/deployed).** See `PHASE7_REPORT.md` | Sidebar auto-collapse, pinned playlists, sleep timer, queue save-as-playlist, output device picker, Try again/online retry. Visualization deliberately skipped |
-| 8 Freq Replay | Blocked on Phase 6 by design | |
+| 7 Quality of life | **Done and deployed** (`eb525cc`). See `PHASE7_REPORT.md` | Sidebar auto-collapse, pinned playlists, sleep timer, queue save-as-playlist, output device picker, Try again/online retry. Visualization deliberately skipped |
+| 8 Freq Replay | **Built and verified locally (not pushed/deployed).** See `PHASE8_REPORT.md` | `/replay`: month/year recaps from real on-device history, chapter viewer, true-only milestones, sample preview clearly labelled, share-image controls. 293 unit tests |
 | 9 Hardening | Partly (error boundary added) | |
 | 10 Public launch | Not started | No legal claims without your review |
 
