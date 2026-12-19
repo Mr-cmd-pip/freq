@@ -33,13 +33,14 @@ export class JamendoProvider extends BaseProvider {
       artists: [{ id: `jamendo:artist:${t.artist_id}`, name: t.artist_name }],
       album: t.album_id ? { id: `jamendo:${t.album_id}`, title: t.album_name } : undefined,
       artworkUrl: t.image || t.album_image || undefined,
+      genres: Array.isArray(t.musicinfo?.tags?.genres) && t.musicinfo.tags.genres.length ? t.musicinfo.tags.genres.slice(0, 3).map(String) : undefined,
       playback: t.audio ? { kind: 'full', url: t.audio } : { kind: 'none', reason: 'Jamendo has no stream for this track' },
       attribution: { ...this.attribution, license, licenseUrl: t.license_ccurl, url: t.shareurl ?? this.attribution.url },
     };
   }
 
-  async searchTracks(q: string, limit = 25, signal?: AbortSignal) { return (await this.list('tracks', { search: q, limit, audioformat: 'mp32', include: 'licenses' }, signal)).map((t) => this.track(t)); }
-  async getTrack(id: string) { const [t] = await this.list('tracks', { id, audioformat: 'mp32', include: 'licenses' }); return t ? this.track(t) : null; }
+  async searchTracks(q: string, limit = 25, signal?: AbortSignal) { return (await this.list('tracks', { search: q, limit, audioformat: 'mp32', include: 'licenses+musicinfo' }, signal)).map((t) => this.track(t)); }
+  async getTrack(id: string) { const [t] = await this.list('tracks', { id, audioformat: 'mp32', include: 'licenses+musicinfo' }); return t ? this.track(t) : null; }
   async getAlbum(id: string): Promise<Album | null> {
     const [a] = await this.list('albums/tracks', { id, audioformat: 'mp32' });
     if (!a) return null;
@@ -71,7 +72,7 @@ export class JamendoProvider extends BaseProvider {
   async searchArtists(q: string, limit = 12, signal?: AbortSignal) { return (await this.list('artists', { namesearch: q, limit }, signal)).map((a) => this.artistCard(a)); }
   /** Jamendo's own weekly popularity ranking: not our statistic, and labelled as Jamendo's. */
   async getPopularTracks(): Promise<TrackShelf> {
-    const tracks = await this.list('tracks', { order: 'popularity_week', limit: 10, audioformat: 'mp32', include: 'licenses' });
+    const tracks = await this.list('tracks', { order: 'popularity_week', limit: 10, audioformat: 'mp32', include: 'licenses+musicinfo' });
     return { title: 'Popular this week', note: 'Ranked by Jamendo listeners.', tracks: tracks.map((t) => this.track(t)) };
   }
   async getFeaturedArtists(): Promise<ArtistShelf> {

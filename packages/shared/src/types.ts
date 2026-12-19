@@ -36,6 +36,8 @@ export interface Track {
   /** Who supplied the artwork when it did not come with the track (e.g. 'Cover Art Archive'). */
   artworkSource?: string;
   explicit?: boolean;
+  /** Genre tags when the provider supplies them (Jamendo does); never guessed. */
+  genres?: string[];
   playback: Playback;
   attribution: Attribution;
   /** Same recording from other providers, filled in by dedupe. */

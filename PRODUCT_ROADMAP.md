@@ -8,8 +8,8 @@ Concept references (kept local, gitignored): `docs/concepts/` (Immersive, Studio
 | 2 Catalog and providers | **Done and deployed** (`bf498c9`). See `PHASE2_REPORT.md` / `PROVIDER_REPORT.md` | Live check in Phase 3 found one defect (failed overlay chunk showed the router's default error screen); fixed in Phase 3 |
 | 3 Freq Immersive | **Done and deployed.** See `PHASE3_REPORT.md`, `IMMERSIVE_LYRICS.md` | Spotify compliance changes, `/experience`, appearance panel, missing-lyrics states, loop idling. Not built: shared-layout artwork morph |
 | 4 Freq Studio | **Done and deployed.** See `STUDIO.md` | `/studio`: import, tap-sync, word edit, undo/redo, validation, preview, export; 261 unit tests, 3 e2e on Chromium/Firefox/WebKit |
-| 5 Freq Local and guest | **Built and verified locally (not pushed/deployed).** See `PHASE5_REPORT.md` | Device-stored guest library, embedded tags/cover, remembered lyric files, M3U8/JSON import+export, guest export/delete, reviewable guest→account move, "where data lives" table. 276 unit tests |
-| 6 Freq Insights | Not started | Needs a listening-event store first |
+| 5 Freq Local and guest | **Done and deployed** (`6568420`). See `PHASE5_REPORT.md` | Device-stored guest library, embedded tags/cover, remembered lyric files, M3U8/JSON import+export, guest export/delete, reviewable guest→account move, "where data lives" table. 276 unit tests |
+| 6 Freq Insights | **Built and verified locally (not pushed/deployed).** See `PHASE6_REPORT.md` | Device-only IndexedDB event store, shared counting rules, `/insights` dashboard, export/clear/pause. 287 unit tests |
 | 7 Quality of life | Not started | |
 | 8 Freq Replay | Blocked on Phase 6 by design | |
 | 9 Hardening | Partly (error boundary added) | |

@@ -8,6 +8,7 @@ import { playbackClock } from './clockLoop';
 import { SpotifyAdapter } from './spotifyAdapter';
 import { useLibrary } from '../library';
 import { useSession } from '../session';
+import { begin as beginListen, flush as endListen } from '../insights/recorder';
 import { useDevicePlays } from './devicePlays';
 
 export type Repeat = 'off' | 'all' | 'one';
@@ -116,6 +117,7 @@ export const usePlayer = create<PlayerState>()(persist((set, get) => {
       await to.play();
       if (fade) rampVolumes(from, to, crossfade, () => get().volume); else if (!onSpotify) other().pause();
       set({ durationSec: to.duration });
+      beginListen(q.track);   // listening statistics (device only; the shared rules drop Spotify, the demo and previews)
       if (q.track.provider !== 'demo') useDevicePlays.getState().add(q.track);   // the synthetic demo is not a listening history entry
       // Local files never leave the device. Spotify plays are not recorded either: its developer terms bar storing Spotify content and building usage statistics from it.
       if (q.track.provider !== 'local' && q.track.provider !== 'spotify' && q.track.provider !== 'demo') useLibrary.getState().recordPlay(q.track);
@@ -155,6 +157,7 @@ export const usePlayer = create<PlayerState>()(persist((set, get) => {
     a.on('error', () => { if (a === cur()) void onError(); });
     a.on('ended', () => {
       if (a !== cur()) return;
+      endListen();
       const n = pickPlayable(true);
       if (n >= 0) { history.push(get().index); void start(n); } else set({ status: 'paused' });
     });
