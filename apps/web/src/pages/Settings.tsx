@@ -2,6 +2,8 @@ import { Monitor, Moon, Sun } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHeader } from '../components/PageHeader';
+import { SleepTimer } from '../components/SleepTimer';
+import { OutputPicker } from '../components/OutputPicker';
 import { usePlayer } from '../player/store';
 import { SHORTCUTS } from '../player/shortcuts';
 import { useDevicePlays } from '../player/devicePlays';
@@ -38,6 +40,8 @@ export default function Settings() {
           <span className="w-10 font-mono text-dim">{crossfade ? `${crossfade}s` : 'off'}</span></label>
         <p className="mt-2 text-sm text-dim">Applies to full-stream tracks. Spotify playback can’t be crossfaded.</p>
       </Section>
+      <Section title="Sleep timer"><SleepTimer /></Section>
+      <Section title="Audio output"><OutputPicker /></Section>
       <Section title="Lyrics">
         <p className="mb-3 text-sm text-dim">Per-track timing adjustments you’ve made in the lyrics view: {offsets}.</p>
         <button className={btn} disabled={!offsets} onClick={() => { savedOffsets().forEach((k) => localStorage.removeItem(k)); setOffsets(0); }}>Reset all timing adjustments</button>

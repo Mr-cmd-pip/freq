@@ -28,7 +28,7 @@ export function MobileControls() {
 }
 
 export function MiniPlayer() {
-  const t = usePlayer(currentTrack), notice = usePlayer((s) => s.notice), collapsed = useShell((x) => x.collapsed);
+  const t = usePlayer(currentTrack), notice = usePlayer((s) => s.notice), status = usePlayer((s) => s.status), retry = usePlayer((s) => s.retry), collapsed = useShell((x) => x.collapsed);
   const lyricsOpen = useUi((x) => x.lyricsOpen), toggleLyrics = useUi((x) => x.toggleLyrics), expanded = useUi((x) => x.expanded), setExpanded = useUi((x) => x.setExpanded);
   const queueOpen = useUi((x) => x.queueOpen), toggleQueue = useUi((x) => x.toggleQueue), setQueueOpen = useUi((x) => x.setQueueOpen);
   const [ca, cb] = useArtworkColors(t?.artworkUrl, t?.id ?? '', t?.id);
@@ -37,7 +37,7 @@ export function MiniPlayer() {
     <>
       <footer aria-label="Player" style={{ '--sb': `${collapsed ? 72 : 248}px` } as React.CSSProperties} className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-surface md:bottom-0 md:left-[var(--sb)] md:transition-[left] md:duration-250">
         <i aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${ca}, ${cb}, transparent)` }} />
-        {notice && <p role="status" className="bg-warn-bg px-4 py-1 text-center text-xs text-warn-ink">{notice}</p>}
+        {notice && <p role="status" className="bg-warn-bg px-4 py-1 text-center text-xs text-warn-ink">{notice}{status === 'error' && <button onClick={retry} className="ml-2 underline">Try again</button>}</p>}
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)] md:gap-4">
           {/* left: artwork, title, artist, like, availability */}
           <div className="flex min-w-0 items-center gap-3">

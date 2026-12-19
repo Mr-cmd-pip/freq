@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ChevronDown, Clock, Heart, PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react';
+import { ChevronDown, Clock, Heart, PanelLeftClose, PanelLeftOpen, Pin, Plus } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDevicePlays } from '../player/devicePlays';
 import { currentTrack, usePlayer } from '../player/store';
@@ -32,6 +32,7 @@ export function Sidebar() {
   const { collapsed, toggleCollapsed, playlistsOpen, togglePlaylists } = useShell();
   const playlists = useLibrary((s) => s.playlists), loaded = useLibrary((s) => s.loaded);
   const history = useLibrary((s) => s.history), device = useDevicePlays((s) => s.items), playTracks = usePlayer((s) => s.playTracks), nowId = usePlayer((s) => currentTrack(s)?.id);
+  const pinned = useShell((x) => x.pinned), ordered = [...playlists].sort((a, b) => Number(pinned.includes(`pl:${b.id}`)) - Number(pinned.includes(`pl:${a.id}`)));
   const recent = (user ? history : device).slice(0, 8);
   const main: Item[] = [{ to: '/', label: 'Home', icon: <IconHome /> }, { to: '/search', label: 'Search', icon: <IconSearch /> }, { to: '/library', label: 'Your Library', icon: <IconLibrary /> }];
   const mine: Item[] = [{ to: '/library', hash: '#liked', label: 'Liked Songs', icon: <Heart size={20} strokeWidth={1.75} aria-hidden /> }, { to: '/library', hash: '#recent', label: 'Recently Played', icon: <Clock size={20} strokeWidth={1.75} aria-hidden /> }];
@@ -59,7 +60,7 @@ export function Sidebar() {
               <Tooltip label="New playlist" side="bottom"><Link to="/library#new" aria-label="New playlist" className="grid size-6 place-items-center rounded text-dim hover:bg-hover hover:text-ink"><Plus size={16} aria-hidden /></Link></Tooltip>
             </div>
             {playlistsOpen && (playlists.length
-              ? <ul className="mt-1 max-h-[40vh] overflow-y-auto">{playlists.map((p) => <li key={p.id}><Link to={`/me/playlist/${p.id}`} className="flex h-9 items-center rounded-md px-3 text-sm text-dim hover:bg-hover hover:text-ink"><span className="truncate">{p.name}</span></Link></li>)}</ul>
+              ? <ul className="mt-1 max-h-[40vh] overflow-y-auto">{ordered.map((p) => <li key={p.id}><Link to={`/me/playlist/${p.id}`} className="flex h-9 items-center gap-2 rounded-md px-3 text-sm text-dim hover:bg-hover hover:text-ink"><span className="truncate">{p.name}</span>{pinned.includes(`pl:${p.id}`) && <Pin size={12} aria-label="Pinned" className="ml-auto shrink-0" />}</Link></li>)}</ul>
               : <p className="px-3 py-2 text-xs text-dim">No playlists yet.</p>)}
           </section>
         )}

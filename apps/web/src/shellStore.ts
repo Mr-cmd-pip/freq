@@ -16,10 +16,27 @@ export const useLibView = create<{ view: LibView; set(v: LibView): void }>((set)
   set(view) { try { localStorage.setItem('freq.library.view', view); } catch { /* not persisted */ } set({ view }); },
 }));
 
-/** Layout preferences that survive reloads: sidebar collapsed, playlist section open. */
-export const useShell = create<{ collapsed: boolean; playlistsOpen: boolean; toggleCollapsed(): void; togglePlaylists(): void }>((set, getS) => ({
-  collapsed: get('freq.sidebar.collapsed', false),
+/** Below this width the sidebar collapses to icons by itself (the saved preference is untouched and returns when there is room). */
+export const NARROW_PX = 1100;
+const mq = typeof matchMedia === 'function' ? matchMedia(`(max-width: ${NARROW_PX - 1}px)`) : null;
+const derive = (pref: boolean, narrow: boolean, forceOpen: boolean) => (narrow ? !forceOpen : pref);
+
+/** Layout preferences that survive reloads: sidebar collapsed, playlist section open, pinned playlists. */
+export const useShell = create<{ collapsed: boolean; pref: boolean; narrow: boolean; forceOpen: boolean; playlistsOpen: boolean; pinned: string[]; toggleCollapsed(): void; togglePlaylists(): void; togglePin(id: string): void }>((set, getS) => ({
+  pref: get('freq.sidebar.collapsed', false), narrow: !!mq?.matches, forceOpen: false,
+  collapsed: derive(get('freq.sidebar.collapsed', false), !!mq?.matches, false),
   playlistsOpen: get('freq.sidebar.playlists', true),
-  toggleCollapsed() { const v = !getS().collapsed; put('freq.sidebar.collapsed', v); set({ collapsed: v }); },
+  pinned: ((): string[] => { try { const v = JSON.parse(localStorage.getItem('freq.pinned') ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 50) : []; } catch { return []; } })(),
+  toggleCollapsed() {
+    const s = getS();
+    if (s.narrow) { const forceOpen = !s.forceOpen; set({ forceOpen, collapsed: derive(s.pref, true, forceOpen) }); return; }   // narrow: expand/collapse for now, don't touch the saved preference
+    const pref = !s.pref; put('freq.sidebar.collapsed', pref); set({ pref, collapsed: pref });
+  },
   togglePlaylists() { const v = !getS().playlistsOpen; put('freq.sidebar.playlists', v); set({ playlistsOpen: v }); },
+  togglePin(id) {
+    const cur = getS().pinned, pinned = cur.includes(id) ? cur.filter((x) => x !== id) : [id, ...cur].slice(0, 50);
+    try { localStorage.setItem('freq.pinned', JSON.stringify(pinned)); } catch { /* not persisted */ }
+    set({ pinned });
+  },
 }));
+mq?.addEventListener('change', (e) => { const s = useShell.getState(); useShell.setState({ narrow: e.matches, forceOpen: false, collapsed: derive(s.pref, e.matches, false) }); });

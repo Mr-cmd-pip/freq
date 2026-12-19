@@ -10,6 +10,7 @@ import { useLibrary } from '../library';
 import { useSession } from '../session';
 import { begin as beginListen, flush as endListen } from '../insights/recorder';
 import { useDevicePlays } from './devicePlays';
+import { useSleep } from './sleep';
 
 export type Repeat = 'off' | 'all' | 'one';
 export type Status = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
@@ -50,6 +51,10 @@ interface PlayerState {
   reorder(queue: QItem[]): void;
   togglePlay(): void; next(auto?: boolean): void; prev(): void; seek(sec: number): void; seekBy(d: number): void;
   setVolume(v: number): void; toggleMute(): void; toggleShuffle(): void; cycleRepeat(): void; setCrossfade(s: number): void;
+  /** Fade the sound out over `seconds`, then pause (sleep timer). The saved volume is left alone. */
+  sleepStop(seconds: number): void;
+  /** Try the current track again from where it stopped (after an error or when the connection returns). */
+  retry(): void;
 }
 
 let history: number[] = [];
@@ -123,7 +128,8 @@ export const usePlayer = create<PlayerState>()(persist((set, get) => {
       if (q.track.provider !== 'local' && q.track.provider !== 'spotify' && q.track.provider !== 'demo') useLibrary.getState().recordPlay(q.track);
     } catch (e) {
       if ((e as Error).name === 'AbortError') return; // superseded by a newer load
-      set({ status: 'paused', notice: (e as Error).name === 'NotAllowedError' ? 'Press play to start (browser blocked autoplay).' : `Couldn't start playback: ${(e as Error).message}` });
+      const blocked = (e as Error).name === 'NotAllowedError';
+      set({ status: blocked ? 'paused' : 'error', notice: blocked ? 'Press play to start (browser blocked autoplay).' : `Couldn't start playback: ${(e as Error).message}` });   // 'error' offers Try again
     }
   }
 
@@ -158,6 +164,7 @@ export const usePlayer = create<PlayerState>()(persist((set, get) => {
     a.on('ended', () => {
       if (a !== cur()) return;
       endListen();
+      if (useSleep.getState().atTrackEnd) { useSleep.getState().cancel(); set({ status: 'paused' }); return; }   // sleep timer: stop here
       const n = pickPlayable(true);
       if (n >= 0) { history.push(get().index); void start(n); } else set({ status: 'paused' });
     });
@@ -172,6 +179,8 @@ export const usePlayer = create<PlayerState>()(persist((set, get) => {
       if (n >= 0) { history.push(get().index); void start(n, { fade: true }); }
     }
   }, 250);
+  // Back online after a failed stream: try the same track again from where it stopped.
+  if (typeof addEventListener === 'function') addEventListener('online', () => { if (get().status === 'error' && !onSpotify && get().queue[get().index]?.track.provider !== 'local') get().retry(); });
   playbackClock.setSource(() => ({ time: cur().currentTime, playing: !cur().paused }));
 
   return {
@@ -218,6 +227,23 @@ export const usePlayer = create<PlayerState>()(persist((set, get) => {
     toggleShuffle() { shufflePlayed = new Set(); set((s) => ({ shuffle: !s.shuffle })); },
     cycleRepeat() { set((s) => ({ repeat: s.repeat === 'off' ? 'all' : s.repeat === 'all' ? 'one' : 'off' })); },
     setCrossfade(s) { set({ crossfade: s }); },
+    sleepStop(seconds) {
+      if (get().status !== 'playing') return;
+      const a = cur(), t0 = performance.now(), v0 = get().volume;
+      cancelAnimationFrame(fadeRaf);
+      const step = (now: number) => {
+        const k = Math.min(1, (now - t0) / (seconds * 1000));
+        if (cur() !== a || get().status !== 'playing') { a.setVolume(get().volume); return; }   // the listener took over: put the volume back and stop fading
+        a.setVolume(v0 * (1 - k));
+        if (k < 1) fadeRaf = requestAnimationFrame(step); else { get().togglePlay(); a.setVolume(get().volume); }
+      };
+      fadeRaf = requestAnimationFrame(step);
+    },
+    retry() {
+      const { index, status } = get(), q = get().queue[index];
+      if (!q || status === 'playing' || status === 'loading') return;
+      retried.delete(q.qid); void start(index, { at: cur().currentTime || 0 });
+    },
   };
 }, { name: 'freq-player', partialize: (s) => ({ volume: s.volume, shuffle: s.shuffle, repeat: s.repeat, crossfade: s.crossfade }) }));
 
@@ -226,7 +252,19 @@ export const getAdapterTime = () => cur().currentTime;
 
 /** Test hook (Playwright): jump the active adapter to a time without waiting in real time. */
 if (import.meta.env.DEV || import.meta.env.MODE === 'e2e') {
-  (window as unknown as { __freq: unknown }).__freq = { seek: (s: number) => cur().seek(s), time: () => cur().currentTime, store: usePlayer };
+  (window as unknown as { __freq: unknown }).__freq = { seek: (s: number) => cur().seek(s), time: () => cur().currentTime, store: usePlayer, sleep: useSleep };
 }
 // Anything that changes the player (play, pause, track, seek bookkeeping) restarts the lyric clock loop if it had idled while paused.
 usePlayer.subscribe(() => playbackClock.wake());
+
+/** Audio output device (where the browser supports choosing one: Chromium). Spotify's own player always uses the system default. */
+type Sinkable = HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> };
+export const canChooseOutput = typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype;
+export async function setOutput(id: string): Promise<void> {
+  if (!canChooseOutput) throw new Error('This browser can’t choose an audio output.');
+  await Promise.all(pool.map((a) => (a.el as Sinkable).setSinkId!(id)));
+  try { localStorage.setItem('freq.output', id); } catch { /* not persisted */ }
+}
+/** Re-apply the saved device at startup; a device that has gone away falls back to the default silently. */
+export function restoreOutput() { let id = ''; try { id = localStorage.getItem('freq.output') ?? ''; } catch { /* none */ } if (canChooseOutput && id) void setOutput(id).catch(() => { try { localStorage.removeItem('freq.output'); } catch { /* none */ } }); }
+restoreOutput();
