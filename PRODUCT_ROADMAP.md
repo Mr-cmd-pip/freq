@@ -12,8 +12,8 @@ Concept references (kept local, gitignored): `docs/concepts/` (Immersive, Studio
 | 6 Freq Insights | **Done and deployed** (`3409b0b`). See `PHASE6_REPORT.md` | Device-only IndexedDB event store, shared counting rules, `/insights` dashboard, export/clear/pause. 287 unit tests |
 | 7 Quality of life | **Done and deployed** (`eb525cc`). See `PHASE7_REPORT.md` | Sidebar auto-collapse, pinned playlists, sleep timer, queue save-as-playlist, output device picker, Try again/online retry. Visualization deliberately skipped |
 | 8 Freq Replay | **Done and deployed** (`f32a653`). See `PHASE8_REPORT.md` | `/replay`: month/year recaps from real on-device history, chapter viewer, true-only milestones, sample preview clearly labelled, share-image controls. 293 unit tests |
-| 9 Production hardening | **Built and verified locally (not pushed/deployed).** See `PHASE9_REPORT.md` | Security headers + staged CSP, rate limits (best effort), body caps, log redaction, deep health, anonymous crash reports, bundle secret scan, erase-device control. 303 unit tests |
-| 10 Public launch | Not started | No legal claims without your review |
+| 9 Production hardening | **Done and deployed** (`70ba604`). See `PHASE9_REPORT.md` | Live headers verified after deploy |
+| 10 Public launch | **Built and verified locally (not pushed/deployed).** See `PHASE10_REPORT.md` | Welcome, About, Help/FAQ/limits, Privacy, Terms (not lawyer-reviewed), Feedback, Changelog, OG previews, account export/delete. 304 unit tests |
 
 ## Phase 1 log
 - Deployed bundle `index-DiR1h4U5.js` vs a fresh local build: **correction (Phase 3):** Vite file names are content hashes, so a different name means different code; this line previously said "only naming" and that was wrong. Phase 3 re-checked properly: a fresh build of `bf498c9` produced `index-C-Otp_vM.js`, the same name the live HTML references.

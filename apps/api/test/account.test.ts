@@ -183,3 +183,21 @@ describe('Spotify rows are ids only', () => {
     expect(rows.map((x) => x.json).join()).not.toContain('Secret Title'); expect(rows.map((x) => x.json).join()).toContain('Keep me');
   });
 });
+
+describe('data export and account deletion', () => {
+  it('exports everything the user stored (no secrets) and deletes it all, leaving other users untouched', async () => {
+    const a = await signup('Ada'), b = await signup('Bob');
+    await call('PUT', '/api/me/likes', a.token, { track: track('mock:1', 'One') }); await call('PUT', '/api/me/likes', b.token, { track: track('mock:2', 'Two') });
+    const pl = (await call('POST', '/api/me/playlists', a.token, { name: 'Mix' })).body as { id: number };
+    await call('POST', `/api/me/playlists/${pl.id}/tracks`, a.token, { track: track('mock:1', 'One') });
+    await call('POST', '/api/me/history', a.token, { track: track('mock:1', 'One') });
+    const ex = await call('GET', '/api/me/export', a.token);
+    expect(ex.status).toBe(200); expect(ex.body.likes).toHaveLength(1); expect(ex.body.playlists[0]).toMatchObject({ name: 'Mix' }); expect(ex.body.playlists[0].tracks).toHaveLength(1); expect(ex.body.history).toHaveLength(1);
+    expect(JSON.stringify(ex.body)).not.toMatch(/refresh|token|secret/i);
+    expect((await call('GET', '/api/me/export')).status).toBe(401);
+    expect((await call('DELETE', '/api/me', a.token)).status).toBe(200);
+    expect((await call('GET', '/api/me', a.token)).status).toBe(401);                                    // session is gone too
+    expect((await call('GET', '/api/me/likes', b.token)).body.items).toHaveLength(1);                    // Bob keeps his
+    expect((await call('DELETE', '/api/me')).status).toBe(401);
+  });
+});

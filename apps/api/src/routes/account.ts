@@ -3,7 +3,7 @@ import type { Hono } from 'hono';
 import { bearer, createSession, destroySession, publicUser } from '../auth';
 import type { Config } from '../config';
 import type { Db } from '../db';
-import { history, likes, playlistItems, playlists, savedAlbums, users } from '../schema';
+import { history, likes, playlistItems, playlists, savedAlbums, sessions, users } from '../schema';
 import type { SpotifyProvider } from '../providers/spotify';
 import { hydrate, isSpotifyRow, stubFor } from '../spotifyRows';
 import { body, withUser } from './util';
@@ -32,6 +32,32 @@ export function registerAccountRoutes(app: Hono, db: Db, cfg: Config, now: () =>
     return c.json({ token: await createSession(db, u.id), user: publicUser(u) });
   });
   app.post('/api/auth/logout', async (c) => { const t = bearer(c.req.raw); if (t) await destroySession(db, t); return c.json({ ok: true }); });
+  /** Everything stored about the signed-in user, as JSON. Spotify rows are the id-only stubs we keep; no tokens or secrets are included. */
+  app.get('/api/me/export', withUser(db, async (c, u) => {
+    const pls = await db.select().from(playlists).where(eq(playlists.userId, u.id)).all();
+    const its = pls.length ? await db.select().from(playlistItems).where(inArray(playlistItems.playlistId, pls.map((p) => p.id))).orderBy(asc(playlistItems.position)).all() : [];
+    c.header('Content-Disposition', 'attachment; filename="freq-account-data.json"');
+    return c.json({
+      app: 'freq', kind: 'account-export', exportedAt: new Date(now()).toISOString(),
+      profile: { displayName: u.displayName, createdAt: new Date(u.createdAt).toISOString(), spotifyLinked: !!u.spotifyId },
+      likes: (await db.select().from(likes).where(eq(likes.userId, u.id)).all()).map((r) => parse(r.json)),
+      albums: (await db.select().from(savedAlbums).where(eq(savedAlbums.userId, u.id)).all()).map((r) => parse(r.json)),
+      history: (await db.select().from(history).where(eq(history.userId, u.id)).all()).map((r) => ({ playedAt: new Date(r.playedAt).toISOString(), track: parse(r.json) })),
+      playlists: pls.map((p) => ({ name: p.name, tracks: its.filter((i) => i.playlistId === p.id).map((i) => parse(i.json)) })),
+    });
+  }));
+  /** Permanent account deletion. The user row goes last, so a failure part-way leaves a working account to retry from. */
+  app.delete('/api/me', withUser(db, async (c, u) => {
+    const ids = (await db.select({ id: playlists.id }).from(playlists).where(eq(playlists.userId, u.id)).all()).map((p) => p.id);
+    for (let i = 0; i < ids.length; i += 50) await db.delete(playlistItems).where(inArray(playlistItems.playlistId, ids.slice(i, i + 50))).run();
+    await db.delete(playlists).where(eq(playlists.userId, u.id)).run();
+    await db.delete(likes).where(eq(likes.userId, u.id)).run();
+    await db.delete(savedAlbums).where(eq(savedAlbums.userId, u.id)).run();
+    await db.delete(history).where(eq(history.userId, u.id)).run();
+    await db.delete(sessions).where(eq(sessions.userId, u.id)).run();
+    await db.delete(users).where(eq(users.id, u.id)).run();
+    return c.json({ ok: true });
+  }));
   app.get('/api/me', withUser(db, (c, u) => c.json({ user: publicUser(u) })));
 
   // ── liked songs ──

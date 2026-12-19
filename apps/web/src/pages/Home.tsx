@@ -11,6 +11,8 @@ import { TrackList } from '../components/TrackList';
 import { ErrorBanner, SpotifyIcon } from '../components/ui';
 import { useAsync } from '../hooks';
 import { useLibrary } from '../library';
+import { Welcome } from '../components/Welcome';
+import { SiteLinks } from '../components/SiteLinks';
 import { GENRES } from '../search/recent';
 import { useSession } from '../session';
 import { Link } from 'react-router-dom';
@@ -30,6 +32,7 @@ export default function Home() {
       {user
         ? <PageHeader title={`${greeting()}, ${user.displayName}`} subtitle={`${TAGLINE} ${SUBTAGLINE}`} />
         : <PageHeader title="Home" subtitle={<>{TAGLINE} {SUBTAGLINE}</>} />}
+      <Welcome />
       <Link to="/experience" className="mb-6 flex max-w-2xl items-center justify-between gap-4 rounded-xl border border-line bg-surface px-4 py-3 hover:bg-hover">
         <span><span className="block text-sm font-medium">Experience Freq</span><span className="block text-xs text-dim">A short demo of lyrics that follow the song. No account needed.</span></span>
         <span aria-hidden className="text-dim">→</span>
@@ -73,6 +76,7 @@ export default function Home() {
           </div>
         </section>
       )}
+      <SiteLinks />
     </div>
   );
 }

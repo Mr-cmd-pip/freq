@@ -1,7 +1,10 @@
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { api } from '../api';
+import { download } from '../guest/transfer';
 import { PageHeader } from '../components/PageHeader';
+import { SiteLinks } from '../components/SiteLinks';
 import { SleepTimer } from '../components/SleepTimer';
 import { OutputPicker } from '../components/OutputPicker';
 import { usePlayer } from '../player/store';
@@ -22,7 +25,7 @@ const savedOffsets = () => Object.keys(localStorage).filter((k) => k.startsWith(
 export default function Settings() {
   const nav = useNavigate(), user = useSession((s) => s.user), logout = useSession((s) => s.logout), spotify = useSession((s) => s.spotify);
   const { pref, set } = useTheme(), crossfade = usePlayer((s) => s.crossfade), setCrossfade = usePlayer((s) => s.setCrossfade);
-  const recent = useRecent(), device = useDevicePlays(), [offsets, setOffsets] = useState(() => savedOffsets().length);
+  const [acct, setAcct] = useState<string | null>(null), recent = useRecent(), device = useDevicePlays(), [offsets, setOffsets] = useState(() => savedOffsets().length);
   const themes: Array<[ThemePref, string, typeof Sun]> = [['dark', 'Dark', Moon], ['light', 'Light', Sun], ['system', 'Match system', Monitor]];
   return (
     <div className="max-w-2xl">
@@ -77,7 +80,12 @@ export default function Settings() {
         {user ? <>
           <p className="mb-1">{user.displayName}</p>
           <p className="mb-3 text-sm text-dim">Spotify: {!spotify ? 'not configured on this server' : user.spotifyLinked ? 'connected' : 'not connected'}{spotify && !user.spotifyLinked && <> · <Link to="/library" className="text-accent-ink underline">connect from Your Library</Link></>}</p>
-          <button className={btn} onClick={() => { void logout().then(() => nav('/')); }}>Sign out</button>
+          <div className="flex flex-wrap gap-2">
+            <button className={btn} onClick={() => { void logout().then(() => nav('/')); }}>Sign out</button>
+            <button className={btn} onClick={async () => { try { download('freq-account-data.json', 'application/json', JSON.stringify(await api.exportAccount(), null, 2)); setAcct(null); } catch (e) { setAcct((e as Error).message); } }}>Download my account data</button>
+            <button className={btn} onClick={async () => { if (!confirm('Permanently delete your Freq account and everything stored in it (library, playlists, history)? This can’t be undone. Data kept in this browser is not touched.')) return; try { await api.deleteAccount(); await logout(); nav('/'); } catch (e) { setAcct((e as Error).message); } }}>Delete my account</button>
+          </div>
+          <p role="status" className="mt-2 text-sm text-red-300">{acct}</p>
         </> : <p className="text-sm text-dim">You’re not signed in. <Link to="/login" className="text-accent-ink underline">Sign in</Link> to keep your library in an account instead of this device; you’ll be able to review and move what’s here.</p>}
       </Section>
       <Section title="Keyboard shortcuts">
@@ -88,6 +96,7 @@ export default function Settings() {
       <Section title="About">
         <p className="text-sm text-dim">Audio and metadata come from the sources listed on <Link to="/credits" className="text-accent-ink underline">Credits</Link>. Lyrics have a report link in the player.</p>
       </Section>
+      <SiteLinks />
     </div>
   );
 }

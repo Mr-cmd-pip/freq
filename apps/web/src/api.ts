@@ -46,6 +46,8 @@ export const api = {
   /** Offline-demo servers only: a throwaway account so the app can be tried without Spotify. */
   demoLogin: (name: string) => req<{ token: string; user: User }>('POST', '/api/auth/demo', { name }),
   logout: () => req<unknown>('POST', '/api/auth/logout', {}),
+  exportAccount: () => get<unknown>('/api/me/export'),
+  deleteAccount: () => req<unknown>('DELETE', '/api/me'),
   likes: () => get<{ items: Track[] }>('/api/me/likes'),
   like: (track: Track) => req<unknown>('PUT', '/api/me/likes', { track }),
   unlike: (id: string) => req<unknown>('DELETE', `/api/me/likes/${enc(id)}`),
