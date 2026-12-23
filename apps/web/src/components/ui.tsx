@@ -21,7 +21,7 @@ export function Art({ url, size = 48, className = '' }: { url?: string; size?: n
   const [bad, onError] = useBroken(url);
   return url && !bad
     ? <img src={asset(sized(url, size))} onError={onError} alt="" width={size} height={size} loading="lazy" className={`rounded-md object-cover bg-raised ${className}`} style={{ width: size, height: size }} />
-    : <div aria-hidden className={`grid place-items-center rounded-md bg-gradient-to-br from-raised to-surface text-white/20 ${className}`} style={{ width: size, height: size }}>{typeof size === 'number' && size >= 40 && <LogoMark size={Math.round(size * 0.42)} />}</div>;
+    : <div aria-hidden className={`grid place-items-center rounded-md bg-gradient-to-br from-raised to-surface text-faint ${className}`} style={{ width: size, height: size }}>{typeof size === 'number' && size >= 40 && <LogoMark size={Math.round(size * 0.42)} />}</div>;
 }
 
 /** Square cover with a reserved aspect ratio (no layout shift while the image loads) and a Freq-mark fallback. */
@@ -54,7 +54,7 @@ export const Badge = ({ track }: { track: Track }) => {
   if (track.provider === 'spotify') return <a href={track.attribution.url ?? 'https://open.spotify.com'} target="_blank" rel="noreferrer" aria-label={`Open ${track.title} on Spotify`} title={k === 'none' && track.playback.kind === 'none' ? track.playback.reason : 'Open on Spotify'} className="shrink-0"><SpotifyIcon className={k === 'none' ? 'opacity-40' : ''} /></a>;
   if (track.provider === 'local') return <span className="shrink-0 rounded border border-line px-1.5 py-0.5 text-[11px] text-dim">Local</span>;
   if (k === 'full') return null;   // plain full playback is the default; only exceptions get a badge
-  const tone = k === 'none' ? 'text-red-300 border-red-400/40' : 'text-dim border-line';
+  const tone = k === 'none' ? 'text-warn-ink border-warn-line' : 'text-dim border-line';
   return <span title={track.playback.kind === 'none' ? track.playback.reason : undefined} className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] ${tone}`}>{playbackLabel(track.playback)}</span>;
 };
 

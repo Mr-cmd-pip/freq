@@ -18,7 +18,7 @@ function NavItem({ it, collapsed }: { it: Item; collapsed: boolean }) {
   const loc = useLocation();
   const active = loc.pathname === it.to && (it.hash ? loc.hash === it.hash : it.to === '/library' ? !loc.hash : true);
   const link = (
-    <Link to={it.hash ? `${it.to}${it.hash}` : it.to} aria-current={active ? 'page' : undefined} className={`relative flex h-10 items-center gap-3 rounded-md px-3 text-sm transition-colors duration-150 ${active ? 'bg-hover text-ink' : 'text-dim hover:bg-hover hover:text-ink'}`}>
+    <Link to={it.hash ? `${it.to}${it.hash}` : it.to} aria-current={active ? 'page' : undefined} className={`relative flex h-10 items-center gap-3 rounded-md px-3 text-sm transition-colors duration-150 ${collapsed ? '' : 'shrink-0'} ${active ? 'bg-hover text-ink' : 'text-dim hover:bg-hover hover:text-ink'}`}>
       {active && <span aria-hidden className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent" />}
       <span className="shrink-0">{it.icon}</span>
       <span className={collapsed ? 'sr-only' : 'truncate'}>{it.label}</span>
@@ -48,16 +48,16 @@ export function Sidebar() {
         </Tooltip>
       </div>
       {collapsed && <button onClick={() => nav('/')} aria-label="Freq — home" className="mx-auto mb-2 grid size-9 place-items-center text-accent-ink"><LogoMark size={22} /></button>}
-      <div className="flex min-h-0 flex-1 flex-col gap-0.5 px-2 pb-2">
+      <div className={`flex min-h-0 flex-1 flex-col gap-0.5 px-2 pb-2 ${collapsed ? '' : 'overflow-y-auto'}`}>
         {main.map((it) => <NavItem key={it.label} it={it} collapsed={collapsed} />)}
-        {<><div aria-hidden className="mx-3 my-2 h-px bg-line" />{mine.map((it) => <NavItem key={it.label} it={it} collapsed={collapsed} />)}</>}
+        {<><div aria-hidden className="mx-3 my-2 h-px shrink-0 bg-line" />{mine.map((it) => <NavItem key={it.label} it={it} collapsed={collapsed} />)}</>}
         {loaded && !collapsed && (
           <section aria-label="Playlists" className="mt-3">
             <div className="flex items-center justify-between px-3">
               <button onClick={togglePlaylists} aria-expanded={playlistsOpen} className="flex items-center gap-1 text-xs text-dim hover:text-ink">
                 <ChevronDown size={14} aria-hidden className={`transition-transform duration-150 ${playlistsOpen ? '' : '-rotate-90'}`} />Playlists
               </button>
-              <Tooltip label="New playlist" side="bottom"><Link to="/library#new" aria-label="New playlist" className="grid size-6 place-items-center rounded text-dim hover:bg-hover hover:text-ink"><Plus size={16} aria-hidden /></Link></Tooltip>
+              <Tooltip label="New playlist" side="bottom-end"><Link to="/library#new" aria-label="New playlist" className="grid size-6 place-items-center rounded text-dim hover:bg-hover hover:text-ink"><Plus size={16} aria-hidden /></Link></Tooltip>
             </div>
             {playlistsOpen && (playlists.length
               ? <ul className="mt-1 max-h-[40vh] overflow-y-auto">{ordered.map((p) => <li key={p.id}><Link to={`/me/playlist/${p.id}`} className="flex h-9 items-center gap-2 rounded-md px-3 text-sm text-dim hover:bg-hover hover:text-ink"><span className="truncate">{p.name}</span>{pinned.includes(`pl:${p.id}`) && <Pin size={12} aria-label="Pinned" className="ml-auto shrink-0" />}</Link></li>)}</ul>
@@ -65,7 +65,7 @@ export function Sidebar() {
           </section>
         )}
         {!collapsed && recent.length > 0 && (
-          <section aria-label="Recently played" className="mt-3 flex min-h-0 flex-col">
+          <section aria-label="Recently played" className="mt-3 flex min-h-28 flex-col">
             <p className="px-3 text-xs text-dim">{user ? 'Recently played' : 'Played on this device'}</p>
             <ul className="mt-1 min-h-0 overflow-y-auto">
               {recent.map((t, i) => (

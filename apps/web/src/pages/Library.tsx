@@ -24,13 +24,13 @@ function SpotifySection() {
   if (!user.spotifyLinked) return (
     <section aria-label="Spotify"><H><SpotifyLogo height={26} /></H>
       <p className="mb-3 text-sm text-dim">Connect Spotify to search its catalog, browse your saved music and play full tracks (Premium required).</p>
-      <button onClick={() => void startSpotifyLogin(cfg)} className="rounded-full border border-field px-5 py-2 hover:bg-raised">Connect Spotify</button></section>
+      <button onClick={() => void startSpotifyLogin(cfg)} className="rounded-lg border border-field px-5 py-2 hover:bg-raised">Connect Spotify</button></section>
   );
   return (
     <section aria-label="Spotify"><H><SpotifyLogo height={26} /></H>
       {premiumDenied && <ErrorBanner message="Spotify says this account isn’t Premium, so full playback isn’t available. Browsing still works." />}
       <div className="mb-3 flex gap-2">
-        <button onClick={() => void load()} disabled={busy} className="rounded-full bg-raised px-5 py-2 disabled:opacity-50">{busy ? 'Loading…' : lib ? 'Refresh' : 'Load my Spotify library'}</button>
+        <button onClick={() => void load()} disabled={busy} className="rounded-lg bg-raised px-5 py-2 disabled:opacity-50">{busy ? 'Loading…' : lib ? 'Refresh' : 'Load my Spotify library'}</button>
       </div>
       <ErrorBanner message={err ?? undefined} errors={lib?.errors} />
       {lib && <>
@@ -96,7 +96,7 @@ export default function Library() {
       {!playlists.length && none('playlists', 'No playlists yet.')}
 
       <H id="liked">Liked songs</H>
-      {likes.length ? <><button onClick={() => play(likes, 0)} className="mb-2 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-1.5 font-semibold text-on-accent"><Play size={14} aria-hidden fill="currentColor" />Play all</button><TrackList tracks={likes} /></> : none('liked songs', 'Tap the heart on any track to keep it here.')}
+      {likes.length ? <><button onClick={() => play(likes, 0)} className="mb-2 inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-1.5 font-semibold text-on-accent"><Play size={14} aria-hidden fill="currentColor" />Play all</button><TrackList tracks={likes} /></> : none('liked songs', 'Tap the heart on any track to keep it here.')}
 
       <H>Saved albums</H>
       {albums.length

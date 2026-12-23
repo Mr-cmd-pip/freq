@@ -6,9 +6,9 @@ const KEY = 'freq.welcomed';
 const seen = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return true; } };
 
 /** First visit only: what Freq is, what it isn't, and the two quickest ways in. Dismissal is remembered on this device. */
-export function Welcome() {
+export function Welcome({ after }: { after?: React.ReactNode }) {
   const [open, setOpen] = useState(() => !seen());
-  if (!open) return null;
+  if (!open) return after;
   const close = () => { try { localStorage.setItem(KEY, '1'); } catch { /* shown again next visit */ } setOpen(false); };
   return (
     <section aria-label="Welcome to Freq" className="relative mb-6 max-w-2xl rounded-xl border border-line bg-surface p-5">

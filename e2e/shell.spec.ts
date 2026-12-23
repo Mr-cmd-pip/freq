@@ -37,7 +37,9 @@ test('top bar: back/forward follow history; search opens the palette; profile me
   await expect(fwd).toBeEnabled();
   await fwd.click();
   await expect(page.getByRole('heading', { name: 'Search' })).toBeVisible();
-  await page.locator('#main header').getByRole('button', { name: /Search/ }).click();
+  await expect(page.locator('#main > header').getByRole('button', { name: /Search/ })).toHaveCount(0); // the page has its own field
+  await back.click();
+  await page.locator('#main > header').getByRole('button', { name: /Search/ }).click();
   await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Search' })).toHaveCount(0);

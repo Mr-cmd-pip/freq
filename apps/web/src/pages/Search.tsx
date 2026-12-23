@@ -96,7 +96,7 @@ export default function Search() {
       <div className="relative mb-4 max-w-xl">
         <SearchIcon aria-hidden size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-dim" />
         <input ref={input} id="global-search" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Songs, albums or artists" aria-label="Search songs, albums or artists" autoFocus
-          className="w-full rounded-xl border border-field bg-surface py-3 pl-11 pr-4 outline-none focus:border-accent" />
+          className="w-full rounded-xl border border-field bg-surface py-3 pl-11 pr-4" />
       </div>
       <div role="tablist" aria-label="Result type" className="mb-3 flex gap-1 border-b border-line">
         {TABS.map(([k, label]) => (
@@ -106,7 +106,7 @@ export default function Search() {
       <div className="mb-5 flex flex-wrap items-center gap-2" role="group" aria-label="Filters">
         {kind === 'track' && <>
           {(['all', 'playable', 'full'] as const).map((k) => <button key={k} aria-pressed={quality === k} onClick={() => setQuality(k)} className={chip(quality === k)}>{{ all: 'All', playable: 'Playable', full: 'Full-length' }[k]}</button>)}
-          <span className="mx-2 h-4 w-px bg-line" aria-hidden />
+          <span className="mx-2 hidden h-4 w-px bg-line sm:block" aria-hidden />
           {providers.map((p) => { const on = sources.includes(p.provider); return <button key={p.provider} aria-pressed={on} onClick={() => setSources((s) => (on ? s.filter((x) => x !== p.provider) : [...s, p.provider]))} className={chip(on)}>{p.label}{(() => { const h = st.health?.find((x) => x.provider === p.provider); return h && (h.state === 'down' || h.state === 'degraded') ? <><span aria-hidden className={`ml-2 inline-block size-1.5 rounded-full ${h.state === 'down' ? 'bg-red-400' : 'bg-amber-300'}`} /><span className="sr-only"> ({h.state === 'down' ? 'unavailable right now' : 'having trouble'})</span></> : null; })()}</button>; })}
         </>}
         {kind !== 'track' && <p className="text-sm text-dim">Searching {providers.length ? providers.map((p) => p.label).join(', ') : 'no sources'}.</p>}

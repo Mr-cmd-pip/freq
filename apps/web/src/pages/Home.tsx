@@ -32,11 +32,10 @@ export default function Home() {
       {user
         ? <PageHeader title={`${greeting()}, ${user.displayName}`} subtitle={`${TAGLINE} ${SUBTAGLINE}`} />
         : <PageHeader title="Home" subtitle={<>{TAGLINE} {SUBTAGLINE}</>} />}
-      <Welcome />
-      <Link to="/experience" className="mb-6 flex max-w-2xl items-center justify-between gap-4 rounded-xl border border-line bg-surface px-4 py-3 hover:bg-hover">
+      <Welcome after={<Link to="/experience" className="mb-6 flex max-w-2xl items-center justify-between gap-4 rounded-xl border border-line bg-surface px-4 py-3 hover:bg-hover">
         <span><span className="block text-sm font-medium">Experience Freq</span><span className="block text-xs text-dim">A short demo of lyrics that follow the song. No account needed.</span></span>
         <span aria-hidden className="text-dim">→</span>
-      </Link>
+      </Link>} />
       <ErrorBanner message={error} errors={data?.errors} />
       {featured && featuredShelf && <Reveal className="mb-10"><FeaturedSpotlight album={featured} eyebrow={`Featured · ${featuredShelf.title}`} /></Reveal>}
       {!!recent.length && <Reveal delay={0.05} className="mb-10"><section aria-label="Recently played"><H2>Recently played</H2><TrackList tracks={recent.slice(0, 5)} /></section></Reveal>}

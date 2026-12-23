@@ -14,7 +14,7 @@ test.describe('/experience (guest demo)', () => {
     const apis: string[] = [];
     page.on('request', (r) => { if (/\/api\/(lyrics|spotify|me)/.test(r.url())) apis.push(r.url()); });
     await page.goto('/');
-    await page.getByRole('link', { name: /Experience Freq/ }).click();
+    await page.getByRole('link', { name: 'Try the lyrics demo' }).click();
     await expect(page).toHaveURL(/\/experience$/);
     await expect(page.getByTestId('synthetic-notice')).toContainText('not a real recording');
     await page.getByRole('button', { name: 'Play demo' }).click();

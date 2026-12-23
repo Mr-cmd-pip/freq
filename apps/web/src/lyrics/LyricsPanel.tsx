@@ -30,7 +30,7 @@ export function LyricsPanel() {
           <p className="truncate font-semibold">{track?.title ?? 'Lyrics'}</p>
           <p className="truncate text-sm text-white/70">{track?.artists.map((a) => a.name).join(', ')}</p>
         </div>
-        {track && <button onClick={() => setLyricsView(true)} className="rounded-full border border-white/40 px-3 py-1.5 text-sm text-white/90 hover:bg-white/10">Immersive</button>}
+        {track && <button onClick={() => setLyricsView(true)} className="rounded-lg border border-white/40 px-3 py-1.5 text-sm text-white/90 hover:bg-white/10">Immersive</button>}
         <button onClick={() => setOpen(false)} aria-label="Close lyrics" className="rounded-full p-2 text-white/80 hover:bg-white/10">✕</button>
       </header>
       <LyricsContent track={track} />

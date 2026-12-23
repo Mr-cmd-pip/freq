@@ -29,7 +29,7 @@ export default function AuthPage() {
         <p className="mb-5 text-sm text-dim">Freq has no passwords. You sign in with Spotify; nothing is posted to your account.</p>
       {err && <p role="alert" className="mb-4 rounded-lg border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm text-red-200">{err}</p>}
       {spotify && <>
-        <button onClick={() => void startSpotifyLogin(spotify)} className="flex w-full items-center justify-center gap-2 rounded-full bg-raised py-2 font-semibold hover:bg-line"><SpotifyIcon decorative /><span>Continue with Spotify</span></button>
+        <button data-theme="dark" onClick={() => void startSpotifyLogin(spotify)} className="text-ink flex w-full items-center justify-center gap-2 rounded-lg bg-raised py-2 font-semibold hover:opacity-90"><SpotifyIcon decorative /><span>Continue with Spotify</span></button>
         <p className="mt-3 text-xs text-dim">Your Freq library works with any Spotify account. Playing Spotify’s own tracks inside Freq needs Spotify Premium; Creative Commons tracks never do.</p>
       </>}
       {demo && <form className="mt-8 space-y-3" onSubmit={async (e) => {
@@ -37,8 +37,8 @@ export default function AuthPage() {
         try { const r = await api.demoLogin(name); setSession(r.token, r.user); nav('/library'); } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
       }}>
         <h2 className="font-semibold">Try the demo</h2>
-        <label className="block text-sm">Display name (optional)<input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="nickname" className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2" /></label>
-        <button disabled={busy} className="w-full rounded-full border border-field py-2 hover:bg-raised disabled:opacity-50">{busy ? '…' : 'Start as a demo listener'}</button>
+        <label className="block text-sm">Display name (optional)<input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="nickname" className="mt-1 w-full rounded-lg border border-field bg-surface px-3 py-2" /></label>
+        <button disabled={busy} className="w-full rounded-lg border border-field py-2 hover:bg-raised disabled:opacity-50">{busy ? '…' : 'Start as a demo listener'}</button>
         <p className="text-xs text-dim">Demo mode only: this server is running the offline demo catalog.</p>
       </form>}
       <Link to="/" className="mt-6 block text-center text-sm text-dim underline hover:text-ink">Continue as a guest</Link>
